@@ -72,7 +72,7 @@ func GetOutcomes(ctx context.Context, tx pgx.Tx, patientID string) (Outcomes, er
 		       max(case when rn = 1 then (data->>'accuracy')::float8 end),
 		       array_agg((data->>'accuracy')::float8 order by recorded_at) filter (where rn <= 8),
 		       count(*) filter (where (data->>'fatigue')::boolean)::int,
-		       max(recorded_at)::text
+		       to_char(max(recorded_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
 		from b group by module_id order by module_id`, patientID)
 	if err != nil {
 		return o, err
@@ -120,7 +120,7 @@ func GetOutcomes(ctx context.Context, tx pgx.Tx, patientID string) (Outcomes, er
 		return o, err
 	}
 	rows, err = tx.Query(ctx, `
-		select module_id, sum(n)::int, jsonb_object_agg(rating, n), max(last_at)::text from (
+		select module_id, sum(n)::int, jsonb_object_agg(rating, n), to_char(max(last_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from (
 		  select module_id, data->>'rating' as rating, count(*)::int as n, max(recorded_at) as last_at
 		  from app_events where patient_id = $1 and type = 'transfer_log' group by 1, 2) s
 		group by module_id order by module_id`, patientID)
@@ -135,7 +135,7 @@ func GetOutcomes(ctx context.Context, tx pgx.Tx, patientID string) (Outcomes, er
 	if err != nil {
 		return o, err
 	}
-	err = tx.QueryRow(ctx, `select data, recorded_at::text from app_events where patient_id = $1 and type = 'readiness'
+	err = tx.QueryRow(ctx, `select data, to_char(recorded_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from app_events where patient_id = $1 and type = 'readiness'
 		order by recorded_at desc limit 1`, patientID).Scan(&o.Readiness, &o.ReadinessAt)
 	if err != nil && err != pgx.ErrNoRows {
 		return o, err

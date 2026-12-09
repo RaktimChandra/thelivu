@@ -65,6 +65,32 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm, cache-dependency-path: apps/clinic-portal/package-lock.json}
       - run: npm ci
+      - name: Task list matches the app's module manifests
+        run: python3 scripts/gen_modules.py && git diff --exit-code src/api/modules.generated.ts
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    name: End-to-end (Postgres + API + headless app)
+    runs-on: ubuntu-24.04
+    needs: [patient-app, api]
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: ci}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      GODOT_VERSION: 4.5.1
+      E2E_PG: postgres://postgres:ci@127.0.0.1:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.24', cache-dependency-path: services/api/go.sum}
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          godot --headless --path apps/patient-app --import || true
+      - run: tools/e2e/run.sh

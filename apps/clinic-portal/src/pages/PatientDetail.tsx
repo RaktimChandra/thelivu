@@ -94,7 +94,7 @@ export default function PatientDetail({ session }: { session: Session }) {
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={daily} margin={{ left: -18, right: 8 }}>
               <CartesianGrid stroke={C.line} vertical={false} />
-              <XAxis dataKey="label" tick={AXIS} minTickGap={14} /><YAxis tick={AXIS} />
+              <XAxis dataKey="label" tick={AXIS} minTickGap={14} /><YAxis allowDecimals={false} tick={AXIS} />
               <Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="omissions" name="Omissions" stackId="e" fill={C.slate} isAnimationActive={false} />
               <Bar dataKey="commissions" name="Commissions" stackId="e" fill={C.turmeric} isAnimationActive={false} />
