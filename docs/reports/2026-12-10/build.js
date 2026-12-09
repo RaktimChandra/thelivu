@@ -55,11 +55,11 @@ const tasks = JSON.parse(fs.readFileSync(__dirname + "/tasks.json", "utf8"));
 const body = [
   new Paragraph({ spacing: { after: 60 }, children: [t("THELIVU (தெளிவு) · COGNITIVE REMEDIATION PLATFORM", { size: 18, bold: true, color: TEAL })] }),
   new Paragraph({ spacing: { after: 80 }, children: [t("Status report", { size: 52, bold: true, color: NIGHT })] }),
-  p([t("Period 21 November – 10 December 2026 · Release 0.3.1 · Prepared by Raktim Chandra (engineering) for the SRM MCH&RC / SCARF study team and CINTEL", { size: 20, color: MUTED })], { after: 240 }),
+  p([t("Period 21 November – 10 December 2026 · Release 0.3.2 · Prepared by Raktim Chandra (engineering) for the SRM MCH&RC / SCARF study team and CINTEL", { size: 20, color: MUTED })], { after: 240 }),
 
   h1("1. Summary"),
-  p("All 21 training tasks in the client's design document of 1 December are built to that specification and tested, and the platform around them is complete: the patient app syncs with a clinic server, the clinic portal covers enrolment through follow-up, and a production hosting kit is ready and verified automatically. What remains before real participants use it is outside the code: a cloud account and domain, a release signing key, the client's answers to five design questions, and the ethics and data-protection paperwork."),
-  figures([["21 / 21", "client tasks built (1.A–7.C)"], ["32", "API endpoints, all documented"], ["8", "clinic portal pages"], ["6 / 6", "automated checks green on GitHub"]]),
+  p("All 21 training tasks in the client's design document of 1 December are built to that specification and tested, and the platform around them is complete: the patient app syncs with a clinic server, the clinic portal covers enrolment through follow-up, and a production hosting kit is ready and verified automatically. The platform owner sees every clinic's every patient, and now drafts and publishes the notices and agreements that clinics, staff and patients accept. What remains before real participants use it is outside the code: a cloud account and domain, a release signing key, the client's answers to the design questions, counsel's review of the legal templates, and ethics approval."),
+  figures([["21 / 21", "client tasks built (1.A–7.C)"], ["45", "API endpoints, all documented"], ["10", "clinic portal pages"], ["6 / 6", "automated checks green on GitHub"]]),
   gap(),
   p("This version replaces the earlier set of 10 games shown on 21 November. Four of those were reworked to the client's tasks, six were archived, and seventeen tasks are new.", { after: 160 }),
 
@@ -71,8 +71,10 @@ const body = [
     ["Three outcomes", "Game performance, strategy use and daily-life practice recorded separately and shown separately to clinicians."],
     ["App ↔ server", "Patients sign in with the clinic-issued ID and PIN; results upload automatically when online; clinician difficulty settings and safety alerts flow both ways. Works fully offline."],
     ["Clinic portal", "Roster; enrolment with a printable ID-and-PIN card; progress graphs; three outcomes; difficulty control; consent per purpose; pause, withdraw, PIN reset, sign out of a lost phone; safety-alert follow-up notes; staff and clinic management."],
-    ["Multi-clinic platform", "Clinics subscribe and are isolated from each other inside the database; the platform admin onboards and suspends clinics and sees all of them."],
-    ["Data for research and models", "Consent recorded per purpose (care, research, product improvement, model training). Export for research or model training is pseudonymised and includes only patients whose latest consent allows it."],
+    ["Multi-clinic platform", "Clinics subscribe and are isolated from each other inside the database. The platform owner onboards and suspends clinics and sees every clinic's every patient: a roster with a clinic column and filter, and for each patient progress, outcomes and a full activity timeline (sessions, games and level changes, answers, comfort checks, alerts, consent and notice changes, staff actions)."],
+    ["Notices and agreements", "The owner drafts from seven shipped templates (patient notice in Tamil, Hindi and English; clinic subscription agreement; data processing agreement; staff terms; study consent form), fills in the blanks and publishes. Clinic staff must tick and accept the current versions before using the portal; patients read the notice in the app and choose research, app improvement and model training, all off by default. Every acceptance is kept with its version and time."],
+    ["Data for research and models", "Consent recorded per purpose (care, research, product improvement, model training), from the signed form (with legal representative and impartial witness where needed) or the patient's own choice in the app. Export for research or model training is pseudonymised and includes only patients whose latest consent allows it."],
+    ["Data protection", "Erasure of withdrawn patients (details only, or everything), final and audited; a retention command with a one-year minimum; per-patient data download; breach-response procedure with the CERT-In and DPDP deadlines; a data protection impact assessment for sign-off."],
     ["Security", "Database-level clinic isolation, two-factor sign-in for staff (required for admins), revocable sign-ins, lockout and rate limiting, weak-PIN refusal, HTTPS with strict browser policies, full audit trail with a viewer for admins, per-patient data download for access requests, dependency vulnerability scanning, accessibility checks (WCAG 2.1 AA)."],
     ["Android", "Back button and incoming calls handled safely: the app never closes mid-training, and time away is not counted as response time. Works without a Tamil or Hindi phone voice by showing the words."],
     ["Calibration pilot", "A report tool turns pilot data into per-level advice on time goals and difficulty, and how often participants sit near the 75–80% target."],
@@ -103,7 +105,7 @@ const body = [
   gap(),
 
   h1("5. Quality and testing"),
-  p("Every change runs six automated checks on GitHub: the app's 51 tests, the API with a real database, the portal, the contracts, a whole-system test, and a boot of the production stack. All pass on the current version.", { after: 100 }),
+  p("Every change runs six automated checks on GitHub: the app's 55 tests, the API with a real database, the portal, the contracts, a whole-system test, and a boot of the production stack. All pass on the current version.", { after: 100 }),
   table([2700, 6938], ["Problems found by testing and fixed this period", "Why it mattered"], [
     ["Uploads from the phone were rejected", "Whole numbers became decimals when queued data was re-read; the server refused every batch. Found by the new whole-system test before any real use."],
     ["Automated checks had never run", "A configuration error made GitHub reject the workflow since November. Fixed; all checks now run on every change."],
@@ -116,6 +118,10 @@ const body = [
     ["Portal dependency advisories", "A high-severity redirect advisory in the routing library. Upgraded; zero known vulnerabilities."],
     ["Android Back closed the app", "The engine's default would have ended a game or a session with one press. Fixed and tested."],
     ["Calls during a task", "Time spent on a call would have counted as response time. The task now pauses."],
+    ["Session minutes never reached clinics", "Minutes trained stayed on the phone, so the portal would have shown zero for everyone. Now uploaded and checked end to end."],
+    ["One bad row blocked a phone", "A batch with one invalid row was refused whole and retried forever. Valid rows are now kept and the rest reported."],
+    ["Erased patient sign-in", "An erased patient's ID caused a server error that revealed the ID existed. It now looks like any unknown ID."],
+    ["Faces failed to draw", "In the emotion task an open mouth could cross itself and not draw. Fixed for every expression."],
   ], { zebra: true }),
   gap(),
 
@@ -125,11 +131,12 @@ const body = [
 
   h1("7. Deliverables"),
   table([3400, 6238], ["Item", "Notes"], [
-    ["thelivu-demo-0.3.1.apk", "Android demo, offline; sign in with THL-DEMO-01 and PIN 2468. Signed with a demo key: not for store or study distribution."],
+    ["thelivu-demo-0.3.2.apk", "Android demo, offline; sign in with THL-DEMO-01 and PIN 2468; shows the privacy notice and choices first. Signed with a demo key: not for store or study distribution."],
     ["Clinic portal preview (link)", "Synthetic data; explore as clinic admin or platform admin."],
     ["Source code (private GitHub repository)", "Patient app, API, portal, contracts, hosting kit, tests, documentation."],
-    ["Phone test plan (THL-TEST-001)", "63 checks with expected results, including all 21 tasks."],
-    ["Security and data protection (THL-SEC-001)", "Data inventory, access rules, consent and research export, DPDP Rules timeline, known gaps."],
+    ["Phone test plan (THL-TEST-001)", "69 checks with expected results, including all 21 tasks and the privacy notice."],
+    ["Security and data protection (THL-SEC-001 to 003)", "Data inventory, access rules, notices and agreements, consent, erasure and retention, research export, breach response, impact assessment."],
+    ["Legal templates", "Seven drafts for counsel, in the portal and the repository."],
     ["Deployment guide (THL-OPS-001)", "Host options, step-by-step first deployment, backups, scaling, monitoring."],
     ["Architecture, requirements, task specifications", "Including a 3D architecture model (interactive page and .glb file)."],
     ["Handover list", "Every remaining step, who does it, why and how."],
@@ -143,10 +150,12 @@ const body = [
   bullet([b("Face photographs (CLIENT?-3). "), t("Task 7.A uses drawn faces until a validated Indian face set (e.g. IIM Indore IFD) is licensed.")]),
   bullet([b("Free answers at low levels (CLIENT?-4). "), t("On a phone we offer choices plus \"something else\". Is choosing acceptable at the lower levels?")]),
   bullet([b("Proposed strategy prompts (CLIENT?-5). "), t("Confirm or rewrite the prompts Thelivu wrote where the document had none.")]),
+  bullet([b("Retention period. "), t("How long data is kept after a patient withdraws (at least one year by law); the erasure command then runs on a schedule.")]),
   h2("From the project owners"),
   bullet([b("Hosting: "), t("choose a provider and set up billing and a domain; we deploy and verify.")]),
   bullet([b("Release signing key: "), t("create and keep the key that will sign the study APK.")]),
-  bullet([b("Data protection: "), t("consent form versions, patient notice in three languages, retention period and the data-sharing agreement for model training, with the ethics committee.")]),
+  bullet([b("Legal documents: "), t("counsel reviews the seven templates; the owner fills in the blanks (legal name, grievance contact, fees, jurisdiction, hosting) and publishes them in the portal; a native speaker checks the Tamil and Hindi notice.")]),
+  bullet([b("Approvals: "), t("ethics committee approval of the consent form and data flows; sign the impact assessment; a data-sharing agreement before any data leaves SRM for model training.")]),
   gap(),
 
   h1("9. Next two weeks"),
