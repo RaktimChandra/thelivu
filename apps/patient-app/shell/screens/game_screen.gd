@@ -172,12 +172,12 @@ func _begin(practice: bool) -> void:
 	_module.process_mode = PROCESS_MODE_PAUSABLE
 	var ctx := GameContext.create(module_id, practice, _theme_id, App.module_level(module_id))
 	_module.setup(ctx)
-	_bar.max_value = ctx.n_trials
 	_host.add_child(_module)
 	_module.finished.connect(_on_finished)
 	if not Bus.trial_recorded.is_connected(_on_trial):
 		Bus.trial_recorded.connect(_on_trial)
 	_module.start()
+	_bar.max_value = ctx.n_trials   # after start(): a module may size its block in _build()
 
 
 func _on_trial(_t: Dictionary) -> void:

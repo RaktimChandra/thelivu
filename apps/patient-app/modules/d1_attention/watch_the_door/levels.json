@@ -1,0 +1,29 @@
+{
+  "_doc": "mode: single (each stream on its own) -> spaced (combined, alternating) -> mixed (combined, unpredictable) -> overlap (some simultaneous events). event_s: seconds per event, changed only after the four modes. Every non-single block starts with 6 visual-only and 6 audio-only events. One field per step (client 1.C, rule C5).",
+  "levels": [
+    {
+      "mode": "single",
+      "event_s": 3.4
+    },
+    {
+      "mode": "spaced",
+      "event_s": 3.4
+    },
+    {
+      "mode": "mixed",
+      "event_s": 3.4
+    },
+    {
+      "mode": "overlap",
+      "event_s": 3.4
+    },
+    {
+      "mode": "overlap",
+      "event_s": 3.0
+    },
+    {
+      "mode": "overlap",
+      "event_s": 2.6
+    }
+  ]
+}

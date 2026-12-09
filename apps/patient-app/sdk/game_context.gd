@@ -42,6 +42,9 @@ static func create(id: String, practice_mode: bool, theme_id := "", start_level 
 		var hi := clampi(int(o.get("ceiling", n)), lo, n)
 		lvl = clampi(int(o.level) if bool(o.get("locked", false)) and o.has("level") else lvl, lo, hi)
 	c.level = lvl
+	# A task whose block length is itself a difficulty variable puts "trials" in its level rows.
+	if not practice_mode and c.params().has("trials"):
+		c.n_trials = int(c.params().trials)
 	var motor := float(Store.get_value("profile.readiness.motor_factor", 1.0))
 	c.goal_scale = float(o.get("goal_scale", 1.0)) * clampf(motor, 1.0, 1.6)
 	c.captions = bool(Store.settings().get("captions", false))

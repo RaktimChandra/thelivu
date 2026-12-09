@@ -1,0 +1,29 @@
+{
+  "name": "Watch the Door, Listen for Your Name",
+  "goal": "Tap My token when the display shows your token. Tap My name when you hear your name.",
+  "tip": "Keep your eyes on the display and your ears open at the same time.",
+  "voice": [
+    "You are in a waiting room. Your token number and your name are at the top.",
+    "When the display shows your token, tap My token.",
+    "When a voice calls your name, tap My name.",
+    "First you practise each one on its own, then both together."
+  ],
+  "your_token": "YOUR TOKEN",
+  "your_name": "YOUR NAME",
+  "my_token": "My token",
+  "my_name": "My name",
+  "phase_v": "Watch the display",
+  "phase_a": "Listen for your name",
+  "phase_dual": "Watch and listen",
+  "missed_token": "That was your token",
+  "missed_name": "That was your name",
+  "not_yours": "Not yours this time",
+  "got_it": "Got it",
+  "strategy": "Did focusing on one stream make you miss the other?",
+  "transfer_title": "Watch and listen in a waiting room",
+  "transfer_steps": [
+    "Next time you wait at a clinic, bank or office, sit where you can see the token display.",
+    "Keep an eye on the display and listen for the announcements at the same time.",
+    "Notice which one you tend to miss. Afterwards, tell someone you trust how it went."
+  ]
+}

@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P2 Domain 1 Attention: three new tasks
+
+- 1.A Catch Your Bus (`d1_catch_your_bus`): bus stop, your route always visible, one large button. Variables: block length → target frequency → gap variability → background movement → longer monitoring. Correct rejections are logged but not scored.
+- 1.B Find It on the Shelf (`d1_find_on_shelf`): unbranded drawn products, no reading. Variables: items → similar-looking distractors (same container and colour, different label symbol) → promotional clutter. Hints are logged and left out of accuracy.
+- 1.C Watch the Door, Listen for Your Name (`d1_watch_the_door`): token display plus called names (phone voice, captions as fallback). Variables: single → spaced → mixed → overlapping streams → event pace. Dual-task cost is measured inside each block.
+- SDK: a level row may set the block length (`trials`); the game screen sizes the progress bar after the module builds. `Voice.call_out()` speaks task material even when spoken instructions are off.
+- Specs: `docs/design/THL-SPEC-D1-attention.md`. Tests: 35 pass (new `tests/test_attention.gd`).
+
 ## 2026-12-09 · P3 Speed tasks and Track the Delivery Van reworked to the client spec
 
 - 2.A Sort the Deliveries (`d2_sort_deliveries`): parcels on a belt, four zone stickers (colour + shape), bins are the always-visible key. One variable: pace (self-paced → 1.55 s). Rule switching removed.

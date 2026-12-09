@@ -1,0 +1,54 @@
+{
+  "id": "d1_catch_your_bus",
+  "domain": "attention",
+  "client_task": "1.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "catch_your_bus.gd",
+  "levels": "levels.json",
+  "themes": [
+    "city",
+    "town"
+  ],
+  "default_theme": "city",
+  "trials": {
+    "practice": 8,
+    "main": 24
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 4,
+  "scenario": "Waiting at a bus stop for your own bus while other buses come and go.",
+  "primary_target": "sustained attention",
+  "secondary_demands": [
+    "simple visual discrimination of route numbers",
+    "response inhibition for non-target buses"
+  ],
+  "measures": [
+    "hits",
+    "misses",
+    "false_alarms",
+    "hit_rate",
+    "rt_cv (response-time variability on hits)",
+    "first_half vs second_half (change across the block)"
+  ],
+  "difficulty_variable_order": [
+    "trials",
+    "target_p",
+    "jitter",
+    "background",
+    "trials"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Route number stays visible all block. One very large button. Window stretched by the readiness motor factor."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D1-attention.md#1a",
+  "credits": "Background pictures and icon: Twemoji, CC-BY 4.0"
+}

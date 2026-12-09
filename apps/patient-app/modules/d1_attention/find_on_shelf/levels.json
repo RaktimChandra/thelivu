@@ -1,0 +1,35 @@
+{
+  "_doc": "items = products on the shelf; similar = share of distractors that share the target's container and colour (differ only by label symbol, max 5); clutter = promotional signs that sway slowly. One field per step (client 1.B, rule C5). No time limit.",
+  "levels": [
+    {
+      "items": 4,
+      "similar": 0,
+      "clutter": 0
+    },
+    {
+      "items": 6,
+      "similar": 0,
+      "clutter": 0
+    },
+    {
+      "items": 9,
+      "similar": 0,
+      "clutter": 0
+    },
+    {
+      "items": 9,
+      "similar": 0.5,
+      "clutter": 0
+    },
+    {
+      "items": 9,
+      "similar": 1,
+      "clutter": 0
+    },
+    {
+      "items": 9,
+      "similar": 1,
+      "clutter": 1
+    }
+  ]
+}

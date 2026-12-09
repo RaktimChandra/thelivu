@@ -1,0 +1,24 @@
+{
+  "name": "Find It on the Shelf",
+  "goal": "Find the item from your list on the shelf and tap it.",
+  "tip": "Look along each shelf in the same order every time: top shelf first, left to right.",
+  "voice": [
+    "At the top is the item on your list.",
+    "Find the same item on the shelf and tap it.",
+    "Some items look alike. Check the shape, the colour and the sign on the label.",
+    "If you need help, tap Hint."
+  ],
+  "find_this": "Find this item",
+  "hint": "Hint: which shelf?",
+  "here_it_is": "Here it is, in green.",
+  "promo_offer": "OFFER",
+  "promo_new": "NEW",
+  "promo_sale": "SALE",
+  "strategy": "Did scanning in a consistent order help you avoid distracting items?",
+  "transfer_title": "Find an item in your cupboard",
+  "transfer_steps": [
+    "Ask someone to show you a picture of, or name, one item in your kitchen cupboard.",
+    "Find it, first in a tidy cupboard with a few things.",
+    "Next time, try a fuller shelf. Look shelf by shelf, left to right."
+  ]
+}

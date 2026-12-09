@@ -1,0 +1,24 @@
+{
+  "name": {
+    "en": "Clinic waiting room",
+    "ta": "மருத்துவமனை காத்திருப்பு அறை",
+    "hi": "क्लिनिक का प्रतीक्षा कक्ष"
+  },
+  "display_title": {
+    "en": "NOW SERVING",
+    "ta": "இப்போது",
+    "hi": "अभी बारी"
+  },
+  "names": [
+    "Ravi",
+    "Meena",
+    "Arun",
+    "Priya",
+    "Kumar",
+    "Lakshmi",
+    "Suresh",
+    "Divya",
+    "Ganesh",
+    "Anita"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Medical shop",
+    "ta": "மருந்துக் கடை",
+    "hi": "दवा की दुकान"
+  },
+  "back": "#e6eef0",
+  "wood": "#7f9aa3",
+  "list_word": {
+    "en": "ON YOUR PRESCRIPTION",
+    "ta": "உங்கள் மருந்துச் சீட்டில்",
+    "hi": "आपकी पर्ची पर"
+  }
+}

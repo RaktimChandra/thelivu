@@ -1,0 +1,24 @@
+{
+  "name": {
+    "en": "Bank counter",
+    "ta": "வங்கி கவுண்டர்",
+    "hi": "बैंक काउंटर"
+  },
+  "display_title": {
+    "en": "COUNTER 2 · TOKEN",
+    "ta": "கவுண்டர் 2 · டோக்கன்",
+    "hi": "काउंटर 2 · टोकन"
+  },
+  "names": [
+    "Rahul",
+    "Kavitha",
+    "Mohan",
+    "Sunita",
+    "Vijay",
+    "Revathi",
+    "Ajay",
+    "Fatima",
+    "Joseph",
+    "Selvi"
+  ]
+}

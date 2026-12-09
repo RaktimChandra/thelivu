@@ -1,0 +1,50 @@
+{
+  "id": "d1_watch_the_door",
+  "domain": "attention",
+  "client_task": "1.C",
+  "status": "official",
+  "order": 3,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "watch_the_door.gd",
+  "levels": "levels.json",
+  "themes": [
+    "clinic",
+    "bank"
+  ],
+  "default_theme": "clinic",
+  "trials": {
+    "practice": 8,
+    "main": 36
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 4,
+  "scenario": "In a waiting room, watching the token display and listening for your name to be called.",
+  "primary_target": "divided attention",
+  "secondary_demands": [
+    "hearing the called names (captions available)",
+    "two response buttons with a fixed mapping"
+  ],
+  "measures": [
+    "token_hits / token_misses / token_false_alarms",
+    "name_hits / name_misses / name_false_alarms",
+    "token_rt_median_ms, name_rt_median_ms",
+    "simultaneous_missed",
+    "single_stream_accuracy, dual_stream_accuracy, dual_cost"
+  ],
+  "difficulty_variable_order": [
+    "mode",
+    "event_s"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": true,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Your token and name stay on screen. Called names are shown as captions when captions are on or no phone voice is available (then the task is no longer cross-modal; this is logged). Buttons never swap."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D1-attention.md#1c",
+  "credits": "Icon: Twemoji, CC-BY 4.0"
+}

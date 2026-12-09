@@ -1,0 +1,50 @@
+{
+  "id": "d1_find_on_shelf",
+  "domain": "attention",
+  "client_task": "1.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "find_on_shelf.gd",
+  "levels": "levels.json",
+  "themes": [
+    "grocery",
+    "medicine"
+  ],
+  "default_theme": "grocery",
+  "trials": {
+    "practice": 5,
+    "main": 20
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 3,
+  "scenario": "Finding the item on your list among other products on a shop shelf.",
+  "primary_target": "selective attention",
+  "secondary_demands": [
+    "visual search",
+    "fine visual discrimination at the similar-distractor levels"
+  ],
+  "measures": [
+    "accuracy (correct selections)",
+    "distractor_selections",
+    "rt_median_ms (search time, correct trials)",
+    "hints"
+  ],
+  "difficulty_variable_order": [
+    "items",
+    "similar",
+    "clutter"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Unbranded drawn products; no labels to read. Display stays until a response. Items 150-200 px. Hint lights the right shelf."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D1-attention.md#1b",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Products drawn in code (original)."
+}

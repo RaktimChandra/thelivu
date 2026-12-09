@@ -1,0 +1,59 @@
+{
+  "_doc": "trials = buses per block; target_p = share of buses that are yours; jitter = +/- share of variation in the 1.6 s gap between buses; background = occasional irrelevant movement behind the stop. One field per step (client 1.A, rule C5).",
+  "levels": [
+    {
+      "trials": 24,
+      "target_p": 0.33,
+      "jitter": 0,
+      "background": 0
+    },
+    {
+      "trials": 36,
+      "target_p": 0.33,
+      "jitter": 0,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.33,
+      "jitter": 0,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.25,
+      "jitter": 0,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.18,
+      "jitter": 0,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.18,
+      "jitter": 0.5,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.18,
+      "jitter": 0.9,
+      "background": 0
+    },
+    {
+      "trials": 48,
+      "target_p": 0.18,
+      "jitter": 0.9,
+      "background": 1
+    },
+    {
+      "trials": 60,
+      "target_p": 0.18,
+      "jitter": 0.9,
+      "background": 1
+    }
+  ]
+}

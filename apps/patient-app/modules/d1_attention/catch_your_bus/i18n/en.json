@@ -1,0 +1,23 @@
+{
+  "name": "Catch Your Bus",
+  "goal": "Tap My bus only when your bus comes. Let the others go.",
+  "tip": "In the quiet moments, keep your eyes on the number display and stay ready.",
+  "voice": [
+    "You are waiting at a bus stop. Your bus number is at the top.",
+    "Buses come one at a time.",
+    "When your bus comes, tap My bus.",
+    "When another bus comes, do nothing. Let it go."
+  ],
+  "my_bus": "MY BUS",
+  "tap_my_bus": "My bus",
+  "yes_yours": "Yes, that's your bus",
+  "not_yours": "Not your bus. Let it go.",
+  "that_was_yours": "That was your bus. Keep watching.",
+  "strategy": "What helped you stay ready during the quiet periods?",
+  "transfer_title": "Watch for your bus or train",
+  "transfer_steps": [
+    "With someone you trust, stand near a bus stop or station display in a calm, safe place.",
+    "Choose one service, for example your usual bus number.",
+    "Watch the display or listen to announcements for a few minutes and say 'mine' only when it appears."
+  ]
+}

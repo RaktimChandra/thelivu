@@ -28,6 +28,21 @@ func speak(lines: PackedStringArray, module_dir := "", clip := "") -> void:
 	DisplayServer.tts_speak(" ".join(lines), voices[0], 60, 1.0, 0.9)
 
 
+## Speak task material (for example a name called in a waiting room). Unlike speak(),
+## this ignores the "voice instructions" setting, because hearing it is the task.
+## Returns false when no voice is available, so the task can show a caption instead.
+func call_out(text: String, rate := 0.95) -> bool:
+	var voices := DisplayServer.tts_get_voices_for_language(I18n.lang)
+	if voices.is_empty():
+		voices = DisplayServer.tts_get_voices_for_language("en")
+	if voices.is_empty():
+		return false
+	if DisplayServer.tts_is_speaking():
+		DisplayServer.tts_stop()
+	DisplayServer.tts_speak(text, voices[0], 80, 1.0, rate)
+	return true
+
+
 func stop() -> void:
 	if _player.playing:
 		_player.stop()
