@@ -120,7 +120,7 @@ paths:
   /v1/telemetry/trials:batch:
     post:
       tags: [device]
-      summary: Upload trial events (idempotent on event_id) (R4, R15)
+      summary: Upload trial events (idempotent on event_id; valid rows stored, invalid rows reported) (R4, R15)
       requestBody:
         required: true
         content:
@@ -143,10 +143,14 @@ paths:
               schema:
                 type: object
                 properties:
-                  accepted: {type: integer}
+                  accepted: {type: integer, description: valid rows in the batch}
                   inserted: {type: integer}
                   duplicates: {type: integer}
-        '422': {description: Per-trial validation problems keyed by index}
+                  rejected:
+                    type: array
+                    description: rows that can never be stored; the phone drops them instead of retrying forever
+                    items: {type: object, properties: {index: {type: integer}, problem: {type: string}}}
+        '422': {description: Batch size out of range}
   /v1/events:batch:
     post:
       tags: [device]

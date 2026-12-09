@@ -126,11 +126,35 @@ func sync_now() -> void:
 		return
 	_busy = true
 	Telemetry.sync(base_url(), token())
+	_send_sessions()
 	_send_alerts()
 	_fetch_overrides()
 	get_tree().create_timer(5.0).timeout.connect(func():
 		_busy = false
 		synced.emit(true))
+
+
+## Session records (minutes, games, completion) for the clinic. A record is resent
+## whenever it changed; clean records older than two days are dropped.
+func _send_sessions() -> void:
+	var all: Dictionary = Store.get_value("sessions_out", {})
+	var cutoff := Time.get_unix_time_from_system() - 2 * 86400
+	for sid in all.keys():
+		var rec: Dictionary = all[sid]
+		if not bool(rec.get("dirty", false)):
+			if Time.get_unix_time_from_datetime_string(str(rec.get("ended_at", ""))) < cutoff:
+				all.erase(sid)
+			continue
+		var body := {"started_at": rec.started_at, "ended_at": rec.get("ended_at"), "minutes": float(rec.minutes),
+			"games": int(rec.games), "complete": bool(rec.get("complete", false)), "focus_domain": str(rec.get("focus_domain", ""))}
+		_request_method("PUT", "/v1/me/sessions/" + str(sid), body, func(code: int, _j):
+			if code == 204:
+				rec["dirty"] = false
+				Store.save()
+			elif code == 400 or code == 422:
+				all.erase(sid)   # can never be stored; do not retry forever
+				Store.save())
+	Store.set_value("sessions_out", all, false)
 
 
 func _send_alerts() -> void:
@@ -157,6 +181,10 @@ func _fetch_overrides() -> void:
 			Store.apply_override(str(m), clean))
 
 
+func _request_method(method: String, path: String, body: Variant, done: Callable) -> void:
+	_request(method, path, body, done)
+
+
 func _request(method: String, path: String, body: Variant, done: Callable) -> void:
 	var req := HTTPRequest.new()
 	req.timeout = 15.0
@@ -169,7 +197,7 @@ func _request(method: String, path: String, body: Variant, done: Callable) -> vo
 			sign_out()   # token revoked or expired: the patient signs in again next time
 			return
 		done.call(code, JSON.parse_string(b.get_string_from_utf8()) if b.size() > 0 else null))
-	var m := HTTPClient.METHOD_GET if method == "GET" else HTTPClient.METHOD_POST
+	var m: int = {"GET": HTTPClient.METHOD_GET, "PUT": HTTPClient.METHOD_PUT}.get(method, HTTPClient.METHOD_POST)
 	var err := req.request(base_url() + path, ["Content-Type: application/json", "Authorization: Bearer " + token()], m,
 		JSON.stringify(body) if body != null else "")
 	if err != OK:

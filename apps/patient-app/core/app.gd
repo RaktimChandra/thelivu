@@ -180,7 +180,27 @@ func _on_game_finished(module_id: String, r: Dictionary) -> void:
 	var s := Store.settings()
 	d["complete"] = float(d.minutes) >= float(s.complete_min_minutes) or int(d.games) >= int(s.complete_min_games)
 	Store.add_domain_minutes(r.domain, minutes)
+	_count_in_session(minutes, r.domain)
 	Store.save()
+
+
+## Session record for the clinic (minutes, games, completion: R3, R4). Kept on the
+## phone and uploaded by Api.sync_now(); updated after every counted block, so a
+## session cut short by a closed app still reports what was done.
+func _count_in_session(minutes: float, domain: String) -> void:
+	if Telemetry.session_id == "":
+		Telemetry.new_session()
+	var all: Dictionary = Store.get_value("sessions_out", {})
+	var now := Time.get_datetime_string_from_system(true) + "Z"
+	var rec: Dictionary = all.get(Telemetry.session_id, {"started_at": now, "minutes": 0.0, "games": 0, "focus_domain": domain})
+	rec["minutes"] = snappedf(float(rec.minutes) + minutes, 0.01)
+	rec["games"] = int(rec.games) + 1
+	rec["ended_at"] = now
+	var s := Store.settings()
+	rec["complete"] = float(rec.minutes) >= float(s.complete_min_minutes) or int(rec.games) >= int(s.complete_min_games)
+	rec["dirty"] = true
+	all[Telemetry.session_id] = rec
+	Store.set_value("sessions_out", all, false)
 
 
 # ------------------------------------------------------------------ session

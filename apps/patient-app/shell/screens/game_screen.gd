@@ -134,6 +134,8 @@ func _speak() -> void:
 
 # ------------------------------------------------------------------ play
 func _begin(practice: bool) -> void:
+	if not in_session and not practice and not _did_practice:
+		Telemetry.new_session()   # free play from Activities is its own session
 	Voice.stop()
 	Sfx.tick()
 	_phase = "play"

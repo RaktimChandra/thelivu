@@ -211,9 +211,21 @@ func TestIntegration(t *testing.T) {
 	if code, out := call("POST", "/v1/events:batch", tokP, events); code != 200 || out["duplicates"].(float64) != 6 {
 		t.Fatalf("events must be idempotent: %d %v", code, out)
 	}
-	bad := map[string]any{"events": []any{ev("5a1c2a4e-9b7d-4c1a-8e2f-1a2b3c4d5e07", "strategy_response", map[string]any{"module_id": "d1_catch_your_bus", "answer": "meh"})}}
-	if code, _ := call("POST", "/v1/events:batch", tokP, bad); code != 422 {
-		t.Fatalf("invalid event accepted: %d", code)
+	// A batch with one invalid row: the valid rows are stored, the bad one is reported
+	// and dropped, so a phone never retries an unstorable batch forever.
+	mixed := map[string]any{"events": []any{
+		ev("5a1c2a4e-9b7d-4c1a-8e2f-1a2b3c4d5e07", "strategy_response", map[string]any{"module_id": "d1_catch_your_bus", "answer": "meh"}),
+		ev("5a1c2a4e-9b7d-4c1a-8e2f-1a2b3c4d5e08", "hint", map[string]any{"module_id": "d1_find_on_shelf", "detail": "row"}),
+	}}
+	code, out := call("POST", "/v1/events:batch", tokP, mixed)
+	if code != 200 || out["inserted"].(float64) != 1 || len(out["rejected"].([]any)) != 1 || out["rejected"].([]any)[0].(map[string]any)["index"].(float64) != 0 {
+		t.Fatalf("mixed event batch: %d %v", code, out)
+	}
+	badTrial := trial("9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e99", "correct", true, 700)
+	badTrial["session_id"] = ""
+	code, out = call("POST", "/v1/telemetry/trials:batch", tokP, map[string]any{"trials": []any{badTrial}})
+	if code != 200 || out["accepted"].(float64) != 0 || len(out["rejected"].([]any)) != 1 {
+		t.Fatalf("trial with empty session must be reported, not block the batch: %d %v", code, out)
 	}
 	if code, _ := call("GET", "/v1/patients/"+pid+"/outcomes", tokB, nil); code != 404 {
 		t.Fatalf("clinic B read A's outcomes: %d", code)
@@ -232,7 +244,7 @@ func TestIntegration(t *testing.T) {
 	if tr := oc["transfer"].([]any)[0].(map[string]any); tr["logs"].(float64) != 1 {
 		t.Fatalf("transfer outcome: %v", tr)
 	}
-	if oc["readiness"] == nil || oc["hints"].(float64) != 1 {
+	if oc["readiness"] == nil || oc["hints"].(float64) != 2 {
 		t.Fatalf("readiness/hints: %v", oc)
 	}
 

@@ -82,9 +82,11 @@ ALERTS=$(curl -fs "$API/v1/alerts" -H "Authorization: Bearer $STAFF")
 echo "$ALERTS" | jq -e "[.alerts[] | select(.patient_id == \"$PID\")] | length == 1" >/dev/null || fail "alerts: $ALERTS"
 N=$(psql "$PG/$DB" -qtAc "select count(*) from trials where patient_id = '$PID'")
 [ "$N" = 2 ] || fail "expected 2 trials in the database, found $N"
+S=$(psql "$PG/$DB" -qtAc "select minutes || '/' || games from sessions where patient_id = '$PID'")
+[ "$S" = "3.50/1" ] || fail "expected one session of 3.5 minutes and 1 game, found '$S'"
 E=$(psql "$PG/$DB" -qtAc "select count(*) from app_events where patient_id = '$PID' and type = 'block'")
 [ "$E" = 1 ] || fail "expected 1 block event, found $E"
 A=$(psql "$PG/$DB" -qtAc "select count(*) from audit_log where entity = 'patient_outcomes' and entity_id = '$PID'")
 [ "$A" -ge 1 ] || fail "outcomes read was not audited"
 rm -rf "$APPDATA"
-echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials, events, alert, override, device sign-out, shared-phone switch, outcomes, audit"
+echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials (with a fresh-launch empty session), session minutes, events, alert, override, device sign-out, shared-phone switch, outcomes, audit"

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -261,21 +262,43 @@ func (s *Server) ingestTrials(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, http.StatusUnprocessableEntity, "Invalid batch", "send 1 to 500 trials")
 		return
 	}
-	if problems := b.Validate(s.now()); len(problems) > 0 {
-		httpx.JSON(w, http.StatusUnprocessableEntity, map[string]any{"title": "Invalid trials", "status": 422, "problems": problems})
-		return
+	// Rows that can never be valid are reported and left out; the valid rows are
+	// stored. Refusing the whole batch would leave the phone retrying it forever.
+	problems := b.Validate(s.now())
+	rejected := rejectedList(problems)
+	if len(problems) > 0 {
+		valid := b.Trials[:0:0]
+		for i, t := range b.Trials {
+			if _, bad := problems[i]; !bad {
+				valid = append(valid, t)
+			}
+		}
+		b.Trials = valid
+		s.log.Warn("trials rejected", "request_id", httpx.RequestID(r.Context()), "patient", p.PatientID, "count", len(problems), "first", rejected[0]["problem"])
 	}
 	var inserted int64
-	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		var err error
-		inserted, err = telemetry.Insert(r.Context(), tx, p.ClinicID, p.PatientID, &b)
-		return err
-	})
-	if err != nil {
-		s.fail(w, r, err)
-		return
+	if len(b.Trials) > 0 {
+		err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+			var err error
+			inserted, err = telemetry.Insert(r.Context(), tx, p.ClinicID, p.PatientID, &b)
+			return err
+		})
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
-	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Trials), "inserted": inserted, "duplicates": int64(len(b.Trials)) - inserted})
+	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Trials), "inserted": inserted, "duplicates": int64(len(b.Trials)) - inserted, "rejected": rejected})
+}
+
+// rejectedList turns {index: problem} into a stable, sorted list for the reply.
+func rejectedList(problems map[int]string) []map[string]any {
+	out := make([]map[string]any, 0, len(problems))
+	for i, msg := range problems {
+		out = append(out, map[string]any{"index": i, "problem": msg})
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a]["index"].(int) < out[b]["index"].(int) })
+	return out
 }
 
 func (s *Server) ingestEvents(w http.ResponseWriter, r *http.Request) {
@@ -288,21 +311,31 @@ func (s *Server) ingestEvents(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, http.StatusUnprocessableEntity, "Invalid batch", "send 1 to 500 events")
 		return
 	}
-	if problems := b.Validate(s.now()); len(problems) > 0 {
-		httpx.JSON(w, http.StatusUnprocessableEntity, map[string]any{"title": "Invalid events", "status": 422, "problems": problems})
-		return
+	problems := b.Validate(s.now())
+	rejected := rejectedList(problems)
+	if len(problems) > 0 {
+		valid := b.Events[:0:0]
+		for i, e := range b.Events {
+			if _, bad := problems[i]; !bad {
+				valid = append(valid, e)
+			}
+		}
+		b.Events = valid
+		s.log.Warn("events rejected", "request_id", httpx.RequestID(r.Context()), "patient", p.PatientID, "count", len(problems), "first", rejected[0]["problem"])
 	}
 	var inserted int64
-	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		var err error
-		inserted, err = events.Insert(r.Context(), tx, p.ClinicID, p.PatientID, &b)
-		return err
-	})
-	if err != nil {
-		s.fail(w, r, err)
-		return
+	if len(b.Events) > 0 {
+		err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+			var err error
+			inserted, err = events.Insert(r.Context(), tx, p.ClinicID, p.PatientID, &b)
+			return err
+		})
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
-	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Events), "inserted": inserted, "duplicates": int64(len(b.Events)) - inserted})
+	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Events), "inserted": inserted, "duplicates": int64(len(b.Events)) - inserted, "rejected": rejected})
 }
 
 func (s *Server) outcomes(w http.ResponseWriter, r *http.Request) {

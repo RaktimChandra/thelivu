@@ -3,6 +3,12 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P23 Two upload bugs that would have hidden patient activity from clinics
+
+- **Session minutes never reached the server.** The app tracked sessions only on the phone, so the portal's "minutes trained" and session completion (R3, R4) would stay at zero for every patient. The app now keeps a session record (start, end, minutes, games, completed), updates it after every block, and uploads it with the rest; end-to-end test checks the minutes in the database.
+- **One bad row blocked a phone forever.** Free play from Activities after a fresh launch produced trials with an empty session ID; the server refused the whole batch and the phone retried it endlessly, so nothing more from that phone would ever arrive. Now: every row gets a session (free play is its own session); the server stores the valid rows and reports the rest; and the phone sets aside a batch the server can never accept instead of retrying it.
+- Integration test covers mixed and invalid batches; OpenAPI updated.
+
 ## 2026-12-10 · P22 Release 0.3.1 and handover
 
 - `thelivu-demo-0.3.1.apk` (versionCode 4), demo key, v2 + v3 signatures verified, SHA-256 `113f232dafe5a54e0eeee85a5c4c6812cfb6c55958c8b4a21217ea31e4411c8e`. Contains the Android Back, background-pause and voice fixes.

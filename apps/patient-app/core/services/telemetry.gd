@@ -32,6 +32,8 @@ func new_session() -> String:
 
 ## Record one trial. Missing required fields are a programming error in a module.
 func record(trial: Dictionary) -> Dictionary:
+	if session_id == "":
+		new_session()   # every row belongs to a session, or the server cannot store it
 	trial["event_id"] = _uuid()
 	trial["session_id"] = session_id
 	trial["recorded_at"] = Time.get_datetime_string_from_system(true) + "Z"
@@ -47,6 +49,8 @@ func record(trial: Dictionary) -> Dictionary:
 ## Record a non-trial event. `type` must be one of EVENT_TYPES.
 func event(type: String, data: Dictionary) -> Dictionary:
 	assert(type in EVENT_TYPES, "Telemetry: unknown event type '%s'" % type)
+	if session_id == "":
+		new_session()
 	var e := {"event_id": _uuid(), "session_id": session_id, "type": type, "data": data,
 		"recorded_at": Time.get_datetime_string_from_system(true) + "Z", "schema_version": AppConfig.SCHEMA_VERSION}
 	_append(EVENTS_PATH, e)
@@ -113,11 +117,24 @@ func _read_batch(path: String) -> Array:
 
 func _on_sent(_result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
 	_sending = false
-	if code < 200 or code >= 300:
+	# 2xx: sent (the server stores valid rows and reports any it could not).
+	# 400/413/422: the batch itself can never be accepted; keep it on the phone in a
+	# set-aside file instead of retrying it forever and blocking everything behind it.
+	# Anything else (offline, 401, 429, 5xx): keep it queued and try again later.
+	var permanent := code == 400 or code == 413 or code == 422
+	if (code < 200 or code >= 300) and not permanent:
 		return
 	var n: int = get_meta("sent_n", 0)
 	var path: String = get_meta("sent_path", QUEUE_PATH)
-	var rest := FileAccess.get_file_as_string(path).split("\n", false).slice(n)
+	var lines := FileAccess.get_file_as_string(path).split("\n", false)
+	if permanent:
+		var bad := FileAccess.open(path.replace(".jsonl", "_rejected.jsonl"), FileAccess.READ_WRITE if FileAccess.file_exists(path.replace(".jsonl", "_rejected.jsonl")) else FileAccess.WRITE)
+		if bad:
+			bad.seek_end()
+			for l in lines.slice(0, n):
+				bad.store_line(l)
+			bad.close()
+	var rest := lines.slice(n)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	for l in rest:
 		f.store_line(l)

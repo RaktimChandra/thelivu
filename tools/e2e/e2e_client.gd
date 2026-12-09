@@ -43,8 +43,9 @@ func _run() -> void:
 	api.login(OS.get_environment("E2E_ID"), OS.get_environment("E2E_PIN"))
 	r = await api.login_finished
 	print("RESULT login ", r[0], " token=", api.token() != "")
-	# 3. queue trials + an event, an alert, then sync
-	tel.new_session()
+	# 3. queue trials + an event, an alert, a session record, then sync. The session id
+	#    starts empty, as after a fresh launch with free play: the app must fill it in.
+	tel.session_id = ""
 	for i in 2:
 		tel.record({"module_id": "d2_sort_deliveries", "module_version": "1.0.0", "theme_id": "post", "level": 2,
 			"index": i, "practice": false, "outcome": "correct" if i == 0 else "wrong", "correct": i == 0,
@@ -52,6 +53,7 @@ func _run() -> void:
 			"scored": true, "n": 1, "n_correct": 1 - i, "stimulus": {"parcel": "red"}, "response": {"bin": "a"}})
 	tel.event("block", {"module_id": "d2_sort_deliveries", "level": 2, "next_level": 2, "decision": "stay",
 		"reason": "hold", "fatigue": false, "accuracy": 0.5, "success_rate": 0.5, "scored": 2})
+	root.get_node("App")._count_in_session(3.5, "speed")
 	var alerts: Array = store.get_value("alerts", [])
 	alerts.append({"at": Time.get_datetime_string_from_system(true) + "Z", "context": "e2e", "kind": "not_well"})
 	store.set_value("alerts", alerts)
