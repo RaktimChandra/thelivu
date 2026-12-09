@@ -53,3 +53,47 @@ describe("Alerts", () => {
     expect(await screen.findByText("No open alerts.")).toBeTruthy();
   });
 });
+
+import Login from "./Login";
+import Audit from "./Audit";
+import Account from "./Account";
+
+describe("Sign-in with two-factor", () => {
+  it("asks for the authenticator code when the server says so, then sends it", async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(String(init.body));
+      if (!JSON.parse(String(init.body)).otp) return new Response(JSON.stringify({ code: "otp_required" }), { status: 401 });
+      return new Response(JSON.stringify({ access_token: "a.eyJzdWIiOiJ1MSJ9.c", role: "clinic_admin", name: "A", clinic_id: "c" }), { status: 200 });
+    }));
+    const signed = vi.fn();
+    render(<Login onSignIn={signed} />);
+    type(/Email/, "a@clinic.example");
+    type(/Password/, "a long password here");
+    fireEvent.click(screen.getByText("Sign in"));
+    const field = await screen.findByLabelText(/Code from your authenticator app/);
+    fireEvent.change(field, { target: { value: "123 456" } });
+    fireEvent.click(screen.getByText("Verify and sign in"));
+    await waitFor(() => expect(signed).toHaveBeenCalled());
+    expect(JSON.parse(bodies[1]).otp).toBe("123456");
+    expect(signed.mock.calls[0][0].userId).toBe("u1");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("Audit trail and two-factor set-up (demo)", () => {
+  it("lists audit entries in plain words", async () => {
+    render(<Audit session={demoSession()} />);
+    expect((await screen.findAllByText(/viewed patient outcomes/)).length).toBeGreaterThan(0);
+  });
+  it("shows a QR code and turns two-factor on with a 6-digit code", async () => {
+    const onToken = vi.fn();
+    render(<MemoryRouter><Account session={demoSession()} onToken={onToken} /></MemoryRouter>);
+    fireEvent.click(await screen.findByText("Set up two-factor sign-in"));
+    expect(await screen.findByAltText(/QR code/)).toBeTruthy();
+    type(/Code from the app/, "654321");
+    fireEvent.click(screen.getByText("Turn on"));
+    await waitFor(() => expect(onToken).toHaveBeenCalled());
+    expect(await screen.findByText(/Two-factor sign-in is on/)).toBeTruthy();
+  });
+});

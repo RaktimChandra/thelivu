@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Ready to deploy; production stack verified in CI on every push (`production-stack` job) |
-| Applies to | API 2.3.0, migrations 0001–0004, clinic portal, patient app 0.3.0 |
+| Applies to | API 2.4.0, migrations 0001–0005, clinic portal, patient app 0.3.1 |
 
 ## 1. What runs where
 
@@ -42,7 +42,7 @@ On the server (Ubuntu 24.04 with Docker installed):
 1. Point two DNS names at the server: `api.<your-domain>` and `portal.<your-domain>`.
 2. Copy the repository (or just `infra/`, `services/api/` and `apps/clinic-portal/`) to the server.
 3. `cd infra/production && cp .env.example .env`
-4. Fill in `.env`: the two domains, `ACME_EMAIL`, and three secrets, each made with `openssl rand -hex 32`. Keep a copy of the secrets in a password manager.
+4. Fill in `.env`: the two domains, `ACME_EMAIL`, and four secrets, each made with `openssl rand -hex 32`. Keep a copy of the secrets in a password manager; `DATA_KEY` in particular must survive with the backups, or everyone's two-factor has to be reset.
 5. `docker compose up -d --build`
 6. Check: `curl https://api.<your-domain>/readyz` returns `{"status":"ok"}`, and the portal opens at `https://portal.<your-domain>`.
 7. Create the first platform admin (the only manual SQL step):
@@ -50,7 +50,7 @@ On the server (Ubuntu 24.04 with Docker installed):
    docker compose exec db psql -U postgres -d thelivu -c \
      "insert into staff (email, name, role, password_hash) values ('you@srmist.edu.in', 'Your Name', 'platform_admin', crypt('A long first password', gen_salt('bf', 12)));"
    ```
-   Then sign in to the portal, change that password under *My account*, add the clinic under *Clinics*, and add its first clinic admin under *Staff*.
+   Then sign in to the portal. Admins must turn on two-factor sign-in first (the portal opens *My account* and shows a QR code for Google or Microsoft Authenticator). Change that first password, add the clinic under *Clinics*, and add its first clinic admin under *Staff*.
 8. Build the patient app with the clinic address (§5) and install it on the study phones.
 
 ## 4. Updating
@@ -108,6 +108,8 @@ Test a restore once a month.
 | `THELIVU_TRUST_PROXY` | api | `1` behind Caddy/load balancer (client address from the last `X-Forwarded-For` hop) |
 | `THELIVU_AUTH_PER_MINUTE` | api | Sign-in attempts per address per minute (default 10) |
 | `THELIVU_TOKEN_TTL` / `THELIVU_PATIENT_TOKEN_TTL` | api | Default 8 h staff / 720 h patients |
+| `THELIVU_REQUIRE_ADMIN_2FA` | api | `1`: clinic and platform admins must sign in with an authenticator code (production default) |
+| `THELIVU_DATA_KEY` | api | Key for secrets at rest (two-factor); defaults to the token secret if unset |
 
 ## 10. What "blockchain" would and would not add
 

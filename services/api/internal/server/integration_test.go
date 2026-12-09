@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -311,6 +311,22 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("alert acknowledged twice: %d", code)
 	}
 
+	// Access request: a full export of one patient, own clinic only; audit trail for admins.
+	if code, _ := call("GET", "/v1/patients/"+pid+"/export", tokB, nil); code != 404 {
+		t.Fatalf("other clinic exported our patient: %d", code)
+	}
+	code, exp := call("GET", "/v1/patients/"+pid+"/export", tokA, nil)
+	if code != 200 || exp["patient"].(map[string]any)["thelivu_id"] != tid || len(exp["trials"].([]any)) != 2 || exp["patient"].(map[string]any)["pin_hash"] != nil {
+		t.Fatalf("patient export: %d %v", code, exp["patient"])
+	}
+	code, au := call("GET", "/v1/audit?limit=5", tokA, nil)
+	if code != 200 || len(au["entries"].([]any)) != 5 || au["entries"].([]any)[0].(map[string]any)["action"] != "export" {
+		t.Fatalf("audit trail: %d %v", code, au)
+	}
+	if code, _ := call("GET", "/v1/audit", tokP, nil); code != 403 {
+		t.Fatalf("patients must not read the audit trail: %d", code)
+	}
+
 	// ---------------------------------------------------------------- accounts (0003)
 	// Revocation: the clinic signs out the patient's devices; the old token stops at once.
 	if code, _ := call("GET", "/v1/me/overrides", tokP, nil); code != 200 {
@@ -436,6 +452,73 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("suspended clinic's staff can still sign in: %d", code)
 	}
 
+	// ---------------------------------------------------------------- two-factor (0005)
+	code, st2 := call("GET", "/v1/auth/staff/2fa", tokA, nil)
+	if code != 200 || st2["enabled"] != false {
+		t.Fatalf("2fa status: %d %v", code, st2)
+	}
+	code, su := call("POST", "/v1/auth/staff/2fa/setup", tokA, nil)
+	if code != 200 || !strings.HasPrefix(su["otpauth_uri"].(string), "otpauth://totp/Thelivu:a@srm.test?") {
+		t.Fatalf("2fa setup: %d %v", code, su)
+	}
+	secret := su["secret"].(string)
+	if code, _ := call("POST", "/v1/auth/staff/2fa/confirm", tokA, map[string]string{"code": "000000"}); code != 422 {
+		t.Fatalf("wrong code accepted at set-up: %d", code)
+	}
+	nowStep := time.Now().Unix() / 30
+	c0, _ := auth.TOTPCode(secret, nowStep)
+	if code, _ := call("POST", "/v1/auth/staff/2fa/confirm", tokA, map[string]string{"code": c0}); code != 200 {
+		t.Fatalf("confirm 2fa: %d", code)
+	}
+	var sealed string
+	must(t, owner.QueryRow(ctx, `select totp_secret from staff where email = 'a@srm.test'`).Scan(&sealed))
+	if strings.Contains(sealed, secret) {
+		t.Fatal("two-factor secret stored in clear")
+	}
+	if code, _ := call("POST", "/v1/auth/staff/2fa/setup", tokA, nil); code != 409 {
+		t.Fatalf("set-up while on must be refused: %d", code)
+	}
+	code, lo := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery"})
+	if code != 401 || lo["code"] != "otp_required" {
+		t.Fatalf("password alone must ask for a code: %d %v", code, lo)
+	}
+	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery", "otp": c0}); code != 401 {
+		t.Fatalf("a used code must not work again: %d", code)
+	}
+	c1, _ := auth.TOTPCode(secret, nowStep+1)
+	code, lo = call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery", "otp": c1})
+	if code != 200 || lo["two_factor"] != true {
+		t.Fatalf("login with code: %d %v", code, lo)
+	}
+	// Enforcement: with the admin rule on, an admin without two-factor can only set it up.
+	strict := httptest.NewServer(New(config.Config{TokenSecret: cfg.TokenSecret, TokenTTL: time.Hour, PatientTTL: time.Hour, RequireAdmin2FA: true},
+		&db.DB{Pool: pool}, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler())
+	defer strict.Close()
+	strictCall := func(method, path, token string) int {
+		req, _ := http.NewRequest(method, strict.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		must(t, err)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if c := strictCall("GET", "/v1/clinics", tokRoot); c != 403 {
+		t.Fatalf("admin without two-factor reached data: %d", c)
+	}
+	if c := strictCall("GET", "/v1/auth/staff/2fa", tokRoot); c != 200 {
+		t.Fatalf("admin without two-factor must reach set-up: %d", c)
+	}
+	if c := strictCall("GET", "/v1/patients", lo["access_token"].(string)); c != 200 {
+		t.Fatalf("admin with two-factor refused: %d", c)
+	}
+	// Lost phone: the platform admin resets it; the person signs in with the password again.
+	if code, _ := call("POST", "/v1/staff/"+staffAID(t, ctx, owner)+"/reset-2fa", tokRoot, nil); code != 204 {
+		t.Fatalf("reset 2fa: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery"}); code != 200 {
+		t.Fatalf("login after reset: %d", code)
+	}
+
 	fmt.Printf("integration ok: patient %s, %d audit entries\n", tid, audits)
 }
 
@@ -444,4 +527,10 @@ func must(t *testing.T, err error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func staffAID(t *testing.T, ctx context.Context, owner *pgx.Conn) string {
+	var id string
+	must(t, owner.QueryRow(ctx, `select id from staff where email = 'a@srm.test'`).Scan(&id))
+	return id
 }

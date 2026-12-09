@@ -8,6 +8,8 @@ export interface Session {
   name: string;
   clinicId: string;
   demo: boolean;
+  /** Admin signed in without two-factor where the server requires it. */
+  needsTwoFactor?: boolean;
 }
 
 export interface PatientSummary {
@@ -168,6 +170,7 @@ export interface Staff {
   name: string;
   role: Role;
   disabled: boolean;
+  two_factor: boolean;
   created_at: string;
 }
 
@@ -177,6 +180,16 @@ export interface StaffIn {
   name: string;
   role: "clinic_admin" | "clinician";
   password: string;
+}
+
+export interface AuditEntry {
+  at: string;
+  actor_id: string;
+  actor_name: string | null;
+  actor_role: string;
+  action: string;
+  entity: string;
+  entity_id: string;
 }
 
 export { MODULES, MODULE_IDS } from "./modules.generated";

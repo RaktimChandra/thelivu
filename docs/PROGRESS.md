@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P20 Android hardening; two-factor sign-in; access-request export; audit trail page
+
+- **Android Back** no longer closes the app (Godot's default would have ended a game or session); a second press within 2 s closes it from home. **Backgrounding** (a call, another app) pauses the game so the time away is not counted as response time, saves state and sends queued data. **Voices:** no English voice reading Tamil or Hindi; the readiness check explains how to install a voice when the phone has none. All tested.
+- **Two-factor sign-in** (migration 0005, OpenAPI 2.4.0): authenticator-app codes (RFC 6238, verified against the RFC test vectors), secrets encrypted at rest, one-time use, admin reset after a lost phone; `THELIVU_REQUIRE_ADMIN_2FA=1` (production default) keeps an admin on set-up until it is on. Portal: QR set-up under *My account*, code step at sign-in, two-factor column and reset on *Staff*. Checked in a browser against the real API.
+- **Access requests:** *Download all data* on a patient's page (`GET /v1/patients/{id}/export`, audited, no secrets).
+- **Audit trail page** for clinic and platform admins (`GET /v1/audit`), in plain words.
+- 32 routes, all documented. Tests: app suite, Go unit + integration (2FA, enforcement, export, audit), 14 portal tests, end-to-end.
+
 ## 2026-12-10 · P19 Status report for the client
 
 - `docs/reports/2026-12-10/Thelivu-Status-Report-2026-12-10.docx` (5 pages; source `build.js`): summary, what was built, the 21 tasks, compliance with the design rules, testing and the problems it found, hosting, deliverables, decisions needed, next two weeks, limitations.

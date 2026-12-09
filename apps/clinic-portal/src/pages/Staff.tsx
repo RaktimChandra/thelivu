@@ -42,6 +42,16 @@ export default function Staff({ session }: { session: Session }) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
   };
+  const reset2fa = async (s: StaffRow) => {
+    if (!(await confirmAction(`Reset ${s.name}'s two-factor sign-in? Use this when they have lost their phone. They are signed out and set it up again at their next sign-in.`, "Reset"))) return;
+    try {
+      await api.resetTwoFactor(session, s.id);
+      setMsg({ ok: true, text: `${s.name}'s two-factor sign-in was reset.` });
+      load();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
   const clinicName = (id: string | null) => (id ? clinics.find((c) => c.id === id)?.name ?? "—" : "Platform");
 
   return (
@@ -49,16 +59,20 @@ export default function Staff({ session }: { session: Session }) {
       <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal. Clinicians see and manage patients; clinic admins also manage staff.</div></div></div>
       <div className="card" style={{ padding: 0, marginBottom: 16 }}>
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Status</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th><th>Status</th><th /></tr></thead>
           <tbody>{(rows ?? []).map((s) => (
             <tr key={s.id}>
               <td><b>{s.name}</b>{s.id === session.userId && <span className="sub"> (you)</span>}</td>
               <td className="mono">{s.email}</td>
               <td>{ROLE[s.role]}</td>
               {platform && <td>{clinicName(s.clinic_id)}</td>}
+              <td>{s.two_factor ? <span className="pill ok">on</span> : <span className="pill no">off</span>}</td>
               <td>{s.disabled ? <span className="pill no">disabled</span> : <span className="pill ok">active</span>}</td>
-              <td style={{ textAlign: "right" }}>{!s.disabled && s.id !== session.userId && s.role !== "platform_admin" &&
-                <button className="btn ghost sm" onClick={() => disable(s)}>Disable</button>}</td>
+              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                {!s.disabled && s.two_factor && s.id !== session.userId && (platform || s.role !== "platform_admin") &&
+                  <button className="btn ghost sm" onClick={() => reset2fa(s)} style={{ marginRight: 6 }}>Reset two-factor</button>}
+                {!s.disabled && s.id !== session.userId && s.role !== "platform_admin" &&
+                  <button className="btn ghost sm" onClick={() => disable(s)}>Disable</button>}</td>
             </tr>
           ))}</tbody>
         </table>

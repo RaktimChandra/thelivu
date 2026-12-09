@@ -1,5 +1,6 @@
 // My account: change your own password. Other sessions end; this one continues.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { api } from "../api/client";
 import type { Session } from "../api/types";
 
@@ -22,6 +23,8 @@ export default function Account({ session, onToken }: { session: Session; onToke
   };
   return (
     <>
+      {session.needsTwoFactor && <div className="card msg err" role="status" style={{ marginBottom: 16 }}>
+        Your clinic requires two-factor sign-in for admins. Set it up below; other pages open after that.</div>}
       <div className="head"><div><h1>My account</h1><div className="sub">{session.name} · <span style={{ textTransform: "capitalize" }}>{session.role.replace("_", " ")}</span></div></div></div>
       <form className="card" onSubmit={submit} style={{ maxWidth: 520 }} aria-labelledby="pw-h">
         <h2 id="pw-h">Change password</h2>
@@ -33,6 +36,63 @@ export default function Account({ session, onToken }: { session: Session; onToke
         <div style={{ marginTop: 14 }}><button className="btn">Change password</button></div>
         {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
       </form>
+      <TwoFactor session={session} onToken={onToken} />
     </>
+  );
+}
+
+// Two-factor sign-in with an authenticator app (Google or Microsoft Authenticator,
+// or a password manager): scan the QR code, then type the code the app shows.
+function TwoFactor({ session, onToken }: { session: Session; onToken: (t: string) => void }) {
+  const [state, setState] = useState<{ enabled: boolean; required: boolean } | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { api.twoFactorStatus(session).then(setState).catch(() => setState({ enabled: false, required: false })); }, [session]);
+
+  const start = async () => {
+    setMsg(null);
+    try {
+      const r = await api.twoFactorSetup(session);
+      setSetup({ secret: r.secret, qr: await QRCode.toDataURL(r.otpauth_uri, { margin: 1, width: 220 }) });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const confirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      onToken(await api.twoFactorConfirm(session, code.replace(/\s/g, "")));
+      setSetup(null);
+      setCode("");
+      setState({ enabled: true, required: state?.required ?? false });
+      setMsg({ ok: true, text: "Two-factor sign-in is on. From now on you sign in with your password and a code from the app." });
+    } catch (e2) {
+      setMsg({ ok: false, text: e2 instanceof Error ? e2.message : String(e2) });
+    }
+  };
+
+  return (
+    <section className="card" style={{ maxWidth: 520, marginTop: 16 }} aria-labelledby="tf-h">
+      <h2 id="tf-h">Two-factor sign-in</h2>
+      {state?.enabled
+        ? <p className="sub"><span className="pill ok">on</span> You sign in with your password and a 6-digit code from your authenticator app. If you lose the phone, ask an admin to reset it.</p>
+        : <p className="sub">Adds a 6-digit code from an app on your phone to your password, so a stolen password is not enough. {state?.required ? "Required for admins in your clinic." : "Recommended for everyone, required for admins in production."}</p>}
+      {!state?.enabled && !setup && <button className="btn" onClick={start}>Set up two-factor sign-in</button>}
+      {setup && (
+        <form onSubmit={confirm} style={{ display: "grid", gap: 12, marginTop: 8 }}>
+          <ol className="sub" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+            <li>Open Google Authenticator, Microsoft Authenticator or your password manager.</li>
+            <li>Scan this code, or type the key below.</li>
+            <li>Enter the 6-digit code the app shows.</li>
+          </ol>
+          <img src={setup.qr} width={220} height={220} alt="QR code for your authenticator app" style={{ border: "1px solid var(--line)", borderRadius: 12 }} />
+          <div className="mono" style={{ wordBreak: "break-all" }} aria-label="Set-up key">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</div>
+          <label>Code from the app<input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} required placeholder="123 456" /></label>
+          <div><button className="btn">Turn on</button></div>
+        </form>
+      )}
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </section>
   );
 }

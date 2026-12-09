@@ -29,10 +29,19 @@ type Server struct {
 	db  *db.DB
 	log *slog.Logger
 	now func() time.Time
+	box *auth.SecretBox
 }
 
 func New(cfg config.Config, d *db.DB, log *slog.Logger) *Server {
-	return &Server{cfg: cfg, db: d, log: log, now: time.Now}
+	key := cfg.DataKey
+	if len(key) == 0 {
+		key = cfg.TokenSecret
+	}
+	box, err := auth.NewSecretBox(key)
+	if err != nil {
+		panic(err) // only fails on an AES implementation error
+	}
+	return &Server{cfg: cfg, db: d, log: log, now: time.Now, box: box}
 }
 
 var (
@@ -46,7 +55,7 @@ func (s *Server) Handler() http.Handler {
 	req := func(roles []string, h http.HandlerFunc) http.HandlerFunc {
 		return auth.Require(s.cfg.TokenSecret, roles, func(w http.ResponseWriter, r *http.Request, code int, msg string) {
 			httpx.Problem(w, r, code, http.StatusText(code), msg)
-		}, h)
+		}, s.twoFactorGate(h))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", s.ready)
@@ -73,6 +82,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
 
 	s.accountRoutes(mux, req)
+	s.twoFactorRoutes(mux, req)
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {
@@ -165,6 +175,7 @@ func (s *Server) patientLogin(w http.ResponseWriter, r *http.Request) {
 type staffLoginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	OTP      string `json:"otp"` // authenticator code, when two-factor sign-in is on
 }
 
 func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
@@ -173,12 +184,14 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var uid, role, hash, name string
-	var clinic *string
+	var clinic, sealed *string
 	var locked *time.Time
-	var ok bool
+	var lastStep int64
+	var ok, needOTP, mfa bool
 	err := s.db.Tx(r.Context(), db.System, func(tx pgx.Tx) error {
-		err := tx.QueryRow(r.Context(), `select id, clinic_id, role, password_hash, locked_until, name from auth_staff_lookup($1)`,
-			strings.ToLower(strings.TrimSpace(in.Email))).Scan(&uid, &clinic, &role, &hash, &locked, &name)
+		err := tx.QueryRow(r.Context(), `select id, clinic_id, role, password_hash, locked_until, name, totp_secret, totp_last_step
+			from auth_staff_lookup($1)`, strings.ToLower(strings.TrimSpace(in.Email))).
+			Scan(&uid, &clinic, &role, &hash, &locked, &name, &sealed, &lastStep)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -189,6 +202,24 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		ok = auth.CheckSecret(hash, in.Password)
+		if ok && sealed != nil {
+			if strings.TrimSpace(in.OTP) == "" {
+				// Right password, code still to come: not a failed attempt.
+				ok, needOTP = false, true
+				return nil
+			}
+			secret, err := s.box.Open(*sealed)
+			if err != nil {
+				return err
+			}
+			step, good := auth.CheckTOTP(secret, in.OTP, s.now(), lastStep)
+			ok, mfa = good, good
+			if good {
+				if _, err := tx.Exec(r.Context(), `select auth_staff_totp_used($1, $2)`, uid, step); err != nil {
+					return err
+				}
+			}
+		}
 		_, err = tx.Exec(r.Context(), `select auth_staff_result($1, $2)`, uid, ok)
 		return err
 	})
@@ -196,11 +227,16 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if needOTP {
+		httpx.JSON(w, http.StatusUnauthorized, map[string]any{"type": "about:blank", "title": "Code required", "status": 401,
+			"code": "otp_required", "detail": "enter the 6-digit code from your authenticator app"})
+		return
+	}
 	if !ok {
 		httpx.Problem(w, r, http.StatusUnauthorized, "Sign-in failed", "")
 		return
 	}
-	p := auth.Principal{Subject: uid, Role: role}
+	p := auth.Principal{Subject: uid, Role: role, MFA: mfa}
 	if clinic != nil {
 		p.ClinicID = *clinic
 	}
@@ -209,7 +245,8 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "name": name})
+	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "name": name,
+		"two_factor": sealed != nil, "two_factor_required": s.cfg.RequireAdmin2FA && isAdmin(role) && !mfa})
 }
 
 // ---------------------------------------------------------------- patient device

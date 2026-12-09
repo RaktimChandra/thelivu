@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router";
-import { loadSession, saveSession, SIGNED_OUT_EVENT } from "./api/client";
+import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
+import { loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
 import type { Session } from "./api/types";
 import Login from "./pages/Login";
 import Patients from "./pages/Patients";
@@ -9,6 +9,7 @@ import Alerts from "./pages/Alerts";
 import Staff from "./pages/Staff";
 import Clinics from "./pages/Clinics";
 import Account from "./pages/Account";
+import Audit from "./pages/Audit";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession());
@@ -21,7 +22,14 @@ export default function App() {
     window.addEventListener(SIGNED_OUT_EVENT, onEnd);
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onEnd);
   }, []);
-  if (!session) return <Login onSignIn={(s) => { setEnded(false); signIn(s); }} notice={ended ? "Your session ended. Please sign in again." : ""} />;
+  const nav = useNavigate();
+  useEffect(() => {
+    // The server requires two-factor for this admin: send them to set it up.
+    const on2fa = () => { setSession((s) => (s ? { ...s, needsTwoFactor: true } : s)); nav("/account"); };
+    window.addEventListener(TWO_FACTOR_EVENT, on2fa);
+    return () => window.removeEventListener(TWO_FACTOR_EVENT, on2fa);
+  }, [nav]);
+  if (!session) return <Login onSignIn={(s) => { setEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={ended ? "Your session ended. Please sign in again." : ""} />;
   const admin = session.role === "clinic_admin" || session.role === "platform_admin";
   return (
     <div className="shell">
@@ -35,6 +43,7 @@ export default function App() {
           <NavLink to="/alerts">Safety alerts</NavLink>
           {admin && <NavLink to="/staff">Staff</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
+          {admin && <NavLink to="/audit">Audit trail</NavLink>}
           <NavLink to="/account">My account</NavLink>
         </nav>
         <div className="who">
@@ -51,7 +60,8 @@ export default function App() {
           <Route path="/alerts" element={<Alerts session={session} />} />
           {admin && <Route path="/staff" element={<Staff session={session} />} />}
           {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
-          <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t })} />} />
+          <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
+          {admin && <Route path="/audit" element={<Audit session={session} />} />}
           <Route path="*" element={<Navigate to="/patients" replace />} />
         </Routes>
       </main>

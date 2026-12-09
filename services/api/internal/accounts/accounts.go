@@ -93,6 +93,7 @@ type Staff struct {
 	Name      string  `json:"name"`
 	Role      string  `json:"role"`
 	Disabled  bool    `json:"disabled"`
+	TwoFactor bool    `json:"two_factor"`
 	CreatedAt string  `json:"created_at"`
 }
 
@@ -132,7 +133,7 @@ func PasswordProblem(pw string) string {
 }
 
 func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
-	rows, err := tx.Query(ctx, `select id, clinic_id::text, email::text, name, role, disabled_at is not null,
+	rows, err := tx.Query(ctx, `select id, clinic_id::text, email::text, name, role, disabled_at is not null, totp_secret is not null,
 		to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
 		from staff order by disabled_at is not null, role, name`)
 	if err != nil {
@@ -140,7 +141,7 @@ func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Staff, error) {
 		var s Staff
-		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.CreatedAt)
+		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.TwoFactor, &s.CreatedAt)
 		return s, err
 	})
 }

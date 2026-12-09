@@ -70,3 +70,43 @@ func TestWeakPIN(t *testing.T) {
 		}
 	}
 }
+
+// RFC 6238 Appendix B test vectors (SHA1, secret "12345678901234567890"), last 6 digits.
+func TestTOTPVectors(t *testing.T) {
+	secret := b32.EncodeToString([]byte("12345678901234567890"))
+	for unix, want := range map[int64]string{59: "287082", 1111111109: "081804", 1111111111: "050471", 1234567890: "005924", 2000000000: "279037"} {
+		got, err := TOTPCode(secret, unix/30)
+		if err != nil || got != want {
+			t.Errorf("T=%d: got %s want %s (%v)", unix, got, want, err)
+		}
+	}
+}
+
+func TestCheckTOTPWindowAndReplay(t *testing.T) {
+	secret, _ := NewTOTPSecret()
+	now := time.Unix(1_800_000_000, 0)
+	prev, _ := TOTPCode(secret, now.Unix()/30-1)
+	step, ok := CheckTOTP(secret, prev, now, 0)
+	if !ok || step != now.Unix()/30-1 {
+		t.Fatal("code from the previous step should pass (clock drift)")
+	}
+	if _, ok := CheckTOTP(secret, prev, now, step); ok {
+		t.Fatal("a code must not be accepted twice")
+	}
+	old, _ := TOTPCode(secret, now.Unix()/30-3)
+	if _, ok := CheckTOTP(secret, old, now, 0); ok {
+		t.Fatal("a 90-second-old code must fail")
+	}
+}
+
+func TestSecretBox(t *testing.T) {
+	b, _ := NewSecretBox([]byte("key one"))
+	s, _ := b.Seal("JBSWY3DPEHPK3PXP")
+	if got, err := b.Open(s); err != nil || got != "JBSWY3DPEHPK3PXP" {
+		t.Fatalf("round trip: %q %v", got, err)
+	}
+	other, _ := NewSecretBox([]byte("key two"))
+	if _, err := other.Open(s); err == nil {
+		t.Fatal("a different key must not open it")
+	}
+}

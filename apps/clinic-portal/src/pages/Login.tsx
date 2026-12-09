@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { demoSession, login } from "../api/client";
+import { ApiError, demoSession, login } from "../api/client";
 import type { Session } from "../api/types";
 
 // Demo-only builds (VITE_DEMO_ONLY=1, e.g. a shared preview) have no server: only the
@@ -9,6 +9,8 @@ const DEMO_ONLY = import.meta.env.VITE_DEMO_ONLY === "1";
 export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session) => void; notice?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [needOtp, setNeedOtp] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
@@ -16,8 +18,13 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
     setBusy(true);
     setError("");
     try {
-      onSignIn(await login(email, password));
+      onSignIn(await login(email, password, needOtp ? otp.replace(/\s/g, "") : ""));
     } catch (err) {
+      if (err instanceof ApiError && err.code === "otp_required") {
+        setNeedOtp(true);
+        setError("");
+        return;
+      }
       setError(err instanceof Error ? err.message : "Sign-in failed.");
     } finally {
       setBusy(false);
@@ -35,7 +42,9 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
         {!DEMO_ONLY && <>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-        <button className="btn" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        {needOtp && <label>Code from your authenticator app<input value={otp} onChange={(e) => setOtp(e.target.value)} inputMode="numeric"
+          autoComplete="one-time-code" maxLength={7} required autoFocus placeholder="123 456" /></label>}
+        <button className="btn" disabled={busy}>{busy ? "Signing in…" : needOtp ? "Verify and sign in" : "Sign in"}</button>
         {error && <div className="msg err" role="alert">{error}</div>}
         </>}
         <button type="button" className={DEMO_ONLY ? "btn" : "btn ghost"} onClick={() => onSignIn(demoSession())}>Explore with synthetic demo data</button>

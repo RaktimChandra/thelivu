@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Current as of 10 Dec 2026 (API 2.3.0, migrations 0001–0004, app 0.3.0) |
+| Status | Current as of 10 Dec 2026 (API 2.4.0, migrations 0001–0005, app 0.3.1) |
 | Owner | Raktim Chandra (engineering) · data-protection decisions: SRM MCH&RC / SCARF study team and the operator's counsel |
 | Scope | Patient app (Android), clinic portal (web), API, PostgreSQL, research export |
 
@@ -40,6 +40,7 @@ Tested by `internal/server/integration_test.go`: cross-clinic reads, writes, con
 
 - **Patients:** Thelivu ID + 4–6 digit PIN. Trivial PINs (1111, 1234) are refused at enrolment in the portal. Wrong ID, wrong PIN and locked account give the **same** answer, so the API never reveals which IDs exist.
 - **Staff:** email + password, 12–128 characters, not only digits (length-first policy per NIST SP 800-63B). Change own password from *My account*; other sessions end.
+- **Two-factor sign-in (migration 0005):** staff can add an authenticator-app code (RFC 6238) to their password; in production clinic and platform admins must (`THELIVU_REQUIRE_ADMIN_2FA=1`): until they set it up, the API lets them do nothing else. Secrets are encrypted at rest (AES-256-GCM, key `THELIVU_DATA_KEY`), each code works once, and an admin can reset a colleague's two-factor after a lost phone.
 - **Lockout:** 5 wrong attempts lock the account for 15 minutes (patients and staff).
 - **Rate limit:** sign-in endpoints allow 10 attempts per client address per minute (configurable). Behind the load balancer, the client address is the last `X-Forwarded-For` hop, which a client cannot spoof.
 - **Tokens:** HS256-signed, 8 hours for staff, 30 days for patients (phones stay signed in for daily training). The signing secret is at least 32 bytes and comes from the environment, never the repository.
@@ -56,7 +57,9 @@ Tested by `internal/server/integration_test.go`: cross-clinic reads, writes, con
 
 ## 5. Audit
 
-Every read of a patient's data (progress, outcomes, consents, roster) and every change (enrolment, override, consent, status, PIN reset, sign-out, alert follow-up, staff and clinic changes, password change, research export) writes an `audit_log` row: who, role, clinic, action, entity, time. The application role can insert but not update or delete audit rows. Clinic admins can read their clinic's trail; the platform admin can read all.
+Every read of a patient's data (progress, outcomes, consents, roster) and every change (enrolment, override, consent, status, PIN reset, sign-out, alert follow-up, staff and clinic changes, password change, research export) writes an `audit_log` row: who, role, clinic, action, entity, time. The application role can insert but not update or delete audit rows. Clinic admins can read their clinic's trail in the portal (*Audit trail*); the platform admin can read all.
+
+**Access requests:** *Download all data* on a patient's page exports everything held about that patient (profile, consents, sessions, every trial and event, overrides, alerts) as one JSON file, without the PIN hash or sign-in counters. The export itself is audited.
 
 ## 6. Research use and model training
 
@@ -78,10 +81,8 @@ The Digital Personal Data Protection Rules, 2025 were notified on 14 November 20
 | Gap | Risk | Plan |
 |---|---|---|
 | On-phone encryption key lives in the app's private storage, next to the data | A rooted phone could read the local profile | Move the key to Android Keystore (needs a small Godot Android plugin). Queued trial rows hold no name or ID. |
-| No two-factor sign-in for staff | Stolen password works until changed | Add TOTP for clinic and platform admins before production. |
 | Rate limit is per API instance | With N instances the effective limit is N× | Also rate-limit at the load balancer / WAF. |
 | Retention not automated | Data kept indefinitely | Implement once the study defines retention; a scheduled job can delete or archive per clinic. |
-| Data export for a patient's own access request | Manual today | Add a per-patient export to the portal. |
 | Media (faces, voices) consent | Real photos must carry model releases | Procedurally drawn faces until licensed photos exist (CLIENT?-3). |
 | Penetration test | Not yet done | Commission one before handling real participant data. |
 

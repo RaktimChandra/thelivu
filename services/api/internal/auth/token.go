@@ -26,6 +26,7 @@ type Principal struct {
 	Role      string `json:"role"`
 	ClinicID  string `json:"clinic_id,omitempty"`
 	PatientID string `json:"patient_id,omitempty"`
+	MFA       bool   `json:"mfa,omitempty"` // signed in with an authenticator code
 	IssuedAt  int64  `json:"iat"`
 	ExpiresAt int64  `json:"exp"`
 }

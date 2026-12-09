@@ -58,6 +58,18 @@ export function AccountPanel({ session, patient, onChanged }: { session: Session
             </div>
           </form>
           <div>
+            <div className="lbl">Patient's data (access request)</div>
+            <button className="btn ghost sm" onClick={() => run("Download started: everything held about this patient, as a JSON file.", async () => {
+              const data = await api.exportPatient(session, patient.id);
+              const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `thelivu-${patient.thelivu_id}-data.json`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 5000);
+            })}>Download all data</button>
+          </div>
+          <div>
             <div className="lbl">Lost or shared phone</div>
             <button className="btn ghost sm" onClick={() => run("All devices signed out. The patient signs in again with their ID and PIN.", () => api.signOutDevices(session, patient.id), "Sign this patient out on every phone now?")}>Sign out all devices</button>
           </div>

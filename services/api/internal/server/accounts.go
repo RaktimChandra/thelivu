@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -31,6 +32,8 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("PATCH /v1/patients/{id}", req(clinicRoles, s.patchPatient))
 	mux.HandleFunc("POST /v1/patients/{id}/sign-out-devices", req(clinicRoles, s.signOutDevices))
 	mux.HandleFunc("POST /v1/alerts/{id}/acknowledge", req(clinicRoles, s.ackAlert))
+	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
+	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
 }
 
 func (s *Server) accountsFail(w http.ResponseWriter, r *http.Request, err error) {
@@ -322,6 +325,54 @@ func (s *Server) ackAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// exportPatient: everything held about one patient, as a JSON file (access requests).
+func (s *Server) exportPatient(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	var out []byte
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = patients.ExportPatient(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "export", "patient", id)
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition", `attachment; filename="thelivu-patient-export.json"`)
+	_, _ = w.Write(out)
+}
+
+// auditTrail: who read or changed what, newest first (clinic admin: own clinic).
+func (s *Server) auditTrail(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	limit := 200
+	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v >= 1 && v <= 1000 {
+		limit = v
+	}
+	var before *time.Time
+	if v := r.URL.Query().Get("before"); v != "" {
+		t, err := time.Parse(time.RFC3339Nano, v)
+		if err != nil {
+			httpx.Problem(w, r, 422, "Invalid before", "before must be an RFC 3339 time")
+			return
+		}
+		before = &t
+	}
+	var out []patients.AuditEntry
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		out, err = patients.AuditTrail(r.Context(), tx, before, limit)
+		return
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"entries": nonNil(out)})
 }
 
 func nonNil[T any](xs []T) []T {

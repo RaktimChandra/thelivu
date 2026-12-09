@@ -2,7 +2,7 @@
 // without a backend; otherwise it calls the Thelivu API (contracts/openapi.yaml).
 import { mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
-  Alert, Clinic, ClinicIn, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
+  Alert, AuditEntry, Clinic, ClinicIn, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
   Session, Staff, StaffIn,
 } from "./types";
 
@@ -11,9 +11,11 @@ const KEY = "thelivu.portal.session";
 
 /** Fired when the server ends the session (expired, revoked, account disabled). */
 export const SIGNED_OUT_EVENT = "thelivu:signed-out";
+/** Fired when an admin must set up two-factor sign-in before anything else. */
+export const TWO_FACTOR_EVENT = "thelivu:two-factor-required";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code = "") {
     super(message);
   }
 }
@@ -44,26 +46,37 @@ async function call<T>(s: Session, method: string, path: string, body?: unknown)
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let code = "";
     try {
       const p = await res.json();
       detail = p.detail || p.title || detail;
+      code = p.code || "";
     } catch { /* not JSON */ }
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    throw new ApiError(res.status, detail);
+    if (code === "two_factor_required") window.dispatchEvent(new Event(TWO_FACTOR_EVENT));
+    throw new ApiError(res.status, detail, code);
   }
   const text = await res.text(); // 201/204 replies may have no body
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export async function login(email: string, password: string): Promise<Session> {
+/** Sign in. Throws ApiError with code "otp_required" when the account uses two-factor and no code was given. */
+export async function login(email: string, password: string, otp = ""): Promise<Session> {
   const res = await fetch(API + "/v1/auth/staff/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(otp ? { email, password, otp } : { email, password }),
   });
-  if (!res.ok) throw new ApiError(res.status, "Sign-in failed. Check your email and password.");
+  if (!res.ok) {
+    let code = "";
+    try { code = (await res.json()).code || ""; } catch { /* not JSON */ }
+    if (code === "otp_required") throw new ApiError(401, "Enter the 6-digit code from your authenticator app.", code);
+    if (res.status === 429) throw new ApiError(429, "Too many attempts. Please wait a minute and try again.");
+    throw new ApiError(res.status, otp ? "Sign-in failed. Check the password and the code (codes change every 30 seconds)." : "Sign-in failed. Check your email and password.");
+  }
   const j = await res.json();
-  return { token: j.access_token, userId: tokenSubject(j.access_token), role: j.role, name: j.name, clinicId: j.clinic_id, demo: false };
+  return { token: j.access_token, userId: tokenSubject(j.access_token), role: j.role, name: j.name, clinicId: j.clinic_id, demo: false,
+    needsTwoFactor: !!j.two_factor_required };
 }
 
 /** The signed-in user's id, read from the token body (the server verifies it; this is display only). */
@@ -88,6 +101,7 @@ const demoRows = () => (demoPatientRows ??= mockPatients());
 let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 let demoClinicRows: Clinic[] | null = null;
+let demoTwoFactor = false;
 const demoId = () => crypto.randomUUID();
 
 const demoOverrides = new Map<string, Override>();
@@ -134,9 +148,9 @@ export const api = {
   staff: async (s: Session): Promise<Staff[]> => {
     if (s.demo) {
       return (demoStaffRows ??= [
-        { id: "demo-me", clinic_id: "demo", email: "demo.admin@clinic.example", name: "Dr. Demo", role: "clinic_admin", disabled: false, created_at: "2026-11-02T09:00:00Z" },
-        { id: demoId(), clinic_id: "demo", email: "priya.r@clinic.example", name: "Priya R. (OT)", role: "clinician", disabled: false, created_at: "2026-11-03T09:00:00Z" },
-        { id: demoId(), clinic_id: "demo", email: "arun.k@clinic.example", name: "Arun K. (psychologist)", role: "clinician", disabled: false, created_at: "2026-11-05T09:00:00Z" },
+        { id: "demo-me", clinic_id: "demo", email: "demo.admin@clinic.example", name: "Dr. Demo", role: "clinic_admin", disabled: false, two_factor: true, created_at: "2026-11-02T09:00:00Z" },
+        { id: demoId(), clinic_id: "demo", email: "priya.r@clinic.example", name: "Priya R. (OT)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-11-03T09:00:00Z" },
+        { id: demoId(), clinic_id: "demo", email: "arun.k@clinic.example", name: "Arun K. (psychologist)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-11-05T09:00:00Z" },
       ]);
     }
     return (await call<{ staff: Staff[] }>(s, "GET", "/v1/staff")).staff;
@@ -145,7 +159,7 @@ export const api = {
     if (s.demo) {
       const rows = await api.staff(s);
       if (rows.some((r) => r.email === p.email.toLowerCase())) throw new ApiError(409, "That email already has an account.");
-      rows.push({ id: demoId(), clinic_id: p.clinic_id ?? "demo", email: p.email.toLowerCase(), name: p.name, role: p.role, disabled: false, created_at: new Date().toISOString() });
+      rows.push({ id: demoId(), clinic_id: p.clinic_id ?? "demo", email: p.email.toLowerCase(), name: p.name, role: p.role, disabled: false, two_factor: false, created_at: new Date().toISOString() });
       return;
     }
     await call(s, "POST", "/v1/staff", p);
@@ -195,6 +209,45 @@ export const api = {
       return;
     }
     return call<void>(s, "POST", `/v1/patients/${id}/consents`, c);
+  },
+  twoFactorStatus: async (s: Session): Promise<{ enabled: boolean; required: boolean; this_session: boolean }> =>
+    s.demo ? { enabled: demoTwoFactor, required: false, this_session: demoTwoFactor } : call(s, "GET", "/v1/auth/staff/2fa"),
+  twoFactorSetup: async (s: Session): Promise<{ secret: string; otpauth_uri: string }> =>
+    s.demo ? { secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/Thelivu:demo?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Thelivu" }
+      : call(s, "POST", "/v1/auth/staff/2fa/setup"),
+  twoFactorConfirm: async (s: Session, code: string): Promise<string> => {
+    if (s.demo) {
+      if (!/^\d{6}$/.test(code)) throw new ApiError(422, "Enter the 6-digit code your app shows now.");
+      demoTwoFactor = true;
+      return s.token;
+    }
+    return (await call<{ access_token: string }>(s, "POST", "/v1/auth/staff/2fa/confirm", { code })).access_token;
+  },
+  resetTwoFactor: async (s: Session, id: string): Promise<void> => {
+    if (s.demo) {
+      const row = (await api.staff(s)).find((r) => r.id === id);
+      if (row) row.two_factor = false;
+      return;
+    }
+    return call<void>(s, "POST", `/v1/staff/${id}/reset-2fa`);
+  },
+  exportPatient: async (s: Session, id: string): Promise<unknown> => {
+    if (s.demo) {
+      const p = demoRows().find((r) => r.id === id);
+      return { exported_at: new Date().toISOString(), note: "Demo export: synthetic data", patient: p, consents: demoConsents.get(id) ?? mockConsents(id),
+        progress: mockProgress(id, 90), outcomes: mockOutcomes(id) };
+    }
+    return call(s, "GET", `/v1/patients/${id}/export`);
+  },
+  audit: async (s: Session, before?: string): Promise<AuditEntry[]> => {
+    if (s.demo) {
+      const now = Date.now();
+      const acts: [string, string][] = [["read", "patient_outcomes"], ["override:d2_sort_deliveries", "patient"], ["consent_granted:research", "patient"], ["list", "patients"], ["create", "patient"], ["acknowledge", "alert"]];
+      return before ? [] : acts.flatMap((a, i) => [0, 1, 2].map((k) => ({ at: new Date(now - (i * 3 + k) * 3.7e6).toISOString(), actor_id: "demo",
+        actor_name: k === 1 ? "Priya R. (OT)" : "Dr. Demo", actor_role: k === 1 ? "clinician" : "clinic_admin", action: a[0], entity: a[1], entity_id: "demo" })));
+    }
+    const q = before ? `?before=${encodeURIComponent(before)}` : "";
+    return (await call<{ entries: AuditEntry[] }>(s, "GET", `/v1/audit${q}`)).entries;
   },
   putOverride: async (s: Session, id: string, module: string, o: Override): Promise<void> => {
     if (s.demo) {

@@ -50,6 +50,8 @@ services:
       THELIVU_ALLOWED_ORIGINS: https://${PORTAL_DOMAIN}
       THELIVU_TRUST_PROXY: "1"
       THELIVU_AUTH_PER_MINUTE: ${AUTH_PER_MINUTE:-10}
+      THELIVU_REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-1}
+      THELIVU_DATA_KEY: ${DATA_KEY:?set DATA_KEY in .env (openssl rand -hex 32)}
     healthcheck:
       test: ["CMD", "/api", "healthcheck"]
       interval: 15s
