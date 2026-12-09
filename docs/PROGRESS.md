@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P17 Release 0.3.0 (demo APK)
+
+- `thelivu-demo-0.3.0.apk` (versionCode 3), signed with the demo key (v2 + v3 signatures verified), 57 MB, arm64 and armv7. SHA-256 `5b7e3664a7a206b9ebbe5750eaa8285a9d5a9b5b25c47bbdc02e1066138b364c`.
+- Offline demo build: no clinic address set, so IDs containing `DEMO` sign in on the phone. For the study, set the clinic address per build or per phone (DEPLOYMENT.md §5).
+- Final visual pass on the same code (web build): home in Tamil, activities, 1.A, 6.B in Hindi, 7.A in Tamil, settings; no errors.
+- The demo signing key is for demos only; a release key must be created and stored by the owner before any store or study distribution.
+
 ## 2026-12-10 · P16 Documentation and 3D model brought up to date
 
 - `ARCHITECTURE.md` 1.0: current system (21 tasks, SDK 1.1, Api sync, accounts, revocation, 26 routes, portal screens, verification layers).
