@@ -57,7 +57,7 @@ export default function Patients({ session }: { session: Session }) {
                 <td className="mono">{p.thelivu_id}</td>
                 <td>{p.signed_in_today ? <span className="pill ok"><span className="dot" />signed in</span> : <span className="pill no">not yet</span>}</td>
                 <td>{p.trials_today}</td>
-                <td><span className="week" aria-label={`${p.days_active_7} of 7 days`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < p.days_active_7 ? "on" : ""} />)}</span> {p.days_active_7}/7</td>
+                <td><span className="week" role="img" aria-label={`${p.days_active_7} of 7 days`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < p.days_active_7 ? "on" : ""} />)}</span> {p.days_active_7}/7</td>
                 <td>{ago(p.last_active)}</td>
                 <td style={{ textTransform: "capitalize" }}>{p.study_arm ?? "–"}</td>
                 <td>{LANG[p.language]}</td>
