@@ -3,6 +3,10 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P15b Driver vulnerability fixed
+
+- The new `govulncheck` step found **GO-2026-5004** (SQL injection via placeholder confusion with dollar-quoted strings) in pgx 5.7.2, reachable from our code. Upgraded to pgx 5.9.2, which needs Go 1.25: Go 1.25.7 for CI, the Docker build and development; golang.org/x modules moved to the newest releases that support Go 1.25. All unit, integration and end-to-end tests pass.
+
 ## 2026-12-10 · P15 Production hosting kit, verified
 
 - `infra/production/`: Caddy (automatic HTTPS, HSTS, strict Content-Security-Policy, compression, load balancing across scaled API containers), the API image (read-only filesystem, no capabilities), one-shot `migrate` (also sets the application-role password from the secret store), PostgreSQL 16, nightly `pg_dump` backups with retention. Secrets only in `.env` (git-ignored), required by the compose file.
