@@ -7,12 +7,13 @@ config_version=5
 
 config/name="Thelivu"
 config/description="Cognitive remediation training app (patient client)."
-config/version="0.1.0"
+config/version="0.3.1"
 run/main_scene="res://shell/boot.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.909804, 0.941176, 0.933333, 1)
 boot_splash/show_image=false
+config/quit_on_go_back=false
 
 [autoload]
 

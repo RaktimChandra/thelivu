@@ -115,6 +115,10 @@ func _hearing() -> void:
 			_next_step())
 		row.add_child(btn)
 	b.add_child(Ui.label(I18n.t("readiness.hearing_note"), Ui.SIZE_XS, Ui.MUTED))
+	if not Voice.available():
+		var warn := Ui.card(Ui.TURMERIC_SOFT, 20, 16, Color.TRANSPARENT)
+		warn.add_child(Ui.label(I18n.t("readiness.no_voice", {"lang": I18n.NATIVE_NAMES[I18n.lang]}), Ui.SIZE_S, Color("6a4a0e")))
+		b.add_child(warn)
 
 
 func _touch() -> void:

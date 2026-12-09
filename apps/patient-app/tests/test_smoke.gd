@@ -19,6 +19,14 @@ func test_shell_screens(t) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		t.check(main.get("_current") != null and main._current.screen_name == s, "screen %s shown" % s)
+	# Android Back: never closes the app by itself; on home the first press only shows a hint
+	t.check(not bool(ProjectSettings.get_setting("application/config/quit_on_go_back", true)), "Back does not quit the app directly")
+	App.go("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var before: int = main._current.get_child_count()
+	main._current.on_back()
+	t.check(main._current.get_child_count() == before + 1 and main._current.screen_name == "home", "first Back on home shows the hint and stays")
 	main.queue_free()
 	await get_tree().process_frame
 	done.emit()

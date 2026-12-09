@@ -25,4 +25,4 @@ func _choose(code: String) -> void:
 
 
 func on_back() -> void:
-	pass
+	get_tree().quit()   # first screen: Back leaves the app, as on any Android home screen

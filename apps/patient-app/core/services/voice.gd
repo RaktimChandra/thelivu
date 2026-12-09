@@ -32,9 +32,9 @@ func speak(lines: PackedStringArray, module_dir := "", clip := "") -> void:
 ## this ignores the "voice instructions" setting, because hearing it is the task.
 ## Returns false when no voice is available, so the task can show a caption instead.
 func call_out(text: String, rate := 0.95) -> bool:
+	# Only a voice for the app's language: an English voice reading Tamil or Hindi text
+	# is unintelligible, so without one the task shows the words instead.
 	var voices := DisplayServer.tts_get_voices_for_language(I18n.lang)
-	if voices.is_empty():
-		voices = DisplayServer.tts_get_voices_for_language("en")
 	if voices.is_empty():
 		return false
 	if DisplayServer.tts_is_speaking():

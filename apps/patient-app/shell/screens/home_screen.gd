@@ -79,5 +79,23 @@ func _focus_domain() -> String:
 	return e.weakest_domain()
 
 
+var _back_at := -10000
+
+
+## Android Back on the home screen: a second press within 2 s closes the app, so a
+## stray press never ends training by surprise.
 func on_back() -> void:
-	get_tree().quit()
+	var now := Time.get_ticks_msec()
+	if now - _back_at < 2000:
+		get_tree().quit()
+		return
+	_back_at = now
+	var hint := Ui.card(Ui.NIGHT, 18, 14, Color.TRANSPARENT)
+	hint.add_child(Ui.label(I18n.t("home.back_again"), Ui.SIZE_S, Color.WHITE, true))
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_left = Ui.s(60)
+	hint.offset_right = -Ui.s(60)
+	hint.offset_top = -Ui.s(300)
+	hint.offset_bottom = -Ui.s(210)
+	add_child(hint)
+	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(hint): hint.queue_free())

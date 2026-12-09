@@ -189,5 +189,7 @@
   "settings.clinic_on": "Connected to {host}. Waiting to send: {n}.",
   "settings.clinic_signin": "Clinic server {host}. Sign in again to send your progress ({n} waiting).",
   "settings.clinic_https": "The address must start with https://",
-  "settings.sync_now": "Send progress now"
+  "settings.sync_now": "Send progress now",
+  "home.back_again": "Press Back again to close Thelivu",
+  "readiness.no_voice": "This phone has no {lang} voice yet, so spoken words will be shown on screen. To hear them, ask your clinic to add a {lang} voice in Android Settings → Accessibility → Text-to-speech (Speech Services by Google)."
 }
