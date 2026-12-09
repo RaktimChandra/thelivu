@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: SAMEORIGIN
+  X-Robots-Tag: noindex, nofollow
+/index.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=3600
+/index.pck
+  Cache-Control: public, max-age=3600

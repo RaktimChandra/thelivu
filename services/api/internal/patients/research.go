@@ -16,18 +16,20 @@ import (
 // the operator's responsibility (docs/security/DATA-PROTECTION.md).
 
 type ResearchTrial struct {
-	Pseudonym string          `json:"pseudonym"`
-	ModuleID  string          `json:"module_id"`
-	Level     int             `json:"level"`
-	Practice  bool            `json:"practice"`
-	Outcome   string          `json:"outcome"`
-	Correct   bool            `json:"correct"`
-	Scored    bool            `json:"scored"`
-	RTms      *int            `json:"rt_ms"`
-	Stimulus  json.RawMessage `json:"stimulus"`
-	Response  json.RawMessage `json:"response"`
-	DayOffset int             `json:"day_offset"`
-	StudyArm  string          `json:"study_arm"`
+	Pseudonym  string          `json:"pseudonym"`
+	ModuleID   string          `json:"module_id"`
+	Level      int             `json:"level"`
+	Practice   bool            `json:"practice"`
+	Outcome    string          `json:"outcome"`
+	Correct    bool            `json:"correct"`
+	Scored     bool            `json:"scored"`
+	RTms       *int            `json:"rt_ms"`
+	SoftGoalMs *int            `json:"soft_goal_ms"`  // the time goal in force (calibration pilot, R7)
+	Quick      bool            `json:"stair_success"` // correct within the time goal
+	Stimulus   json.RawMessage `json:"stimulus"`
+	Response   json.RawMessage `json:"response"`
+	DayOffset  int             `json:"day_offset"`
+	StudyArm   string          `json:"study_arm"`
 }
 
 var ResearchPurposes = map[string]bool{"research": true, "model_training": true, "product_improvement": true}
@@ -47,7 +49,7 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 		  from consents where purpose = $1 order by patient_id, recorded_at desc),
 		first as (select patient_id, min(recorded_at) as t0 from trials group by patient_id)
 		select r.pseudonym, t.module_id, t.level, t.practice, t.outcome, t.correct, t.scored, t.rt_ms,
-		       t.stimulus, t.response - 'own_idea', (t.recorded_at::date - f.t0::date)::int, coalesce(p.study_arm, '')
+		       t.soft_goal_ms, t.stair_success, t.stimulus, t.response - 'own_idea', (t.recorded_at::date - f.t0::date)::int, coalesce(p.study_arm, '')
 		from trials t
 		join consented c on c.patient_id = t.patient_id and c.granted
 		join research_pseudonyms r on r.patient_id = t.patient_id
@@ -62,7 +64,7 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ResearchTrial, error) {
 		var x ResearchTrial
 		err := r.Scan(&x.Pseudonym, &x.ModuleID, &x.Level, &x.Practice, &x.Outcome, &x.Correct, &x.Scored, &x.RTms,
-			&x.Stimulus, &x.Response, &x.DayOffset, &x.StudyArm)
+			&x.SoftGoalMs, &x.Quick, &x.Stimulus, &x.Response, &x.DayOffset, &x.StudyArm)
 		return x, err
 	})
 }

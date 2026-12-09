@@ -16,7 +16,7 @@ Status: ✅ built and tested · 🔨 in progress · ⏳ planned.
 | R4 | Time taken per performance | `rt_ms`, `active_ms` per block; session minutes | ✅ |
 | R5 | User authentication | Thelivu ID + PIN, lockout, signed tokens; staff email + password | ✅ |
 | R6 | One game in each of 7 domains (extended to 3 per domain) | All 21 client tasks 1.A–7.C built, unit-tested and visually checked in en/ta/hi | ✅ |
-| R7 | Calibration pilot to set the ideal time limit | Readiness motor baseline, per-level time goals, clinic `goal_scale`; per-trial timing captured for the pilot. The pilot itself needs participants (study team) | ✅ tooling · ⏳ pilot |
+| R7 | Calibration pilot to set the ideal time limit | Readiness motor baseline, per-level time goals, clinic `goal_scale`; per-trial timing and time goal in the research export; `tools/analysis/calibration.py` turns pilot data into per-level recommendations. The pilot itself needs participants (study team) | ✅ tooling · ⏳ pilot |
 | R8 | Measure the 75–80% success rate | Scored block accuracy logged per block; portal shows the trend against the 75–80% band | ✅ |
 | R9 | Calibration must not start above the right difficulty | New patients start at level 1; levels rise only after two stable blocks; clinician floor/ceiling | ✅ |
 | R10 | See patient performance at any time | Portal roster and patient view | ✅ |

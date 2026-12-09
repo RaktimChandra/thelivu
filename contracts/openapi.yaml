@@ -560,6 +560,8 @@ paths:
                         correct: {type: boolean}
                         scored: {type: boolean}
                         rt_ms: {type: [integer, "null"]}
+                        soft_goal_ms: {type: [integer, "null"], description: time goal in force for the trial}
+                        stair_success: {type: boolean, description: correct within the time goal}
                         stimulus: {type: object}
                         response: {type: object}
                         day_offset: {type: integer}

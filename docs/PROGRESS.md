@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P21 Calibration-pilot report; web demo package
+
+- `tools/analysis/calibration.py` (standard library only): from the pseudonymised research export, per task and level: participants, scored trials, accuracy, median and 75th-percentile correct response time, the time goal in force and the share of answers within it; flags levels that look too easy or hard, goals that look too tight or loose, and too little data; and reports how often participants sit near the 75–80% band. Unit-tested on synthetic data with known answers; part of the local gate.
+- The research export now carries the time goal and whether each answer was within it (needed for R7).
+- `tools/package_web.sh`: the web demo as a zip for any static host, with security headers and no indexing. Not uploaded: on Netlify's Free plan visibility can only be set in the dashboard, so publishing now would make it public.
+- Version 0.3.1 (code 4).
+
 ## 2026-12-10 · P20 Android hardening; two-factor sign-in; access-request export; audit trail page
 
 - **Android Back** no longer closes the app (Godot's default would have ended a game or session); a second press within 2 s closes it from home. **Backgrounding** (a call, another app) pauses the game so the time away is not counted as response time, saves state and sends queued data. **Voices:** no English voice reading Tamil or Hindi; the readiness check explains how to install a voice when the phone has none. All tested.
