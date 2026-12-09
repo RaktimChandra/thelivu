@@ -16,6 +16,11 @@ func leave() -> void:
 	pass
 
 
+## Called when the app goes to the background. Screens with timed work override it.
+func on_app_paused() -> void:
+	pass
+
+
 func on_back() -> void:
 	if screen_name != "home":
 		App.go("home")

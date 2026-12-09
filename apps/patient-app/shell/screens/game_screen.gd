@@ -186,7 +186,7 @@ func _on_trial(_t: Dictionary) -> void:
 
 
 func _pause(on: bool) -> void:
-	if _phase != "play":
+	if _phase != "play" or (on and _pause_layer != null):
 		return
 	get_tree().paused = on
 	if on:
@@ -195,6 +195,12 @@ func _pause(on: bool) -> void:
 	elif _pause_layer:
 		_pause_layer.queue_free()
 		_pause_layer = null
+
+
+## The app went to the background (a call, another app, the screen turned off):
+## pause, so the time away is not counted as response time.
+func on_app_paused() -> void:
+	_pause(true)
 
 
 func _overlay() -> Control:

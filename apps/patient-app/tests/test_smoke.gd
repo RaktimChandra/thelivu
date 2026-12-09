@@ -27,6 +27,23 @@ func test_shell_screens(t) -> void:
 	var before: int = main._current.get_child_count()
 	main._current.on_back()
 	t.check(main._current.get_child_count() == before + 1 and main._current.screen_name == "home", "first Back on home shows the hint and stays")
+	# Going to the background during play pauses the game once (no double overlay)
+	App.go("game", {"module_id": "d2_sort_deliveries", "level": 1})
+	for i in 4:
+		await get_tree().process_frame
+	var g = main._current
+	if g.get("_phase") != "play" and g.has_method("_begin"):
+		g._begin(false)
+		for i in 3:
+			await get_tree().process_frame
+	if g.get("_phase") == "play":
+		main._notification(NOTIFICATION_APPLICATION_PAUSED)
+		main._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+		t.check(get_tree().paused and g.get("_pause_layer") != null, "backgrounding pauses the game")
+		g._pause(false)
+		t.check(not get_tree().paused, "resume after backgrounding")
+	else:
+		t.check(false, "game reached play phase for the background test (phase %s)" % str(g.get("_phase")))
 	main.queue_free()
 	await get_tree().process_frame
 	done.emit()

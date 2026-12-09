@@ -98,6 +98,13 @@ func _show(name: String, params: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _current:
 		_current.on_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		# Android may stop the app while it is in the background: pause timed work and
+		# save now, and try to upload whatever is queued.
+		if _current:
+			_current.on_app_paused()
+		Store.save()
+		Api.sync_now()
 
 
 func _apply_safe_area() -> void:
