@@ -62,3 +62,11 @@ func TestSecretHash(t *testing.T) {
 		t.Fatal("hash/check")
 	}
 }
+
+func TestWeakPIN(t *testing.T) {
+	for pin, weak := range map[string]bool{"1111": true, "1234": true, "98765": true, "0123": true, "4729": false, "2468": false, "135790": false} {
+		if WeakPIN(pin) != weak {
+			t.Errorf("WeakPIN(%q) = %v", pin, !weak)
+		}
+	}
+}

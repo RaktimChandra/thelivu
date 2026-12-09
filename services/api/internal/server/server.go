@@ -436,6 +436,9 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 	case len(in.PIN) < 4 || len(in.PIN) > 6 || strings.Trim(in.PIN, "0123456789") != "":
 		httpx.Problem(w, r, 422, "Invalid patient", "pin must be 4 to 6 digits")
 		return
+	case auth.WeakPIN(in.PIN):
+		httpx.Problem(w, r, 422, "Invalid patient", "choose a PIN that is not one repeated digit or a simple run like 1234")
+		return
 	}
 	hash, err := auth.HashSecret(in.PIN)
 	if err != nil {

@@ -327,6 +327,9 @@ func TestIntegration(t *testing.T) {
 	}
 	time.Sleep(1100 * time.Millisecond) // new sign-ins are valid from the next second
 	// PIN reset by the clinic: old PIN fails, new PIN works; paused patient cannot sign in.
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"pin": "1111"}); code != 422 {
+		t.Fatalf("weak PIN must be rejected: %d", code)
+	}
 	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"pin": "12a4"}); code != 422 {
 		t.Fatalf("bad PIN must be rejected: %d", code)
 	}

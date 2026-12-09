@@ -239,6 +239,10 @@ func (s *Server) patchPatient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var pinHash *string
+	if in.PIN != nil && auth.WeakPIN(*in.PIN) {
+		httpx.Problem(w, r, 422, "Invalid change", "choose a PIN that is not one repeated digit or a simple run like 1234")
+		return
+	}
 	if in.PIN != nil {
 		h, err := auth.HashSecret(*in.PIN)
 		if err != nil {
