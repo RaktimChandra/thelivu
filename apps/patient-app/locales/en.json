@@ -178,5 +178,16 @@
   "daily.open": "See activities",
   "review.quicker": "Your answers were accurate. When it feels comfortable, try to answer a little sooner.",
   "filler.title": "Short break: tap the bubbles",
-  "common.done": "Done"
+  "common.done": "Done",
+  "signin.wait": "Checking with your clinic…",
+  "signin.wrong": "That ID or PIN did not match. Please check, or ask your clinic.",
+  "signin.locked": "Too many tries. Please wait a few minutes, or ask your clinic.",
+  "signin.offline": "No internet connection. Please try again when you are online.",
+  "signin.server": "The clinic server did not answer. Please try again later.",
+  "settings.clinic": "Clinic connection (for clinic staff)",
+  "settings.clinic_off": "Not connected. Everything is kept on this phone.",
+  "settings.clinic_on": "Connected to {host}. Waiting to send: {n}.",
+  "settings.clinic_signin": "Clinic server {host}. Sign in again to send your progress ({n} waiting).",
+  "settings.clinic_https": "The address must start with https://",
+  "settings.sync_now": "Send progress now"
 }

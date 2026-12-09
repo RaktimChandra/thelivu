@@ -23,13 +23,14 @@ func build() -> void:
 	b.add_child(_pin)
 	_err = Ui.label("", Ui.SIZE_S, Ui.SLATE)
 	b.add_child(_err)
-	var go := Ui.button(I18n.t("signin.go"), "primary", Ui.SIZE_L, 112)
-	go.pressed.connect(_submit)
+	_go = Ui.button(I18n.t("signin.go"), "primary", Ui.SIZE_L, 112)
+	_go.pressed.connect(_submit)
 	_pin.text_submitted.connect(func(_t): _submit())
-	b.add_child(go)
-	var hint := Ui.card(Ui.TURMERIC_SOFT, 22, 18, Color.TRANSPARENT)
-	hint.add_child(Ui.label(I18n.t("signin.demo_hint"), Ui.SIZE_S, Color("6a4a0e")))
-	b.add_child(hint)
+	b.add_child(_go)
+	if not Api.online_enabled():   # offline demo build only; clinic builds check the ID with the server
+		var hint := Ui.card(Ui.TURMERIC_SOFT, 22, 18, Color.TRANSPARENT)
+		hint.add_child(Ui.label(I18n.t("signin.demo_hint"), Ui.SIZE_S, Color("6a4a0e")))
+		b.add_child(hint)
 	var lang := Ui.button(I18n.NATIVE_NAMES[I18n.lang], "ghost", Ui.SIZE_S, 80, "globe")
 	lang.pressed.connect(func(): App.go("language"))
 	b.add_child(lang)
@@ -44,13 +45,39 @@ func _field(ph: String, secret: bool) -> LineEdit:
 	return e
 
 
+var _go: Button
+
+
 func _submit() -> void:
-	if App.sign_in(_id.text, _pin.text):
+	var id := _id.text.strip_edges()
+	if id.length() < 4 or _pin.text.length() < 4:
+		Sfx.gentle()
+		_err.text = I18n.t("signin.error")
+		return
+	# Demo IDs and offline builds sign in on the device; real IDs go to the clinic server.
+	if not Api.online_enabled() or id.to_upper().contains("DEMO"):
+		App.sign_in(id, _pin.text)
+		Sfx.good()
+		App.go("home")
+		return
+	_err.text = I18n.t("signin.wait")
+	_go.disabled = true
+	if not Api.login_finished.is_connected(_on_login):
+		Api.login_finished.connect(_on_login, CONNECT_ONE_SHOT)
+	Api.login(id, _pin.text)
+
+
+func _on_login(ok: bool, reason: String) -> void:
+	if not is_inside_tree():
+		return
+	_go.disabled = false
+	if ok:
+		App.sign_in(_id.text, _pin.text)
 		Sfx.good()
 		App.go("home")
 	else:
 		Sfx.gentle()
-		_err.text = I18n.t("signin.error")
+		_err.text = I18n.t("signin." + reason)
 
 
 func on_back() -> void:

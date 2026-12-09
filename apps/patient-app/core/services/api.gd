@@ -1,0 +1,153 @@
+## Thelivu API client (contracts/openapi.yaml, v2).
+##
+## Base URL: the project setting "thelivu/api_base" (set per build; empty = offline
+## demo build), overridable by the clinic in Settings (store key settings.api_base).
+## Everything the patient does works offline first; this client only signs in and
+## then, whenever there is a network, uploads queued trials and events, pending
+## "not feeling well" alerts, and fetches clinician difficulty overrides.
+##
+## The access token is kept in the app's private storage (user://), never logged.
+extends Node
+
+signal login_finished(ok: bool, reason: String)
+signal synced(ok: bool)
+
+const SYNC_EVERY_S := 120.0
+
+var _timer: Timer
+var _busy := false
+
+
+func _ready() -> void:
+	_timer = Timer.new()
+	_timer.wait_time = SYNC_EVERY_S
+	_timer.autostart = true
+	_timer.timeout.connect(sync_now)
+	add_child(_timer)
+	sync_now.call_deferred()
+
+
+func base_url() -> String:
+	var b := str(Store.get_value("settings.api_base", ""))
+	if b == "":
+		b = str(ProjectSettings.get_setting("thelivu/api_base", ""))
+	return b.strip_edges().trim_suffix("/")
+
+
+func online_enabled() -> bool:
+	return base_url() != ""
+
+
+func token() -> String:
+	var exp := int(Store.get_value("auth.expires_at", 0))
+	if exp > 0 and Time.get_unix_time_from_system() > exp:
+		return ""
+	return str(Store.get_value("auth.token", ""))
+
+
+func device_id() -> String:
+	var d := str(Store.get_value("auth.device_id", ""))
+	if d == "":
+		d = Telemetry._uuid()
+		Store.set_value("auth.device_id", d)
+	return d
+
+
+## Sign in with Thelivu ID and PIN. Emits login_finished(ok, reason):
+## reason is "" | "wrong" | "locked" | "offline" | "server".
+func login(thelivu_id: String, pin: String) -> void:
+	var req := HTTPRequest.new()
+	req.timeout = 15.0
+	add_child(req)
+	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
+		req.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS:
+			login_finished.emit(false, "offline")
+			return
+		if code == 200:
+			var j: Variant = JSON.parse_string(body.get_string_from_utf8())
+			if typeof(j) != TYPE_DICTIONARY or str(j.get("access_token", "")) == "":
+				login_finished.emit(false, "server")
+				return
+			Store.set_value("auth.token", str(j.access_token), false)
+			Store.set_value("auth.expires_at", int(Time.get_unix_time_from_system()) + 29 * 86400, false)
+			Store.set_value("profile.server_patient_id", str(j.get("patient_id", "")), false)
+			if str(j.get("display_name", "")) != "":
+				Store.set_value("profile.display_name", str(j.display_name), false)
+			if str(j.get("language", "")) in ["en", "ta", "hi"]:
+				I18n.set_language(str(j.language))
+			Store.save()
+			login_finished.emit(true, "")
+			sync_now()
+		elif code == 401:
+			login_finished.emit(false, "wrong")
+		elif code == 423 or code == 429:
+			login_finished.emit(false, "locked")
+		else:
+			login_finished.emit(false, "server"))
+	var body := JSON.stringify({"thelivu_id": thelivu_id.strip_edges(), "pin": pin, "device_id": device_id()})
+	var err := req.request(base_url() + "/v1/auth/patient/login", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
+	if err != OK:
+		req.queue_free()
+		login_finished.emit(false, "offline")
+
+
+func sign_out() -> void:
+	Store.set_value("auth.token", "", false)
+	Store.set_value("auth.expires_at", 0)
+
+
+## Upload queues, pending alerts; fetch overrides. Safe to call any time.
+func sync_now() -> void:
+	if _busy or not online_enabled() or token() == "":
+		return
+	_busy = true
+	Telemetry.sync(base_url(), token())
+	_send_alerts()
+	_fetch_overrides()
+	get_tree().create_timer(5.0).timeout.connect(func():
+		_busy = false
+		synced.emit(true))
+
+
+func _send_alerts() -> void:
+	var alerts: Array = Store.get_value("alerts", [])
+	for a in alerts:
+		if bool(a.get("synced", false)):
+			continue
+		_request("POST", "/v1/me/alerts", {"kind": "not_well", "context": str(a.get("context", "")).left(120)}, func(code: int, _j):
+			if code == 201:
+				a["synced"] = true
+				Store.save())
+
+
+func _fetch_overrides() -> void:
+	_request("GET", "/v1/me/overrides", null, func(code: int, j):
+		if code != 200 or typeof(j) != TYPE_DICTIONARY or typeof(j.get("overrides")) != TYPE_DICTIONARY:
+			return
+		for m in j.overrides:
+			var o: Dictionary = j.overrides[m]
+			var clean := {}
+			for k in ["level", "locked", "floor", "ceiling", "goal_scale"]:
+				if o.has(k) and o[k] != null:
+					clean[k] = float(o[k]) if k == "goal_scale" else (bool(o[k]) if k == "locked" else int(o[k]))
+			Store.apply_override(str(m), clean))
+
+
+func _request(method: String, path: String, body: Variant, done: Callable) -> void:
+	var req := HTTPRequest.new()
+	req.timeout = 15.0
+	add_child(req)
+	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, b: PackedByteArray):
+		req.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS:
+			return
+		if code == 401:
+			sign_out()   # token revoked or expired: the patient signs in again next time
+			return
+		done.call(code, JSON.parse_string(b.get_string_from_utf8()) if b.size() > 0 else null))
+	var m := HTTPClient.METHOD_GET if method == "GET" else HTTPClient.METHOD_POST
+	var err := req.request(base_url() + path, ["Content-Type: application/json", "Authorization: Bearer " + token()], m,
+		JSON.stringify(body) if body != null else "")
+	if err != OK:
+		req.queue_free()

@@ -65,8 +65,9 @@ func signed_in() -> bool:
 	return bool(Store.get_value("profile.signed_in", false))
 
 
-## Demo sign-in. Production: POST /v1/auth/patient/login with Thelivu ID + PIN,
-## device binding and lockout (features A-02, A-03, A-10).
+## Local part of sign-in. On online builds the sign-in screen first checks the ID and
+## PIN with the clinic server (Api.login: lockout, device binding); demo IDs and
+## offline builds sign in on the device only.
 func sign_in(thelivu_id: String, pin: String) -> bool:
 	if thelivu_id.strip_edges().length() < 4 or pin.length() < 4:
 		return false
@@ -102,6 +103,7 @@ func prepare_demo_profile(lang: String) -> void:
 
 
 func sign_out() -> void:
+	Api.sign_out()
 	Store.set_value("profile.signed_in", false)
 
 
@@ -219,6 +221,7 @@ func continue_session(r: Dictionary) -> void:
 
 
 func finish_session() -> void:
+	Api.sync_now()
 	in_session = false
 	Sfx.done()
 	Bus.session_completed.emit({"games": engine.played.size(), "minutes": engine.minutes_played()})

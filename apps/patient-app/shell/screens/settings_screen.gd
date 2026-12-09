@@ -39,6 +39,7 @@ func build() -> void:
 		App.sign_out()
 		App.go("signin"))
 	b.add_child(out)
+	b.add_child(_clinic_connection())
 	var about := Ui.card(Ui.MIST, 22, 18, Ui.LINE)
 	about.add_child(Ui.label(I18n.t("settings.about", {"v": AppConfig.APP_VERSION, "sdk": AppConfig.SDK_VERSION}), Ui.SIZE_XS, Ui.MUTED))
 	b.add_child(about)
@@ -66,3 +67,40 @@ func _toggle(label_key: String, setting: String) -> Control:
 		App.go("settings"))
 	row.add_child(t)
 	return row
+
+
+## For clinic staff at enrolment: the clinic server address (HTTPS) and a sync status line.
+## Empty address = offline demo build; everything still works and stays on the phone.
+func _clinic_connection() -> Control:
+	var c := Ui.card(Ui.MIST, 22, 18, Ui.LINE)
+	var v := Ui.vbox(10)
+	c.add_child(v)
+	v.add_child(Ui.label(I18n.t("settings.clinic"), Ui.SIZE_S, Ui.MUTED, true))
+	var status := Ui.label("", Ui.SIZE_XS, Ui.MUTED)
+	var refresh := func():
+		if not Api.online_enabled():
+			status.text = I18n.t("settings.clinic_off")
+		else:
+			var waiting: int = Telemetry.pending_count() + Telemetry.pending_events()
+			status.text = I18n.t("settings.clinic_on" if Api.token() != "" else "settings.clinic_signin", {"host": Api.base_url().replace("https://", ""), "n": waiting})
+	refresh.call()
+	v.add_child(status)
+	var field := LineEdit.new()
+	field.placeholder_text = "https://api.clinic.example"
+	field.text = str(Store.get_value("settings.api_base", ""))
+	field.custom_minimum_size.y = Ui.s(72)
+	field.add_theme_font_size_override("font_size", Ui.s(Ui.SIZE_XS))
+	field.text_submitted.connect(func(t: String):
+		t = t.strip_edges()
+		if t != "" and not t.begins_with("https://") and not OS.is_debug_build():
+			status.text = I18n.t("settings.clinic_https")
+			return
+		Store.set_value("settings.api_base", t)
+		refresh.call())
+	v.add_child(field)
+	var sync := Ui.button(I18n.t("settings.sync_now"), "ghost", Ui.SIZE_S, 72)
+	sync.pressed.connect(func():
+		Api.sync_now()
+		get_tree().create_timer(3.0).timeout.connect(func(): if is_instance_valid(status): refresh.call()))
+	v.add_child(sync)
+	return c

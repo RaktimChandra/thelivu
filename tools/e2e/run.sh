@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# End-to-end check: real PostgreSQL + real API + the real patient app (headless Godot).
+#
+#   1. recreate a throwaway database, run the embedded migrations, load the dev seed
+#   2. start the API
+#   3. a clinician signs in, enrols a patient (PIN 4821) and sets a difficulty override
+#   4. the app signs in (wrong PIN first), records trials and a block event, raises an
+#      alert and syncs                                   -> tools/e2e/e2e_client.gd
+#   5. the clinician reads the patient's outcomes and alerts; the database is checked
+#
+# Needs: a local PostgreSQL superuser URL in E2E_PG (default below), Go, Godot, curl, jq.
+# Synthetic data only. Nothing here is used in production.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PG="${E2E_PG:-postgres://postgres@127.0.0.1:55432}"
+DB=thelivu_e2e
+PORT="${E2E_PORT:-18080}"
+API="http://127.0.0.1:$PORT"
+GODOT="${GODOT:-godot}"
+fail() { echo "E2E FAIL: $*"; exit 1; }
+
+echo "== database"
+psql "$PG/postgres" -qtAc "drop database if exists $DB" -c "create database $DB" >/dev/null
+( cd "$ROOT/services/api" && GOTOOLCHAIN=local GOPROXY=direct GOSUMDB=off go build -o /tmp/thelivu-api ./cmd/api )
+THELIVU_MIGRATE_URL="$PG/$DB" /tmp/thelivu-api migrate
+psql "$PG/$DB" -q -f "$ROOT/infra/dev-seed.sql" >/dev/null
+
+echo "== api"
+THELIVU_DATABASE_URL="postgres://thelivu_app:thelivu-app-dev@127.0.0.1:${PG##*:}/$DB" \
+THELIVU_TOKEN_SECRET="e2e-secret-0123456789abcdef0123456789abcdef" THELIVU_ADDR="127.0.0.1:$PORT" \
+  /tmp/thelivu-api >/tmp/thelivu-e2e-api.log 2>&1 &
+APIPID=$!
+trap 'kill $APIPID 2>/dev/null || true' EXIT
+for _ in $(seq 40); do curl -fs "$API/readyz" >/dev/null && break; sleep 0.25; done
+curl -fs "$API/readyz" >/dev/null || fail "API did not become ready (see /tmp/thelivu-e2e-api.log)"
+
+echo "== clinician enrols a patient"
+STAFF=$(curl -fs "$API/v1/auth/staff/login" -H 'Content-Type: application/json' \
+  -d '{"email":"clinician@dev.thelivu.in","password":"thelivu-dev"}' | jq -r .access_token)
+[ -n "$STAFF" ] && [ "$STAFF" != null ] || fail "staff login"
+NEW=$(curl -fs "$API/v1/patients" -H "Authorization: Bearer $STAFF" -H 'Content-Type: application/json' \
+  -d '{"display_name":"E2E Synthetic","date_of_birth":"1990-05-17","sex":"female","language":"ta","study_arm":"intervention","pin":"4821"}')
+PID=$(echo "$NEW" | jq -r .id); TID=$(echo "$NEW" | jq -r .thelivu_id)
+[ "$PID" != null ] || fail "create patient: $NEW"
+curl -fs -X PUT "$API/v1/patients/$PID/modules/d2_sort_deliveries/override" -H "Authorization: Bearer $STAFF" \
+  -H 'Content-Type: application/json' -d '{"level":3,"reason":"e2e: start higher"}' >/dev/null || fail "override"
+echo "   patient $TID"
+
+echo "== app signs in, records, syncs"
+APPDATA=$(mktemp -d)
+OUT=$(cd "$ROOT/apps/patient-app" && E2E_API="$API" E2E_ID="$TID" E2E_PIN=4821 XDG_DATA_HOME="$APPDATA" \
+  timeout 90 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
+echo "$OUT" | sed 's/^/   /'
+for want in "wrong_pin true" "login true token=true" "queues_empty true" "alert_synced true" "override_level 3"; do
+  echo "$OUT" | grep -q "RESULT $want" || fail "app: expected '$want'"
+done
+
+echo "== clinician sees it"
+OUTC=$(curl -fs "$API/v1/patients/$PID/outcomes" -H "Authorization: Bearer $STAFF")
+echo "$OUTC" | jq -e '.game | length >= 1' >/dev/null || fail "outcomes: $OUTC"
+ALERTS=$(curl -fs "$API/v1/alerts" -H "Authorization: Bearer $STAFF")
+echo "$ALERTS" | jq -e "[.alerts[] | select(.patient_id == \"$PID\")] | length == 1" >/dev/null || fail "alerts: $ALERTS"
+N=$(psql "$PG/$DB" -qtAc "select count(*) from trials where patient_id = '$PID'")
+[ "$N" = 2 ] || fail "expected 2 trials in the database, found $N"
+E=$(psql "$PG/$DB" -qtAc "select count(*) from app_events where patient_id = '$PID' and type = 'block'")
+[ "$E" = 1 ] || fail "expected 1 block event, found $E"
+A=$(psql "$PG/$DB" -qtAc "select count(*) from audit_log where entity = 'patient_outcomes' and entity_id = '$PID'")
+[ "$A" -ge 1 ] || fail "outcomes read was not audited"
+rm -rf "$APPDATA"
+echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials, events, alert, override, outcomes, audit"

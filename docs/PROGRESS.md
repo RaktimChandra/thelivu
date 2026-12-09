@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P10 App ↔ server: sign-in, sync, alerts, overrides, end-to-end test
+
+- New `Api` service in the app (`core/services/api.gd`): signs in against `POST /v1/auth/patient/login` (wrong PIN and lockout give the same answer, so the server never reveals which IDs exist), keeps the token in private storage, and every two minutes and at the end of each session uploads queued trials and events, sends pending "not feeling well" alerts and fetches clinician difficulty overrides. Offline-first is unchanged: with no clinic address the app is the offline demo build.
+- Settings: *Clinic connection* card for staff at enrolment (HTTPS-only address, waiting count, send-now button). The "any ID works" hint shows only on offline demo builds.
+- **Bug found and fixed by the new end-to-end test:** queued rows were parsed and re-serialised before upload, which turned every integer into a float (`"level": 2.0`); the API's typed decoder rejects that, so no real upload would ever have succeeded. Rows are now sent exactly as stored; a torn last line after a crash is skipped.
+- `tools/e2e/run.sh`: throwaway PostgreSQL database → embedded migrations → dev seed → real API → a clinician enrols a synthetic patient and sets an override → the real app (headless Godot) signs in (wrong PIN first), records trials and a block event, raises an alert and syncs → the clinician reads outcomes and alerts; database rows and the audit entry are checked. **Passes.**
+
 ## 2026-12-10 · P9b Clinic portal: 21 tasks and the three outcomes
 
 - Task list generated from the app's manifests (`apps/clinic-portal/scripts/gen_modules.py` → `src/api/modules.generated.ts`): names, client task numbers, domains, level counts and primary targets can never drift from the app.

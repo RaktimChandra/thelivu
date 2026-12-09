@@ -22,6 +22,7 @@ I18n="*res://core/services/i18n.gd"
 Sfx="*res://core/services/sfx.gd"
 Voice="*res://core/services/voice.gd"
 Telemetry="*res://core/services/telemetry.gd"
+Api="*res://core/services/api.gd"
 Modules="*res://core/services/module_registry.gd"
 App="*res://core/app.gd"
 
@@ -58,3 +59,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.909804, 0.941176, 0.933333, 1)
 anti_aliasing/quality/msaa_2d=1
+
+[thelivu]
+
+api_base=""

@@ -85,11 +85,14 @@ func sync(api_base: String, token: String) -> void:
 			continue
 		_sending = true
 		var headers := ["Content-Type: application/json", "Authorization: Bearer " + token]
-		var err := _http.request(api_base + q[1], headers, HTTPClient.METHOD_POST, JSON.stringify({q[2]: batch}))
+		# Send the lines exactly as stored: re-stringifying parsed JSON would turn every
+		# integer into a float ("level": 2.0), which the API's typed decoder rejects.
+		var body := '{"%s":[%s]}' % [q[2], ",".join(PackedStringArray(batch))]
+		var err := _http.request(api_base + q[1], headers, HTTPClient.METHOD_POST, body)
 		if err != OK:
 			_sending = false
 			return
-		set_meta("sent_n", batch.size())
+		set_meta("sent_n", get_meta("raw_n", batch.size()))
 		set_meta("sent_path", q[0])
 		set_meta("sync_args", [api_base, token])
 		return
@@ -99,10 +102,12 @@ func _read_batch(path: String) -> Array:
 	var batch := []
 	if not FileAccess.file_exists(path):
 		return batch
-	for l in FileAccess.get_file_as_string(path).split("\n", false).slice(0, BATCH_SIZE):
-		var parsed: Variant = JSON.parse_string(l)
-		if typeof(parsed) == TYPE_DICTIONARY:
-			batch.append(parsed)
+	var lines := FileAccess.get_file_as_string(path).split("\n", false).slice(0, BATCH_SIZE)
+	set_meta("raw_n", lines.size())   # trimmed after a 2xx, malformed rows included
+	for l in lines:
+		# keep only well-formed rows (a torn last line after a crash is skipped)
+		if typeof(JSON.parse_string(l)) == TYPE_DICTIONARY:
+			batch.append(l)
 	return batch
 
 
