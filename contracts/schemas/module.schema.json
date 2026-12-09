@@ -140,8 +140,8 @@
     },
     "client_task": {
       "type": "string",
-      "pattern": "^[1-7]\\.[1-3]$",
-      "description": "Task number in the client's 2026-12-01 design (domain.task)."
+      "pattern": "^[1-7]\\.[A-C]$",
+      "description": "Task in the client's 2026-12-01 design: domain number and letter, e.g. 1.A."
     },
     "primary_target": {
       "type": "string",
