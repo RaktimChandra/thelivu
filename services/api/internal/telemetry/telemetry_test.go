@@ -26,7 +26,8 @@ func TestValidate(t *testing.T) {
 		"future":       func(x *Trial) { x.RecordedAt = "2026-11-22T05:00:00Z" },
 		"level":        func(x *Trial) { x.Level = 0 },
 		"schema major": func(x *Trial) { x.SchemaVersion = "2.0" },
-		"big stimulus": func(x *Trial) { x.Stimulus = make([]byte, 5000) },
+		"big stimulus": func(x *Trial) { x.Stimulus = make([]byte, 17000) },
+		"n range":      func(x *Trial) { n := 0; x.N = &n },
 	}
 	for name, mut := range cases {
 		tr := valid()

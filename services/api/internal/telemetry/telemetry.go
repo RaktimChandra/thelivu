@@ -35,7 +35,10 @@ type Trial struct {
 	RTms          int             `json:"rt_ms"`
 	TOnsetMs      int             `json:"t_onset_ms"`
 	SoftGoalMs    int             `json:"soft_goal_ms"`
-	StairSuccess  bool            `json:"stair_success"`
+	StairSuccess  bool            `json:"stair_success"` // SDK 1.1: correct within the soft goal (speed)
+	Scored        *bool           `json:"scored"`        // SDK 1.1: counts toward block accuracy (default true)
+	N             *int            `json:"n"`             // items in a multi-item trial (default 1)
+	NCorrect      *int            `json:"n_correct"`
 	Stimulus      json.RawMessage `json:"stimulus"`
 	Response      json.RawMessage `json:"response"`
 	RecordedAt    string          `json:"recorded_at"`
@@ -75,7 +78,10 @@ func (t *Trial) Validate(now time.Time) string {
 	if at.After(now.Add(10*time.Minute)) || at.Before(now.AddDate(-1, 0, 0)) {
 		return "recorded_at outside the accepted window"
 	}
-	if len(t.Stimulus) > 4096 || len(t.Response) > 4096 {
+	if t.N != nil && (*t.N < 1 || *t.N > 100) || t.NCorrect != nil && (*t.NCorrect < 0 || *t.NCorrect > 100) {
+		return "n / n_correct out of range"
+	}
+	if len(t.Stimulus) > 16384 || len(t.Response) > 16384 {
 		return "stimulus/response too large"
 	}
 	return ""
@@ -108,14 +114,27 @@ func Insert(ctx context.Context, tx pgx.Tx, clinicID, patientID string, b *Batch
 		if t.RTms < 0 {
 			rt = nil
 		}
+		scored, n, nc := true, 1, 0
+		if t.Correct {
+			nc = 1
+		}
+		if t.Scored != nil {
+			scored = *t.Scored
+		}
+		if t.N != nil {
+			n = *t.N
+		}
+		if t.NCorrect != nil {
+			nc = *t.NCorrect
+		}
 		batch.Queue(`insert into trials (event_id, clinic_id, patient_id, session_id, module_id, module_version,
 			theme_id, level, idx, practice, outcome, correct, rt_ms, t_onset_ms, soft_goal_ms, stair_success,
-			stimulus, response, recorded_at, schema_version)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+			stimulus, response, recorded_at, schema_version, scored, n, n_correct)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
 			on conflict (event_id) do nothing`,
 			t.EventID, clinicID, patientID, t.SessionID, t.ModuleID, t.ModuleVersion, t.ThemeID, t.Level, t.Index,
 			t.Practice, t.Outcome, t.Correct, rt, t.TOnsetMs, t.SoftGoalMs, t.StairSuccess,
-			orEmpty(t.Stimulus), orEmpty(t.Response), t.RecordedAt, t.SchemaVersion)
+			orEmpty(t.Stimulus), orEmpty(t.Response), t.RecordedAt, t.SchemaVersion, scored, n, nc)
 	}
 	res := tx.SendBatch(ctx, batch)
 	defer res.Close()

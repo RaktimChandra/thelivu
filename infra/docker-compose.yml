@@ -1,5 +1,6 @@
-# Local stack: PostgreSQL + API (+ clinic portal dev server).
+# Local stack: PostgreSQL -> migrations -> dev seed -> API (+ clinic portal dev server).
 #   docker compose -f infra/docker-compose.yml up --build
+# Synthetic data only. Never point this file at real participant data.
 services:
   db:
     image: postgres:16-alpine
@@ -9,21 +10,49 @@ services:
     ports: ["5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../services/api/migrations/0001_init.up.sql:/docker-entrypoint-initdb.d/0001_init.sql:ro
-      - ./dev-seed.sql:/docker-entrypoint-initdb.d/0002_seed.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 3s
       retries: 20
+
+  # Schema changes run as the owner, once, before the API starts (api migrate).
+  migrate:
+    build: ../services/api
+    command: ["migrate"]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      THELIVU_MIGRATE_URL: postgres://postgres:thelivu-dev-only@db:5432/thelivu
+    restart: "no"
+
+  seed:
+    image: postgres:16-alpine
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      PGPASSWORD: thelivu-dev-only
+    volumes:
+      - ./dev-seed.sql:/seed.sql:ro
+    # Idempotent: skips when the dev clinic already exists.
+    command: >
+      sh -c "psql -h db -U postgres -d thelivu -tAc \"select 1 from clinics where id='11111111-1111-4111-8111-111111111111'\" | grep -q 1
+             || psql -v ON_ERROR_STOP=1 -h db -U postgres -d thelivu -f /seed.sql"
+    restart: "no"
+
   api:
     build: ../services/api
     depends_on:
-      db: {condition: service_healthy}
+      seed: {condition: service_completed_successfully}
     environment:
       THELIVU_DATABASE_URL: postgres://thelivu_app:thelivu-app-dev@db:5432/thelivu
       THELIVU_TOKEN_SECRET: dev-only-secret-change-me-dev-only-secret
       THELIVU_ALLOWED_ORIGINS: http://localhost:5173
       THELIVU_ENV: dev
     ports: ["8080:8080"]
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 10s
+      retries: 3
+
 volumes:
   pgdata:

@@ -179,6 +179,7 @@ func complete_trial(o: Dictionary) -> void:
 		"level": level(), "index": _index, "practice": ctx.practice,
 		"outcome": kind, "correct": ok, "rt_ms": rt, "t_onset_ms": onset_ms(),
 		"soft_goal_ms": goal_ms(p), "stair_success": success,
+		"scored": not unscored, "n": int(o.get("n", 1)), "n_correct": int(o.get("n_correct", 1 if ok else 0)),
 		"stimulus": o.get("stimulus", {}), "response": o.get("response", {}),
 	}
 	if not demo:

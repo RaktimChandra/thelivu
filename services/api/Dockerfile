@@ -6,9 +6,9 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
+# Migrations are embedded in the binary (api migrate); nothing else is copied.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/api /api
-COPY migrations /migrations
 USER nonroot:nonroot
 EXPOSE 8080
 ENTRYPOINT ["/api"]

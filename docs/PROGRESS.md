@@ -3,6 +3,17 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P9a API v2: events, three outcomes, research export, migrations
+
+- Migration `0002_v2_events`: SDK 1.1 trial fields (`scored`, `n`, `n_correct`), `app_events` table with the same tenancy and RLS model as trials, `research_pseudonyms`.
+- Embedded migration runner (`internal/migrate`, `api migrate`): owner credentials only, one transaction per file, advisory lock, `schema_migrations` ledger. Applying twice is a no-op (tested).
+- `POST /v1/events:batch` (device): idempotent; validates type, answer, rating, decision, accuracy range, sizes, timestamps.
+- `GET /v1/patients/{id}/outcomes` (clinic): game, strategy and transfer kept apart (client C12), plus readiness, hints, break offers. Audited.
+- `GET /v1/research/trials` (platform admin only): consent-gated per purpose (latest consent wins, withdrawal stops export), stable random pseudonyms, day offsets instead of dates, typed free text dropped. Audited.
+- `api healthcheck` for distroless containers; compose now runs db → migrate → seed → api.
+- Contracts: OpenAPI 2.0.0, trial schema SDK 1.1 fields, event schema `schema_version` as string (matches the app).
+- Evidence: Go unit tests (events, migrate, telemetry, auth) and the PostgreSQL integration test pass, including clinic isolation of events and outcomes, consent grant/withdrawal and de-identification checks; fresh-database smoke test of migrate → seed → serve → login.
+
 ## 2026-12-10 · P8 Domain 7 Social cognition: all 21 client tasks built
 
 - 7.A Read the Emotion in Context (`d7_emotion_context`): context, words, described voice and face; "not enough information" and confidence. Levels: clear → subtle → mixed cues (face outvoted) → insufficient. Drawn faces until a licensed photo set is chosen; photos drop into `assets/media/faces/` with no code change.

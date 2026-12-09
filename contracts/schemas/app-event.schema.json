@@ -40,8 +40,8 @@
       "format": "date-time"
     },
     "schema_version": {
-      "type": "integer",
-      "minimum": 1
+      "type": "string",
+      "pattern": "^1\\."
     }
   },
   "allOf": [

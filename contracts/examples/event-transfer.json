@@ -2,7 +2,7 @@
   "event_id": "7c1f0f5e-2b6a-4d7e-9a43-0f3c3b1f9a03",
   "session_id": "3f2b1c9e-8a7d-4e6f-b5c4-d3e2f1a0b9c8",
   "recorded_at": "2026-12-09T10:15:00Z",
-  "schema_version": 2,
+  "schema_version": "1.0",
   "type": "transfer_log",
   "data": {
     "module_id": "d1_catch_your_bus",

@@ -18,6 +18,7 @@ import (
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
+	"github.com/RaktimChandra/thelivu/services/api/internal/events"
 	"github.com/RaktimChandra/thelivu/services/api/internal/httpx"
 	"github.com/RaktimChandra/thelivu/services/api/internal/patients"
 	"github.com/RaktimChandra/thelivu/services/api/internal/telemetry"
@@ -55,6 +56,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Patient device
 	mux.HandleFunc("POST /v1/telemetry/trials:batch", req(patientRoles, s.ingestTrials))
+	mux.HandleFunc("POST /v1/events:batch", req(patientRoles, s.ingestEvents))
 	mux.HandleFunc("PUT /v1/me/sessions/{id}", req(patientRoles, s.putSession))
 	mux.HandleFunc("POST /v1/me/alerts", req(patientRoles, s.raiseAlert))
 	mux.HandleFunc("GET /v1/me/overrides", req(patientRoles, s.myOverrides))
@@ -63,6 +65,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/patients", req(staffRoles, s.listPatients))
 	mux.HandleFunc("POST /v1/patients", req(clinicRoles, s.createPatient))
 	mux.HandleFunc("GET /v1/patients/{id}/progress", req(staffRoles, s.progress))
+	mux.HandleFunc("GET /v1/patients/{id}/outcomes", req(staffRoles, s.outcomes))
+	mux.HandleFunc("GET /v1/research/trials", req([]string{auth.RolePlatformAdmin}, s.researchTrials))
 	mux.HandleFunc("PUT /v1/patients/{id}/modules/{module}/override", req(clinicRoles, s.putOverride))
 	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
 
@@ -225,6 +229,89 @@ func (s *Server) ingestTrials(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Trials), "inserted": inserted, "duplicates": int64(len(b.Trials)) - inserted})
+}
+
+func (s *Server) ingestEvents(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var b events.Batch
+	if !httpx.Decode(w, r, &b) {
+		return
+	}
+	if len(b.Events) == 0 || len(b.Events) > events.MaxBatch {
+		httpx.Problem(w, r, http.StatusUnprocessableEntity, "Invalid batch", "send 1 to 500 events")
+		return
+	}
+	if problems := b.Validate(s.now()); len(problems) > 0 {
+		httpx.JSON(w, http.StatusUnprocessableEntity, map[string]any{"title": "Invalid events", "status": 422, "problems": problems})
+		return
+	}
+	var inserted int64
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		var err error
+		inserted, err = events.Insert(r.Context(), tx, p.ClinicID, p.PatientID, &b)
+		return err
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"accepted": len(b.Events), "inserted": inserted, "duplicates": int64(len(b.Events)) - inserted})
+}
+
+func (s *Server) outcomes(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var out patients.Outcomes
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		var err error
+		if out, err = patients.GetOutcomes(r.Context(), tx, r.PathValue("id")); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "read", "patient_outcomes", r.PathValue("id"))
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, out)
+}
+
+// researchTrials: de-identified, consent-gated export for the platform admin.
+func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	purpose := r.URL.Query().Get("purpose")
+	if !patients.ResearchPurposes[purpose] {
+		httpx.Problem(w, r, 422, "Invalid purpose", "purpose must be research, model_training or product_improvement")
+		return
+	}
+	since := s.now().AddDate(0, 0, -30)
+	if v := r.URL.Query().Get("since"); v != "" {
+		t, err := time.Parse("2006-01-02", v)
+		if err != nil {
+			httpx.Problem(w, r, 422, "Invalid since", "use YYYY-MM-DD")
+			return
+		}
+		since = t
+	}
+	limit := 10000
+	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v >= 1 && v <= 50000 {
+		limit = v
+	}
+	var rows []patients.ResearchTrial
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		var err error
+		if rows, err = patients.ExportTrials(r.Context(), tx, purpose, since, limit); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, "", "export:"+purpose, "trials", since.Format("2006-01-02"))
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if rows == nil {
+		rows = []patients.ResearchTrial{}
+	}
+	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows})
 }
 
 type sessionReq struct {
