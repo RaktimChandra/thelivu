@@ -20,10 +20,13 @@ jobs:
         run: |
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
           unzip -q godot.zip && sudo mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
-      - name: Import
-        run: godot --headless --path apps/patient-app --import || true
-      - name: Tests (unit, contracts, i18n parity, end-to-end self-play)
-        run: godot --headless --path apps/patient-app res://tests/runner.tscn
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install jsonschema pyyaml openapi-spec-validator
+      - name: Tests (unit, content, contracts, i18n parity, self-play) - same gate as local commits
+        run: tools/check.sh
+      - if: failure()
+        run: tail -60 /tmp/thelivu-tests.log
 
   api:
     name: API (Go + PostgreSQL RLS integration)
@@ -58,7 +61,6 @@ jobs:
   clinic-portal:
     name: Clinic portal (typecheck, tests, build)
     runs-on: ubuntu-24.04
-    if: hashFiles('apps/clinic-portal/src/main.tsx') != ''
     defaults: {run: {working-directory: apps/clinic-portal}}
     steps:
       - uses: actions/checkout@v4
