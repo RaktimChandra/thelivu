@@ -126,3 +126,4 @@ textarea.doc-edit { width: 100%; min-height: 46vh; font: 13px/1.5 ui-monospace, 
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
 .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--teal-soft); border-color: var(--teal); }
+td.mono, .pill { white-space: nowrap; }

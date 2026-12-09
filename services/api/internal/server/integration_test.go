@@ -736,8 +736,8 @@ func TestIntegration(t *testing.T) {
 	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]string{"status": "active"}); code != 409 {
 		t.Fatalf("an erased patient cannot be reactivated: %d", code)
 	}
-	if code, _ := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"}); code == 200 {
-		t.Fatal("an erased patient cannot sign in")
+	if code, _ := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"}); code != 401 {
+		t.Fatalf("an erased patient's ID must look unknown: %d", code)
 	}
 	var eraseAudit int
 	must(t, owner.QueryRow(ctx, `select count(*) from audit_log where action = 'erase:all' and entity_id = $1 and clinic_id = $2 and detail->>'reason' = 'patient asked in writing'`, pid, clinicA).Scan(&eraseAudit))

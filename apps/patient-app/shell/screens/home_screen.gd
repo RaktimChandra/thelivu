@@ -101,4 +101,5 @@ func on_back() -> void:
 	hint.offset_top = -Ui.s(300)
 	hint.offset_bottom = -Ui.s(210)
 	add_child(hint)
-	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(hint): hint.queue_free())
+	# Connected to the label itself: if the screen goes first, the connection goes with it.
+	get_tree().create_timer(2.0).timeout.connect(hint.queue_free)

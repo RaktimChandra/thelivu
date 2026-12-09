@@ -15,6 +15,8 @@ const PURPOSES: { id: ConsentPurpose; name: string; what: string }[] = [
 
 export function ConsentPanel({ session, patientId }: { session: Session; patientId: string }) {
   const [rows, setRows] = useState<Consent[] | null>(null);
+  // Consent is recorded by the patient's own clinic from the signed form; the owner reads it.
+  const canRecord = session.role === "clinic_admin" || session.role === "clinician";
   const [version, setVersion] = useState("SCARF-ICF-v1");
   // ICMR 2017: a legally authorised representative signs when the patient cannot
   // consent; an impartial witness attends when the person cannot read.
@@ -46,6 +48,7 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
     <section className="card" style={{ marginTop: 16 }} aria-labelledby="consent-h">
       <h2 id="consent-h">Consent</h2>
       <p className="sub">Record what the patient agreed to on the signed form. Every change is kept and audited; the latest entry for each purpose is in force.</p>
+      {canRecord && <>
       <label className="inline">Consent form version
         <input value={version} onChange={(e) => setVersion(e.target.value)} pattern="[A-Za-z0-9._\-]{1,32}" maxLength={32} style={{ width: 180, marginLeft: 8 }} />
       </label>
@@ -65,6 +68,7 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
           <input value={witness} onChange={(e) => setWitness(e.target.value)} maxLength={120} style={{ width: 180, marginLeft: 8 }} />
         </label>
       </div>
+      </>}
       <table className="tbl" style={{ marginTop: 12 }}>
         <thead><tr><th>Purpose</th><th>Status</th><th>Since</th><th /></tr></thead>
         <tbody>
@@ -81,7 +85,7 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
                   {c.witness && <div>witness: {c.witness}</div>}
                 </> : "—"}</td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                  {c?.granted
+                  {!canRecord ? null : c?.granted
                     ? <button type="button" className="btn ghost sm" onClick={() => record(p.id, false)}>Record withdrawal</button>
                     : <button type="button" className="btn sm" onClick={() => record(p.id, true)}>Record consent</button>}
                 </td>

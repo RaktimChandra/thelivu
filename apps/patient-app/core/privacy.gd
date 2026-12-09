@@ -75,6 +75,7 @@ static func accept(notice: Dictionary, picked: Dictionary) -> void:
 static func apply_server_state(j: Dictionary) -> Dictionary:
 	var notice: Variant = j.get("notice")
 	if typeof(notice) != TYPE_DICTIONARY:
+		Store.set_value("privacy.current", {}, false)
 		Store.set_value("privacy.ok", true)   # nothing published yet
 		return {}
 	var unsent: Dictionary = Store.get_value("privacy.unsent", {})
@@ -84,6 +85,7 @@ static func apply_server_state(j: Dictionary) -> Dictionary:
 		for k in CHOICES:
 			c[k] = bool(server_choices.get(k, false))
 		Store.set_value("privacy.choices", c, false)
+	Store.set_value("privacy.current", notice, false)   # for Settings → Your data
 	var done: bool = bool(j.get("acknowledged", false)) or str(unsent.get("document_id", "")) == str(notice.get("id", ""))
 	Store.set_value("privacy.ok", done, false)
 	if done:

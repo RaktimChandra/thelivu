@@ -54,6 +54,10 @@ func build() -> void:
 		b.add_child(reset)
 
 
+func _after_sync(refresh: Callable) -> void:
+	refresh.call()
+
+
 func _toggle(label_key: String, setting: String) -> Control:
 	var s := Store.settings()
 	var row := Ui.hbox(12)
@@ -104,6 +108,7 @@ func _clinic_connection() -> Control:
 	var sync := Ui.button(I18n.t("settings.sync_now"), "ghost", Ui.SIZE_S, 72)
 	sync.pressed.connect(func():
 		Api.sync_now()
-		get_tree().create_timer(3.0).timeout.connect(func(): if is_instance_valid(status): refresh.call()))
+		# Bound to this screen: if it is closed within 3 s the connection goes with it.
+		get_tree().create_timer(3.0).timeout.connect(_after_sync.bind(refresh)))
 	v.add_child(sync)
 	return c

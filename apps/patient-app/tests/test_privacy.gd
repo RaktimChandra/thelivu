@@ -45,6 +45,7 @@ func test_server_state(t) -> void:
 	t.check(not bool(Store.get_value("privacy.ok", true)), "must be read")
 	shown = Privacy.apply_server_state({"notice": notice, "acknowledged": true, "choices": {}})
 	t.check(shown.is_empty() and bool(Store.get_value("privacy.ok", false)), "acknowledged notice is not shown again")
+	t.eq(str((Store.get_value("privacy.current", {}) as Dictionary).get("id", "")), "n1", "but stays available for Settings → Your data")
 	shown = Privacy.apply_server_state({"notice": null, "acknowledged": false, "choices": {}})
 	t.check(shown.is_empty() and bool(Store.get_value("privacy.ok", false)), "no published notice: nothing to show")
 	Store.reset()

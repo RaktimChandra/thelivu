@@ -1,3 +1,10 @@
+create or replace function auth_patient_lookup(p_thelivu_id text)
+returns table (id uuid, clinic_id uuid, pin_hash text, locked_until timestamptz, status text, language text, display_name text)
+language sql security definer set search_path = public as $$
+  select p.id, p.clinic_id, p.pin_hash, p.locked_until, p.status, p.language, p.display_name
+  from patients p join clinics c on c.id = p.clinic_id
+  where p.thelivu_id = p_thelivu_id and c.status = 'active'
+$$;
 drop policy patients_staff_read on patients;
 drop policy patients_staff_insert on patients;
 drop policy patients_staff_update on patients;

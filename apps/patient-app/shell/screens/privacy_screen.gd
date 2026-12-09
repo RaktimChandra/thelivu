@@ -25,8 +25,11 @@ func build() -> void:
 	Api.fetch_legal(func(ok: bool, notice: Dictionary):
 		if not is_inside_tree():
 			return
+		var current: Dictionary = Store.get_value("privacy.current", {})
 		if not notice.is_empty():
 			_show(notice)
+		elif _review and not current.is_empty():
+			_show(current)   # already acknowledged: show it again with the current choices
 		elif _review:
 			_show_choices_only(ok)
 		else:

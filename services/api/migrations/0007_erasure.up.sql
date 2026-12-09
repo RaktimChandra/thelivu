@@ -58,3 +58,13 @@ create policy patients_staff_update on patients for update using (app_is_platfor
   with check (app_is_platform() or app_is_staff_of(clinic_id));
 -- No delete policy on patients: an erased patient stays as a tombstone row so that
 -- consent records and the audit log keep pointing at something.
+
+-- An erased patient's ID behaves like an ID that never existed at sign-in: no
+-- lockout counter to update (the row is frozen) and nothing to probe.
+create or replace function auth_patient_lookup(p_thelivu_id text)
+returns table (id uuid, clinic_id uuid, pin_hash text, locked_until timestamptz, status text, language text, display_name text)
+language sql security definer set search_path = public as $$
+  select p.id, p.clinic_id, p.pin_hash, p.locked_until, p.status, p.language, p.display_name
+  from patients p join clinics c on c.id = p.clinic_id
+  where p.thelivu_id = p_thelivu_id and c.status = 'active' and p.status <> 'erased'
+$$;

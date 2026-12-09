@@ -74,10 +74,12 @@ class Face:
 			var x := -1.0 + i / 6.0
 			pts.append(m + Vector2(x * r * 0.34, -curve * r * 0.22 * (1.0 - x * x)))
 		if open > 0.05:
+			# Lower lip on the same x grid, always below the upper one, sharing only the
+			# two corners: a simple polygon at every expression (no self-crossing).
 			var low := PackedVector2Array()
-			for i in range(12, -1, -1):
+			for i in range(11, 0, -1):
 				var x := -1.0 + i / 6.0
-				low.append(m + Vector2(x * r * 0.34 * (1.0 - open * 0.4), (-curve * 0.22 + open * 0.45) * r * (1.0 - x * x)))
+				low.append(pts[i] + Vector2(0, open * 0.45 * r * (1.0 - x * x)))
 			draw_colored_polygon(pts + low, Color("5a1f1f"))
 		draw_polyline(pts, ink, r * 0.06, true)
 

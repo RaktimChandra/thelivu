@@ -179,12 +179,13 @@ func fetch_legal(done: Callable) -> void:
 	var answered := [false]
 	_request("GET", "/v1/me/legal", null, func(code: int, j):
 		answered[0] = true
-		if code == 200 and typeof(j) == TYPE_DICTIONARY:
-			done.call(true, Privacy.apply_server_state(j))
-		else:
-			done.call(false, {}))
+		var shown: Dictionary = Privacy.apply_server_state(j) if code == 200 and typeof(j) == TYPE_DICTIONARY else {}
+		if done.is_valid():   # the screen that asked may have closed meanwhile
+			done.call(code == 200, shown))
 	# _request does not call back on network failure: answer after its timeout.
-	get_tree().create_timer(16.0).timeout.connect(func(): if not answered[0]: done.call(false, {}))
+	get_tree().create_timer(16.0).timeout.connect(func():
+		if not answered[0] and done.is_valid():
+			done.call(false, {}))
 
 
 ## The acknowledgement and choices made in the app, kept until the server has them.

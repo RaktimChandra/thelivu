@@ -45,7 +45,7 @@ export default function Agreements({ session, onDone, onSignOut }: { session: Se
           <div className="doc-box"><Markdown text={d.body ?? ""} /></div>
           <label className="inline" style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
             <input type="checkbox" checked={!!ticked[d.id]} onChange={(e) => setTicked({ ...ticked, [d.id]: e.target.checked })} />
-            I have read and agree to this {KIND_NAMES[d.kind].name.toLowerCase()}{d.party === "clinic" ? ", and I am authorised to accept it for my clinic" : ""}.
+            I have read and agree to the {KIND_NAMES[d.kind].name.toLowerCase()}{d.party === "clinic" ? ", and I am authorised to accept it for my clinic" : ""}.
           </label>
         </section>
       ))}
