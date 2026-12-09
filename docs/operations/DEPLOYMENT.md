@@ -83,6 +83,28 @@ docker compose exec -T db pg_restore -U postgres -d thelivu --clean --if-exists 
 
 Test a restore once a month.
 
+**How long to keep backups and logs.** DPDP Rules 2025 (rule 6) expect logs and data backups to be kept for at least one year to investigate breaches. Keep the off-server copies for a year (for example the first backup of each week), and keep the API's request logs in the provider's log service for a year. A patient erased in the portal stays in older backups until those age out; the erasure itself is in the audit trail, so a restore can be followed by repeating it. Say this in the clinic agreement's data section if counsel asks.
+
+## 6a. Before the first clinic uses it: publish the documents
+
+1. Sign in to the portal as the platform admin and open **Notices & agreements**.
+2. For each of *Clinic subscription agreement*, *Data processing agreement*, *Staff terms of use* and the three *Patient privacy notice* languages: choose **New draft from template**, then **Edit**, replace every highlighted `{{BLANK}}` with your real value, **Save draft**, then **Publish**. Publishing refuses while a blank remains.
+3. Clinic staff are asked to accept the agreements the next time they use the portal; patients see the notice the next time the app syncs. *Acceptances* shows who accepted what and when.
+4. Print the *Study consent form* only after the ethics committee has approved its final text.
+
+## 6b. Retention (once the study decides a period)
+
+The API image has a retention command. It only lists unless `-apply` is given, and refuses periods under 365 days.
+
+```bash
+# what would be erased (patients withdrawn more than 3 years ago)
+docker compose run --rm migrate retention -days 1095
+# erase their identifiers, keep de-identified study data
+docker compose run --rm migrate retention -days 1095 -apply
+```
+
+Run it from the host's cron once a month (for example `0 3 1 * * cd /srv/thelivu/infra/production && docker compose run --rm migrate retention -days 1095 -apply`). The `migrate` service already has the owner database URL it needs.
+
 ## 7. Scaling
 
 - The API is stateless: `docker compose up -d --scale api=3` and Caddy load-balances across them.
@@ -95,6 +117,7 @@ Test a restore once a month.
 - `/healthz` (process up) and `/readyz` (database reachable) for uptime checks; a free external monitor is enough to start.
 - The API logs one JSON line per request (method, path, status, duration, request ID); no request bodies or tokens are logged. Ship them to the provider's log service.
 - Watch for: 5xx responses, `readyz` failures, disk space for backups, and certificate renewal (automatic in Caddy).
+- Make sure an alert reaches a person: the breach procedure (docs/security/BREACH-RESPONSE.md) has a 6-hour CERT-In clock.
 
 ## 9. Environment reference
 

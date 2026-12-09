@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Current as of 10 Dec 2026 (API 2.4.0, migrations 0001–0005, app 0.3.1) |
+| Status | Current as of 10 Dec 2026 (API 2.6.0, migrations 0001–0007, app 0.3.2) |
 | Owner | Raktim Chandra (engineering) · data-protection decisions: SRM MCH&RC / SCARF study team and the operator's counsel |
 | Scope | Patient app (Android), clinic portal (web), API, PostgreSQL, research export |
 
@@ -16,7 +16,8 @@ This document describes what the system does today to protect participants and t
 | Thelivu ID, PIN hash (bcrypt cost 12) | API database | ID yes; PIN never stored in clear | The portal shows a new PIN once, on the hand-over card. |
 | Trials (one row per answer), block decisions, strategy answers, daily-life logs, readiness, hints | Phone queue → API (`trials`, `app_events`) | Pseudonymous (patient UUID only) | No free text except "own idea" answers, which never leave the clinic (§6). |
 | Safety alerts ("I'm not feeling well") and follow-up notes | API (`alerts`) | Linked to patient | Context is the screen name, max 120 characters. |
-| Consent records | API (`consents`) | Linked to patient | Append-only; newest row per purpose is in force. |
+| Consent records | API (`consents`) | Linked to patient | Insert-only under RLS (migration 0007); newest row per purpose is in force. Records who signed (patient or legal representative, by name), an impartial witness, and whether it came from the signed form (`portal`) or the patient's own choice in the app (`app`). |
+| Notices, agreements and acceptances | API (`legal_documents`, `legal_acceptances`) | Acceptances name the party | Versioned documents the owner publishes; acceptances are append-only evidence (who, which version, when, which choices). |
 | Staff accounts | API (`staff`) | Yes (name, work email) | Disabled, never deleted, so the audit trail stays meaningful. |
 | Audit trail | API (`audit_log`) | Actor IDs | Append-only for the application role (no update or delete grant). |
 | Local profile and progress | Phone, app-private storage | Display name | Encrypted file; Android backup disabled (`allow_backup=false`). |
@@ -32,7 +33,9 @@ Enforced in two layers: role checks in the API and **PostgreSQL row-level securi
 | Patient (app) | Own overrides; writes own trials, events, alerts | Nothing else |
 | Clinician | Patients, progress, outcomes, consents, alerts **of their clinic** | Enrol, overrides, consent, account state, alert follow-up |
 | Clinic admin | As clinician, plus staff of their clinic | Add and disable staff of their clinic |
-| Platform admin | All clinics; research export | Onboard / suspend clinics, add staff anywhere. Cannot enrol patients into a clinic directly. |
+| Platform admin (owner) | Every clinic's every patient (roster with a clinic column and filter, progress, activity timeline, consents), all acceptances, research export | Onboard / suspend clinics, add staff anywhere, draft and publish notices and agreements, erase a withdrawn patient. Cannot enrol patients into a clinic directly. |
+
+**Deletes** are limited by RLS to the clinic admin and the owner (migration 0007); clinicians can only clear their own difficulty overrides. Consents and the audit trail cannot be updated or deleted by the application at all, and patient rows are never deleted (an erased patient stays as a tombstone, §5a).
 
 Tested by `internal/server/integration_test.go`: cross-clinic reads, writes, consent, sign-out and alert follow-up all return 404; a raw SQL probe as clinic B sees zero rows; clinicians cannot manage staff; clinic admins cannot create platform admins or add staff to another clinic.
 
@@ -59,13 +62,33 @@ Tested by `internal/server/integration_test.go`: cross-clinic reads, writes, con
 
 Every read of a patient's data (progress, outcomes, consents, roster) and every change (enrolment, override, consent, status, PIN reset, sign-out, alert follow-up, staff and clinic changes, password change, research export) writes an `audit_log` row: who, role, clinic, action, entity, time. The application role can insert but not update or delete audit rows. Clinic admins can read their clinic's trail in the portal (*Audit trail*); the platform admin can read all.
 
+**Activity timeline:** `GET /v1/patients/{id}/activity` (portal: *Activity* on a patient's page) lists sessions, games with level changes, strategy and everyday-practice answers, comfort checks, alerts, consent and notice changes, overrides and staff actions on the patient. Reading it is itself audited.
+
 **Access requests:** *Download all data* on a patient's page exports everything held about that patient (profile, consents, sessions, every trial and event, overrides, alerts) as one JSON file, without the PIN hash or sign-in counters. The export itself is audited.
+
+## 5a. Notices, agreements and the patient's choices
+
+The owner drafts each document in the portal (*Notices & agreements*) from a shipped template, fills in the highlighted blanks and publishes it. Publishing is refused while any `{{BLANK}}` remains, retires the previous version, and freezes the text. The templates were written against DPDP Rules 2025 rule 3 (itemised data, each purpose and what it enables, how to withdraw as easily as consenting, the rights, the grievance contact and the Data Protection Board), ICMR 2017 consent requirements and MHCA 2017 s.23 confidentiality. They are drafts for counsel and the ethics committee, not legal advice.
+
+| Document | Who accepts | Where | Effect |
+|---|---|---|---|
+| Clinic subscription agreement, Data processing agreement | Clinic admin, once per clinic per version | Portal | Until both are accepted, nobody at that clinic can use the portal (403 `agreements_required`). |
+| Staff terms of use | Every staff member, per version | Portal | Same gate, per person. |
+| Patient privacy notice (Tamil, Hindi, English) | Patient, per version | App, after sign-in and whenever a new version is published | Acknowledgement plus optional choices for research, product improvement and model training, all off by default. Each change becomes a consent row with `method = app`. "Care" is not an app choice: it is recorded by the clinic from the signed form. Settings → *Your data* reopens the notice and choices at any time. |
+| Study consent form | Signed on paper | Printed from the portal | The clinic records the signed purposes (and representative / witness) on the patient's Consent panel. |
+
+Acknowledging a notice is not consent; only the ticked choices and the signed form are consent records.
+
+## 5b. Erasure and retention
+
+- **Erasure on request** (DPDP Act s.12): a clinic admin or the owner erases a **withdrawn** patient from the patient's page. *Identifiers* removes name, birth year, sex, PIN and alert free text and keeps de-identified training data the study must retain; *Everything* also deletes trials, events, sessions, alerts and overrides. Consent and acceptance records and the audit trail stay as evidence. The erasure is audited under the patient's clinic with its reason and counts, and is final: the database refuses any later change and the patient can never sign in again.
+- **Retention:** `api retention -days N [-mode identifiers|all] [-apply]` lists, or erases, patients withdrawn more than N days ago, through the same code and audit. N must be at least 365 (DPDP Rules rule 8(3) keeps personal data and processing logs for at least a year). It does nothing until the study decides a period and someone schedules it (docs/operations/DEPLOYMENT.md).
 
 ## 6. Research use and model training
 
 The client and study team intend to use data for upgrades and model training "under legal procedures". The system supports this only in the following, deliberately narrow way:
 
-1. **Consent per purpose:** `care`, `research`, `product_improvement`, `model_training`, recorded in the portal from the signed form (form version stored). Withdrawal is one click and takes effect immediately.
+1. **Consent per purpose:** `care`, `research`, `product_improvement`, `model_training`, recorded in the portal from the signed form (form version stored), or, for the three optional purposes, chosen by the patient in the app. Withdrawal is one tap or click and takes effect immediately.
 2. **Export** (`GET /v1/research/trials`, platform admin only, audited) includes a patient only if their **latest** consent for that purpose is *granted*.
 3. **De-identification:** a stable random pseudonym (`P-…`) replaces the patient; no name, birth year, Thelivu ID, PIN or clinic; calendar dates become day offsets from the first trial; free-text "own idea" answers are dropped.
 4. No export runs automatically, and nothing leaves the database except through that endpoint.
@@ -74,7 +97,7 @@ Pseudonymised data can still be personal data if it can be re-linked. Small coho
 
 ## 7. India's DPDP Act and Rules
 
-The Digital Personal Data Protection Rules, 2025 were notified on 14 November 2025 with phased commencement; most data-fiduciary obligations (notice, consent, security safeguards, breach intimation, retention) apply from 13 May 2027. What the system already provides towards them: purpose-specific consent with withdrawal, access control and audit, encryption in transit, minimisation (birth year only, no free text in exports), and the means to stop processing for a person (withdraw status and consent). What the operator still has to decide or provide: the notice text in Tamil, Hindi and English, the grievance contact, breach-response procedure, retention periods, and data-processing agreements with the hosting provider. Health data of research participants is also governed by the ICMR National Ethical Guidelines and the ethics committee's approval.
+The Digital Personal Data Protection Rules, 2025 were notified on 14 November 2025 with phased commencement; most data-fiduciary obligations (notice, consent, security safeguards, breach intimation, retention) apply from 13 May 2027. What the system already provides towards them: purpose-specific consent with withdrawal, access control and audit, encryption in transit, minimisation (birth year only, no free text in exports), and the means to stop processing for a person (withdraw status and consent). What the system now also provides: the itemised notice in Tamil, Hindi and English with versioned acknowledgement, choices that are as easy to withdraw as to give, erasure and a retention command, agreements with clinics (including a data processing agreement) and staff terms that gate access, an activity timeline, and a breach-response procedure (docs/security/BREACH-RESPONSE.md) and DPIA (docs/security/DPIA.md). What the operator still has to decide or provide: the values for each document's blanks (owner name, grievance contact and days, retention, hosting region, fees, jurisdiction), counsel's review of the templates, a native speaker's check of the Tamil and Hindi notice, the retention period, and a data processing agreement with the hosting provider. Health data of research participants is also governed by the ICMR National Ethical Guidelines and the ethics committee's approval.
 
 ## 8. Known gaps and planned work
 
@@ -82,7 +105,7 @@ The Digital Personal Data Protection Rules, 2025 were notified on 14 November 20
 |---|---|---|
 | On-phone encryption key lives in the app's private storage, next to the data | A rooted phone could read the local profile | Move the key to Android Keystore (needs a small Godot Android plugin). Queued trial rows hold no name or ID. |
 | Rate limit is per API instance | With N instances the effective limit is N× | Also rate-limit at the load balancer / WAF. |
-| Retention not automated | Data kept indefinitely | Implement once the study defines retention; a scheduled job can delete or archive per clinic. |
+| Retention period not yet decided | Withdrawn patients' data kept until someone erases it | The retention command exists (§5b); schedule it once the study sets a period of at least one year. |
 | Media (faces, voices) consent | Real photos must carry model releases | Procedurally drawn faces until licensed photos exist (CLIENT?-3). |
 | Penetration test | Not yet done | Commission one before handling real participant data. |
 
@@ -91,4 +114,4 @@ The Digital Personal Data Protection Rules, 2025 were notified on 14 November 20
 - Synthetic data only in development, demos and screenshots. Never copy production data to a laptop.
 - Secrets (token secret, database passwords, signing keystore) live in the hosting provider's secret store or a password manager, never in the repository, chat or email.
 - Production database access is for named on-call engineers, through the provider's audited console.
-- Report suspected incidents to the study PI and the platform owner the same day.
+- Report suspected incidents at once and follow docs/security/BREACH-RESPONSE.md (CERT-In within 6 hours; Data Protection Board and affected people without delay; the Board's detailed report within 72 hours).

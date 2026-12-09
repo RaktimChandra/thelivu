@@ -148,8 +148,10 @@ func runRetention(log *slog.Logger, args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if *days < 1 || (*mode != "identifiers" && *mode != "all") {
-		log.Error("retention", "err", "-days must be at least 1 and -mode identifiers or all")
+	// DPDP Rules 2025, rule 8(3): personal data and its processing logs are kept for at
+	// least one year. Erasure a patient asks for is done in the portal, not here.
+	if *days < 365 || (*mode != "identifiers" && *mode != "all") {
+		log.Error("retention", "err", "-days must be at least 365 (DPDP Rules rule 8(3)) and -mode identifiers or all")
 		return 2
 	}
 	url := os.Getenv("THELIVU_MIGRATE_URL")
