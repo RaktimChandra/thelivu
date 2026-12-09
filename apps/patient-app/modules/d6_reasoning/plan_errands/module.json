@@ -1,0 +1,49 @@
+{
+  "id": "d6_plan_errands",
+  "domain": "reasoning",
+  "client_task": "6.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "plan_errands.gd",
+  "levels": "levels.json",
+  "themes": [
+    "town"
+  ],
+  "default_theme": "town",
+  "trials": {
+    "practice": 1,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 7,
+  "scenario": "Planning a morning of errands around opening times and an order that has to be kept.",
+  "primary_target": "planning under constraints",
+  "secondary_demands": [
+    "reading place names and times (icons help)",
+    "simple time arithmetic (one hour per stop)"
+  ],
+  "measures": [
+    "constraints_satisfied_first_try",
+    "plans_valid_first_try",
+    "revisions_needed",
+    "unnecessary_steps_undos"
+  ],
+  "difficulty_variable_order": [
+    "stops",
+    "constraints",
+    "change"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "All information stays on screen. Any valid order is accepted. No time limit. Up to two revisions, then a working plan is shown."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D6-reasoning.md#6a",
+  "credits": "Place pictures and icon: Twemoji, CC-BY 4.0"
+}

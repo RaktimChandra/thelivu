@@ -1,0 +1,37 @@
+{
+  "name": "Shop Within a Budget",
+  "goal": "Buy everything on your list without going over your money.",
+  "tip": "First pick one of each thing you need, then compare sizes and prices.",
+  "voice": [
+    "Your list and your money are at the top.",
+    "Tap products to put them in your basket. Tap again to take one out.",
+    "The bar shows how much you have spent.",
+    "When it looks right, tap Pay."
+  ],
+  "title": "Shopping",
+  "you_need": "YOU NEED",
+  "spent": "Spent {x} of {b}",
+  "pay": "Pay",
+  "size_small": "small",
+  "size_medium": "medium",
+  "size_large": "large",
+  "over_by": "That is {x} over your money. Try a smaller size.",
+  "missing": "Something on the list is missing: {x}",
+  "change_budget": "News: you only have {b} now. Change your basket.",
+  "change_out": "News: the shop has run out of {x}. Change your basket.",
+  "good_basket": "That basket works.",
+  "one_way": "Here is one basket that works.",
+  "why_q": "Why did you choose these?",
+  "why_cheapest": "Cheapest",
+  "why_value": "Best size for the money",
+  "why_needed": "Only what I need",
+  "why_liked": "I like these",
+  "why_other": "Something else",
+  "strategy": "Did picking the needed things first, then comparing prices, help you?",
+  "transfer_title": "Plan a small purchase",
+  "transfer_steps": [
+    "Choose two or three things you need this week and an amount of money.",
+    "Look up or ask the prices, and write them down.",
+    "Choose what fits the money before you go, then compare with what you actually spent."
+  ]
+}

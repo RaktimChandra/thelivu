@@ -1,0 +1,33 @@
+{
+  "name": "Plan the Errands",
+  "goal": "Put the errands in an order that works with the opening times.",
+  "tip": "Start with the place that has the strictest time, then fit the others around it.",
+  "voice": [
+    "You have a few errands this morning. Each one takes one hour, starting at 9.",
+    "Look at the opening times. Some places open late or close early.",
+    "Tap the places in the order you would go, then tap Check my plan.",
+    "There can be more than one good plan."
+  ],
+  "plan_title": "Plan your morning",
+  "rules": "You leave at {t}. Each stop takes one hour.",
+  "opens_at": "Opens at {t}",
+  "closes_at": "Closes at {t}",
+  "open_all_day": "Open all day",
+  "before_rule": "Go to {a} before {b}",
+  "empty_slot": "…",
+  "check_plan": "Check my plan",
+  "why_closed": "closed by then",
+  "why_not_open": "not open yet",
+  "why_order": "order rule",
+  "revise": "Some stops do not work. Change the plan and check again.",
+  "good_plan": "That plan works.",
+  "one_way": "Here is one plan that works.",
+  "change_news": "News: {place} has changed. {when}. Change your plan.",
+  "strategy": "Did starting with the strictest time help you plan?",
+  "transfer_title": "Plan real errands",
+  "transfer_steps": [
+    "Pick two or three errands for one day.",
+    "Write down when each place is open, and anything that must come first.",
+    "Put them in an order that works, then check it with someone before you go."
+  ]
+}

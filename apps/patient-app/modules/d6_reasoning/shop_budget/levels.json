@@ -1,0 +1,30 @@
+{
+  "_doc": "alternatives = products per need (sizes and prices); needs = things on the list; change = after a good basket the budget shrinks or the chosen item runs out. One field per step (client 6.B, rule C5). Running total is always shown against the budget.",
+  "levels": [
+    {
+      "alternatives": 1,
+      "needs": 1,
+      "change": 0
+    },
+    {
+      "alternatives": 3,
+      "needs": 1,
+      "change": 0
+    },
+    {
+      "alternatives": 3,
+      "needs": 2,
+      "change": 0
+    },
+    {
+      "alternatives": 3,
+      "needs": 3,
+      "change": 0
+    },
+    {
+      "alternatives": 3,
+      "needs": 3,
+      "change": 1
+    }
+  ]
+}

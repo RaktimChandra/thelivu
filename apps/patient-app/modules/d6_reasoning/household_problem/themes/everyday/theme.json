@@ -1,0 +1,809 @@
+{
+ "name": {
+  "en": "Everyday problems",
+  "ta": "அன்றாடப் பிரச்சினைகள்",
+  "hi": "रोज़मर्रा की दिक़्क़तें"
+ },
+ "problems": [
+  {
+   "id": "bus",
+   "text": {
+    "en": "You are going to your cousin's house for lunch. You just missed the bus.",
+    "ta": "நீங்கள் மதிய உணவுக்கு உங்கள் உறவினர் வீட்டுக்குப் போகிறீர்கள். பேருந்தைத் தவறவிட்டீர்கள்.",
+    "hi": "आप दोपहर के खाने पर अपने रिश्तेदार के घर जा रहे हैं। आपकी बस अभी छूट गई।"
+   },
+   "options": [
+    {
+     "id": "wait",
+     "ok": true,
+     "text": {
+      "en": "Wait for the next bus and phone to say you will be late",
+      "ta": "அடுத்த பேருந்துக்குக் காத்திருந்து, தாமதமாகும் என்று போனில் சொல்வது",
+      "hi": "अगली बस का इंतज़ार करें और फ़ोन करके बताएँ कि देर होगी"
+     },
+     "then": {
+      "en": "You arrive 30 minutes late, but they know and keep lunch for you.",
+      "ta": "30 நிமிடம் தாமதமாகச் சேர்வீர்கள், ஆனால் அவர்களுக்குத் தெரியும், உணவு வைத்திருப்பார்கள்.",
+      "hi": "आप 30 मिनट देर से पहुँचेंगे, पर उन्हें पता है और वे खाना रखेंगे।"
+     }
+    },
+    {
+     "id": "auto",
+     "ok": true,
+     "text": {
+      "en": "Take an auto-rickshaw",
+      "ta": "ஆட்டோவில் போவது",
+      "hi": "ऑटो-रिक्शा से जाएँ"
+     },
+     "then": {
+      "en": "You arrive on time, but it costs about 80 rupees.",
+      "ta": "நேரத்துக்குச் சேர்வீர்கள், ஆனால் சுமார் 80 ரூபாய் ஆகும்.",
+      "hi": "आप समय पर पहुँचेंगे, पर लगभग 80 रुपये लगेंगे।"
+     }
+    },
+    {
+     "id": "walk",
+     "ok": true,
+     "text": {
+      "en": "Walk there",
+      "ta": "நடந்து போவது",
+      "hi": "पैदल जाएँ"
+     },
+     "then": {
+      "en": "It is free, but it takes 45 minutes and you may be tired.",
+      "ta": "செலவு இல்லை, ஆனால் 45 நிமிடம் ஆகும், களைப்பாக இருக்கலாம்.",
+      "hi": "पैसे नहीं लगेंगे, पर 45 मिनट लगेंगे और थकान हो सकती है।"
+     }
+    },
+    {
+     "id": "ask_lift",
+     "ok": true,
+     "text": {
+      "en": "Ask your cousin to pick you up on their scooter",
+      "ta": "உறவினரை ஸ்கூட்டரில் வந்து அழைத்துப் போகச் சொல்வது",
+      "hi": "रिश्तेदार से स्कूटर पर लेने आने को कहें"
+     },
+     "then": {
+      "en": "You get there safely, but they have to leave their cooking.",
+      "ta": "பாதுகாப்பாகச் சேர்வீர்கள், ஆனால் அவர் சமையலை விட்டு வர வேண்டும்.",
+      "hi": "आप आराम से पहुँचेंगे, पर उन्हें खाना बनाना छोड़कर आना होगा।"
+     }
+    },
+    {
+     "id": "give_up",
+     "ok": false,
+     "text": {
+      "en": "Go back home and do not tell anyone",
+      "ta": "யாரிடமும் சொல்லாமல் வீட்டுக்குத் திரும்புவது",
+      "hi": "किसी को बताए बिना घर लौट जाएँ"
+     },
+     "then": {
+      "en": "Your cousin waits and worries, and the visit does not happen.",
+      "ta": "உறவினர் காத்திருந்து கவலைப்படுவார், சந்திப்பு நடக்காது.",
+      "hi": "रिश्तेदार इंतज़ार करेंगे और चिंता करेंगे, और मिलना नहीं होगा।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "You have only 30 rupees with you.",
+     "ta": "உங்களிடம் 30 ரூபாய் மட்டுமே உள்ளது.",
+     "hi": "आपके पास सिर्फ़ 30 रुपये हैं।"
+    },
+    "rules_out": [
+     "auto"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: the next bus is cancelled today.",
+     "ta": "செய்தி: அடுத்த பேருந்து இன்று ரத்து.",
+     "hi": "ख़बर: अगली बस आज रद्द है।"
+    },
+    "rules_out": [
+     "wait"
+    ]
+   }
+  },
+  {
+   "id": "tamarind",
+   "text": {
+    "en": "You are making sambar for lunch and find there is no tamarind.",
+    "ta": "மதியத்துக்குச் சாம்பார் செய்கிறீர்கள், புளி இல்லை என்று தெரிகிறது.",
+    "hi": "आप दोपहर के लिए सांभर बना रहे हैं और पता चलता है कि इमली नहीं है।"
+   },
+   "options": [
+    {
+     "id": "tomato",
+     "ok": true,
+     "text": {
+      "en": "Use tomatoes instead",
+      "ta": "அதற்குப் பதில் தக்காளி பயன்படுத்துவது",
+      "hi": "उसकी जगह टमाटर डालें"
+     },
+     "then": {
+      "en": "The sambar tastes a little different, but lunch is ready on time.",
+      "ta": "சாம்பார் சுவை சற்று மாறும், ஆனால் மதிய உணவு நேரத்துக்குத் தயார்.",
+      "hi": "सांभर का स्वाद थोड़ा अलग होगा, पर खाना समय पर तैयार होगा।"
+     }
+    },
+    {
+     "id": "neighbour",
+     "ok": true,
+     "text": {
+      "en": "Borrow some from your neighbour",
+      "ta": "பக்கத்து வீட்டில் கொஞ்சம் கடன் வாங்குவது",
+      "hi": "पड़ोसी से थोड़ी उधार लें"
+     },
+     "then": {
+      "en": "The sambar tastes as usual, if the neighbour is at home.",
+      "ta": "பக்கத்து வீட்டார் இருந்தால், சாம்பார் வழக்கமான சுவையில் இருக்கும்.",
+      "hi": "अगर पड़ोसी घर पर हैं, तो सांभर हमेशा जैसा बनेगा।"
+     }
+    },
+    {
+     "id": "shop",
+     "ok": true,
+     "text": {
+      "en": "Walk to the shop and buy some",
+      "ta": "கடைக்கு நடந்து போய் வாங்குவது",
+      "hi": "दुकान जाकर ख़रीद लें"
+     },
+     "then": {
+      "en": "It takes 20 minutes, so lunch is a little late.",
+      "ta": "20 நிமிடம் ஆகும், அதனால் மதிய உணவு சற்றுத் தாமதமாகும்.",
+      "hi": "20 मिनट लगेंगे, तो खाना थोड़ा देर से बनेगा।"
+     }
+    },
+    {
+     "id": "other_dish",
+     "ok": true,
+     "text": {
+      "en": "Make a different dish, like rasam with lemon",
+      "ta": "எலுமிச்சை ரசம் போன்ற வேறு உணவு செய்வது",
+      "hi": "कुछ और बनाएँ, जैसे नींबू वाला रसम"
+     },
+     "then": {
+      "en": "Lunch is ready on time, but it is not what you planned.",
+      "ta": "மதிய உணவு நேரத்துக்குத் தயார், ஆனால் திட்டமிட்டது அல்ல.",
+      "hi": "खाना समय पर बनेगा, पर वह नहीं जो सोचा था।"
+     }
+    },
+    {
+     "id": "throw",
+     "ok": false,
+     "text": {
+      "en": "Stop cooking and throw the vegetables away",
+      "ta": "சமையலை நிறுத்தி காய்கறிகளைக் கொட்டிவிடுவது",
+      "hi": "खाना बनाना छोड़कर सब्ज़ियाँ फेंक दें"
+     },
+     "then": {
+      "en": "Food is wasted and there is no lunch.",
+      "ta": "உணவு வீணாகும், மதிய உணவு இருக்காது.",
+      "hi": "खाना बर्बाद होगा और दोपहर का खाना नहीं होगा।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "It is 9 at night and the shops are closed.",
+     "ta": "இரவு 9 மணி, கடைகள் மூடியுள்ளன.",
+     "hi": "रात के 9 बजे हैं और दुकानें बंद हैं।"
+    },
+    "rules_out": [
+     "shop"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your neighbour has gone out for the day.",
+     "ta": "செய்தி: பக்கத்து வீட்டார் நாள் முழுவதும் வெளியே போயிருக்கிறார்.",
+     "hi": "ख़बर: पड़ोसी आज पूरे दिन के लिए बाहर गए हैं।"
+    },
+    "rules_out": [
+     "neighbour"
+    ]
+   }
+  },
+  {
+   "id": "phone",
+   "text": {
+    "en": "Your phone battery is almost empty, and you need to call home this evening.",
+    "ta": "உங்கள் போனில் சார்ஜ் கிட்டத்தட்டத் தீர்ந்துவிட்டது, இன்று மாலை வீட்டுக்குப் போன் செய்ய வேண்டும்.",
+    "hi": "आपके फ़ोन की बैटरी लगभग ख़त्म है, और आज शाम घर फ़ोन करना है।"
+   },
+   "options": [
+    {
+     "id": "shop_charge",
+     "ok": true,
+     "text": {
+      "en": "Pay a shop to charge it",
+      "ta": "கடையில் பணம் கொடுத்துச் சார்ஜ் செய்வது",
+      "hi": "दुकान पर पैसे देकर चार्ज कराएँ"
+     },
+     "then": {
+      "en": "The phone is charged in an hour; it costs 10 rupees.",
+      "ta": "ஒரு மணி நேரத்தில் சார்ஜ் ஆகும்; 10 ரூபாய் ஆகும்.",
+      "hi": "एक घंटे में चार्ज होगा; 10 रुपये लगेंगे।"
+     }
+    },
+    {
+     "id": "friend_call",
+     "ok": true,
+     "text": {
+      "en": "Ask a friend to call home for you",
+      "ta": "உங்களுக்காக வீட்டுக்குப் போன் செய்ய நண்பரிடம் கேட்பது",
+      "hi": "किसी दोस्त से कहें कि आपके घर फ़ोन कर दे"
+     },
+     "then": {
+      "en": "Your family gets the message, but you do not talk to them yourself.",
+      "ta": "குடும்பத்துக்குச் செய்தி போகும், ஆனால் நீங்களே பேச மாட்டீர்கள்.",
+      "hi": "घरवालों को संदेश मिल जाएगा, पर आप ख़ुद बात नहीं करेंगे।"
+     }
+    },
+    {
+     "id": "borrow",
+     "ok": true,
+     "text": {
+      "en": "Borrow someone's phone for a short call",
+      "ta": "சிறிது நேரம் பேச ஒருவரின் போனை வாங்குவது",
+      "hi": "छोटी सी बात के लिए किसी का फ़ोन माँग लें"
+     },
+     "then": {
+      "en": "You talk to your family, if someone lends you a phone.",
+      "ta": "யாராவது போன் கொடுத்தால், குடும்பத்துடன் பேசுவீர்கள்.",
+      "hi": "अगर कोई फ़ोन दे, तो आप घरवालों से बात कर लेंगे।"
+     }
+    },
+    {
+     "id": "save",
+     "ok": true,
+     "text": {
+      "en": "Switch the phone off now and turn it on only for the call",
+      "ta": "இப்போது போனை அணைத்து, பேசும்போது மட்டும் இயக்குவது",
+      "hi": "अभी फ़ोन बंद कर दें और सिर्फ़ बात करने के लिए चालू करें"
+     },
+     "then": {
+      "en": "There may be just enough battery for a short call.",
+      "ta": "சிறு அழைப்புக்குப் போதுமான சார்ஜ் இருக்கலாம்.",
+      "hi": "छोटी सी बात भर की बैटरी शायद बच जाएगी।"
+     }
+    },
+    {
+     "id": "nothing",
+     "ok": false,
+     "text": {
+      "en": "Keep using the phone for videos and hope it lasts",
+      "ta": "வீடியோ பார்த்துக்கொண்டே இருந்து, தீராது என்று நம்புவது",
+      "hi": "वीडियो देखते रहें और उम्मीद करें कि बैटरी चलेगी"
+     },
+     "then": {
+      "en": "The battery runs out before the evening.",
+      "ta": "மாலைக்கு முன் சார்ஜ் தீர்ந்துவிடும்.",
+      "hi": "शाम से पहले बैटरी ख़त्म हो जाएगी।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "You have no money with you today.",
+     "ta": "இன்று உங்களிடம் பணம் இல்லை.",
+     "hi": "आज आपके पास पैसे नहीं हैं।"
+    },
+    "rules_out": [
+     "shop_charge"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your friend has already left for home.",
+     "ta": "செய்தி: உங்கள் நண்பர் ஏற்கெனவே வீட்டுக்குப் போய்விட்டார்.",
+     "hi": "ख़बर: आपका दोस्त पहले ही घर चला गया है।"
+    },
+    "rules_out": [
+     "friend_call"
+    ]
+   }
+  },
+  {
+   "id": "rain",
+   "text": {
+    "en": "It is raining hard and you have no umbrella. You need milk for evening tea.",
+    "ta": "கனமழை பெய்கிறது, உங்களிடம் குடை இல்லை. மாலை டீக்குப் பால் வேண்டும்.",
+    "hi": "तेज़ बारिश हो रही है और आपके पास छाता नहीं है। शाम की चाय के लिए दूध चाहिए।"
+   },
+   "options": [
+    {
+     "id": "wait_rain",
+     "ok": true,
+     "text": {
+      "en": "Wait until the rain stops",
+      "ta": "மழை நிற்கும் வரை காத்திருப்பது",
+      "hi": "बारिश रुकने तक इंतज़ार करें"
+     },
+     "then": {
+      "en": "You stay dry, but tea may be late.",
+      "ta": "நனைய மாட்டீர்கள், ஆனால் டீ தாமதமாகலாம்.",
+      "hi": "आप भीगेंगे नहीं, पर चाय देर से बन सकती है।"
+     }
+    },
+    {
+     "id": "borrow_umbrella",
+     "ok": true,
+     "text": {
+      "en": "Borrow an umbrella from a neighbour",
+      "ta": "பக்கத்து வீட்டில் குடை வாங்குவது",
+      "hi": "पड़ोसी से छाता माँग लें"
+     },
+     "then": {
+      "en": "You get the milk now and stay mostly dry.",
+      "ta": "இப்போதே பால் வாங்குவீர்கள், பெரும்பாலும் நனைய மாட்டீர்கள்.",
+      "hi": "आप अभी दूध ले आएँगे और ज़्यादा नहीं भीगेंगे।"
+     }
+    },
+    {
+     "id": "black_tea",
+     "ok": true,
+     "text": {
+      "en": "Make tea without milk today",
+      "ta": "இன்று பால் இல்லாமல் டீ போடுவது",
+      "hi": "आज बिना दूध की चाय बना लें"
+     },
+     "then": {
+      "en": "No need to go out, but the tea tastes different.",
+      "ta": "வெளியே போக வேண்டாம், ஆனால் டீ சுவை மாறும்.",
+      "hi": "बाहर नहीं जाना पड़ेगा, पर चाय का स्वाद अलग होगा।"
+     }
+    },
+    {
+     "id": "raincoat",
+     "ok": true,
+     "text": {
+      "en": "Wear a raincoat or cover your head with a plastic sheet",
+      "ta": "மழைக்கோட்டு அணிவது அல்லது பிளாஸ்டிக் தாளால் தலையை மூடுவது",
+      "hi": "रेनकोट पहनें या सिर पर प्लास्टिक डाल लें"
+     },
+     "then": {
+      "en": "You get the milk now, but your clothes may get a bit wet.",
+      "ta": "இப்போதே பால் வாங்குவீர்கள், ஆனால் உடை சற்று நனையலாம்.",
+      "hi": "आप अभी दूध ले आएँगे, पर कपड़े थोड़े भीग सकते हैं।"
+     }
+    },
+    {
+     "id": "soaked",
+     "ok": false,
+     "text": {
+      "en": "Run out in the heavy rain without any cover",
+      "ta": "எந்த மறைப்பும் இல்லாமல் கனமழையில் ஓடுவது",
+      "hi": "बिना कुछ ओढ़े तेज़ बारिश में भाग जाएँ"
+     },
+     "then": {
+      "en": "You get completely wet and the milk packet may tear.",
+      "ta": "முழுதும் நனைவீர்கள், பால் பாக்கெட் கிழியலாம்.",
+      "hi": "आप पूरे भीग जाएँगे और दूध का पैकेट फट सकता है।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "Guests are coming for tea in 30 minutes.",
+     "ta": "30 நிமிடத்தில் விருந்தினர் டீக்கு வருகிறார்கள்.",
+     "hi": "30 मिनट में मेहमान चाय पर आ रहे हैं।"
+    },
+    "rules_out": [
+     "wait_rain"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your neighbour's umbrella is broken.",
+     "ta": "செய்தி: பக்கத்து வீட்டுக் குடை உடைந்துவிட்டது.",
+     "hi": "ख़बर: पड़ोसी का छाता टूटा हुआ है।"
+    },
+    "rules_out": [
+     "borrow_umbrella"
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "text": {
+    "en": "You come home and cannot find your house key. Your brother has a spare key.",
+    "ta": "வீட்டுக்கு வந்தீர்கள், சாவியைக் காணவில்லை. உங்கள் சகோதரரிடம் மாற்றுச் சாவி உள்ளது.",
+    "hi": "आप घर आए और चाबी नहीं मिल रही। आपके भाई के पास दूसरी चाबी है।"
+   },
+   "options": [
+    {
+     "id": "call_brother",
+     "ok": true,
+     "text": {
+      "en": "Call your brother and ask him to bring the spare key",
+      "ta": "சகோதரருக்குப் போன் செய்து மாற்றுச் சாவி கொண்டு வரச் சொல்வது",
+      "hi": "भाई को फ़ोन करके दूसरी चाबी लाने को कहें"
+     },
+     "then": {
+      "en": "You get in when he arrives, maybe in an hour.",
+      "ta": "அவர் வந்ததும் உள்ளே போவீர்கள், ஒருவேளை ஒரு மணி நேரத்தில்.",
+      "hi": "उनके आने पर आप अंदर जा पाएँगे, शायद एक घंटे में।"
+     }
+    },
+    {
+     "id": "retrace",
+     "ok": true,
+     "text": {
+      "en": "Walk back the way you came and look for the key",
+      "ta": "வந்த வழியே திரும்பிச் சென்று சாவியைத் தேடுவது",
+      "hi": "जिस रास्ते से आए, उसी पर वापस जाकर चाबी ढूँढें"
+     },
+     "then": {
+      "en": "You may find it, but it could take time.",
+      "ta": "கிடைக்கலாம், ஆனால் நேரம் ஆகலாம்.",
+      "hi": "मिल सकती है, पर समय लग सकता है।"
+     }
+    },
+    {
+     "id": "locksmith",
+     "ok": true,
+     "text": {
+      "en": "Call a locksmith",
+      "ta": "பூட்டு திறப்பவரை அழைப்பது",
+      "hi": "ताला खोलने वाले को बुलाएँ"
+     },
+     "then": {
+      "en": "You get in quickly, but it costs about 300 rupees.",
+      "ta": "விரைவாக உள்ளே போவீர்கள், ஆனால் சுமார் 300 ரூபாய் ஆகும்.",
+      "hi": "आप जल्दी अंदर जाएँगे, पर लगभग 300 रुपये लगेंगे।"
+     }
+    },
+    {
+     "id": "neighbour_wait",
+     "ok": true,
+     "text": {
+      "en": "Wait at a neighbour's house until someone comes",
+      "ta": "யாராவது வரும் வரை பக்கத்து வீட்டில் காத்திருப்பது",
+      "hi": "किसी के आने तक पड़ोसी के घर इंतज़ार करें"
+     },
+     "then": {
+      "en": "You are safe and comfortable, but you depend on others' time.",
+      "ta": "பாதுகாப்பாக, வசதியாக இருப்பீர்கள், ஆனால் மற்றவர்களின் நேரத்தைச் சார்ந்திருப்பீர்கள்.",
+      "hi": "आप सुरक्षित और आराम से रहेंगे, पर दूसरों के समय पर निर्भर रहेंगे।"
+     }
+    },
+    {
+     "id": "break_in",
+     "ok": false,
+     "text": {
+      "en": "Break a window to get in",
+      "ta": "உள்ளே போக ஜன்னலை உடைப்பது",
+      "hi": "अंदर जाने के लिए खिड़की तोड़ दें"
+     },
+     "then": {
+      "en": "You may get hurt, and the window has to be repaired.",
+      "ta": "காயம் படலாம், ஜன்னலையும் சரிசெய்ய வேண்டும்.",
+      "hi": "चोट लग सकती है, और खिड़की ठीक करानी पड़ेगी।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "It is late at night; no locksmith is open.",
+     "ta": "இரவு நேரம்; பூட்டு திறப்பவர் யாரும் இல்லை.",
+     "hi": "रात हो चुकी है; कोई ताला खोलने वाला नहीं मिलेगा।"
+    },
+    "rules_out": [
+     "locksmith"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your brother is out of town until tomorrow.",
+     "ta": "செய்தி: உங்கள் சகோதரர் நாளை வரை ஊரில் இல்லை.",
+     "hi": "ख़बर: आपके भाई कल तक शहर से बाहर हैं।"
+    },
+    "rules_out": [
+     "call_brother"
+    ]
+   }
+  },
+  {
+   "id": "gas",
+   "text": {
+    "en": "The gas cylinder runs out while you are cooking dinner.",
+    "ta": "இரவு உணவு சமைக்கும்போது கேஸ் சிலிண்டர் தீர்ந்துவிட்டது.",
+    "hi": "रात का खाना बनाते समय गैस सिलेंडर ख़त्म हो गया।"
+   },
+   "options": [
+    {
+     "id": "induction",
+     "ok": true,
+     "text": {
+      "en": "Finish cooking on the electric stove",
+      "ta": "மின் அடுப்பில் சமையலை முடிப்பது",
+      "hi": "बिजली वाले चूल्हे पर खाना पूरा करें"
+     },
+     "then": {
+      "en": "Dinner is ready a little late; book a new cylinder tomorrow.",
+      "ta": "இரவு உணவு சற்றுத் தாமதமாகத் தயார்; நாளை புதிய சிலிண்டர் பதிவு செய்யலாம்.",
+      "hi": "खाना थोड़ा देर से बनेगा; कल नया सिलेंडर बुक करें।"
+     }
+    },
+    {
+     "id": "buy_food",
+     "ok": true,
+     "text": {
+      "en": "Buy dinner from a nearby hotel",
+      "ta": "அருகிலுள்ள உணவகத்தில் இரவு உணவு வாங்குவது",
+      "hi": "पास के होटल से खाना ले आएँ"
+     },
+     "then": {
+      "en": "Dinner is easy tonight, but it costs money.",
+      "ta": "இன்றிரவு எளிதாக முடியும், ஆனால் பணம் செலவாகும்.",
+      "hi": "आज रात आसानी होगी, पर पैसे लगेंगे।"
+     }
+    },
+    {
+     "id": "neighbour_cook",
+     "ok": true,
+     "text": {
+      "en": "Ask a neighbour if you can finish cooking on their stove",
+      "ta": "பக்கத்து வீட்டு அடுப்பில் சமையலை முடிக்கலாமா என்று கேட்பது",
+      "hi": "पड़ोसी से पूछें कि क्या उनके चूल्हे पर खाना पूरा कर सकते हैं"
+     },
+     "then": {
+      "en": "Dinner gets done, if the neighbour agrees.",
+      "ta": "பக்கத்து வீட்டார் ஒப்புக்கொண்டால் சமையல் முடியும்.",
+      "hi": "पड़ोसी मान जाएँ तो खाना बन जाएगा।"
+     }
+    },
+    {
+     "id": "cold_meal",
+     "ok": true,
+     "text": {
+      "en": "Have a simple meal that needs no cooking",
+      "ta": "சமைக்கத் தேவையில்லாத எளிய உணவு சாப்பிடுவது",
+      "hi": "ऐसा सादा खाना खाएँ जिसे पकाना न पड़े"
+     },
+     "then": {
+      "en": "You eat on time, but it is a lighter meal.",
+      "ta": "நேரத்துக்குச் சாப்பிடுவீர்கள், ஆனால் லேசான உணவு.",
+      "hi": "आप समय पर खाएँगे, पर खाना हल्का होगा।"
+     }
+    },
+    {
+     "id": "skip",
+     "ok": false,
+     "text": {
+      "en": "Skip dinner and do not book a new cylinder",
+      "ta": "இரவு உணவைத் தவிர்த்து, புதிய சிலிண்டர் பதிவு செய்யாமல் இருப்பது",
+      "hi": "खाना छोड़ दें और नया सिलेंडर भी बुक न करें"
+     },
+     "then": {
+      "en": "You go hungry, and the same problem comes back tomorrow.",
+      "ta": "பசியோடு இருப்பீர்கள், நாளையும் இதே பிரச்சினை வரும்.",
+      "hi": "आप भूखे रहेंगे, और कल फिर यही दिक़्क़त होगी।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "You do not have an electric stove.",
+     "ta": "உங்களிடம் மின் அடுப்பு இல்லை.",
+     "hi": "आपके पास बिजली वाला चूल्हा नहीं है।"
+    },
+    "rules_out": [
+     "induction"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: the hotel nearby is closed today.",
+     "ta": "செய்தி: அருகிலுள்ள உணவகம் இன்று மூடியுள்ளது.",
+     "hi": "ख़बर: पास का होटल आज बंद है।"
+    },
+    "rules_out": [
+     "buy_food"
+    ]
+   }
+  },
+  {
+   "id": "clash",
+   "text": {
+    "en": "A friend is visiting at 11, and you also need to collect rations at 11.",
+    "ta": "நண்பர் 11 மணிக்கு வருகிறார், அதே 11 மணிக்கு ரேஷன் வாங்கவும் வேண்டும்.",
+    "hi": "एक दोस्त 11 बजे आ रहा है, और 11 बजे ही राशन भी लेना है।"
+   },
+   "options": [
+    {
+     "id": "friend_later",
+     "ok": true,
+     "text": {
+      "en": "Ask your friend to come at 1 instead",
+      "ta": "நண்பரை 1 மணிக்கு வரச் சொல்வது",
+      "hi": "दोस्त से 1 बजे आने को कहें"
+     },
+     "then": {
+      "en": "You do both, if your friend can change the time.",
+      "ta": "நண்பர் நேரத்தை மாற்ற முடிந்தால், இரண்டையும் செய்வீர்கள்.",
+      "hi": "अगर दोस्त समय बदल सके, तो आप दोनों काम कर लेंगे।"
+     }
+    },
+    {
+     "id": "ration_later",
+     "ok": true,
+     "text": {
+      "en": "Collect the rations on another day",
+      "ta": "வேறொரு நாள் ரேஷன் வாங்குவது",
+      "hi": "राशन किसी और दिन ले लें"
+     },
+     "then": {
+      "en": "You meet your friend, if the shop is open on other days.",
+      "ta": "மற்ற நாட்களில் கடை திறந்திருந்தால், நண்பரைச் சந்திப்பீர்கள்.",
+      "hi": "अगर दुकान दूसरे दिन खुली हो, तो आप दोस्त से मिल लेंगे।"
+     }
+    },
+    {
+     "id": "family_ration",
+     "ok": true,
+     "text": {
+      "en": "Ask a family member to collect the rations",
+      "ta": "ரேஷன் வாங்கக் குடும்பத்தில் ஒருவரிடம் கேட்பது",
+      "hi": "परिवार के किसी सदस्य से राशन लाने को कहें"
+     },
+     "then": {
+      "en": "Both happen, but someone else gives their time.",
+      "ta": "இரண்டும் நடக்கும், ஆனால் வேறொருவர் நேரம் செலவிடுவார்.",
+      "hi": "दोनों काम होंगे, पर किसी और को समय देना पड़ेगा।"
+     }
+    },
+    {
+     "id": "together",
+     "ok": true,
+     "text": {
+      "en": "Meet your friend at the ration shop and walk back together",
+      "ta": "நண்பரை ரேஷன் கடையில் சந்தித்து, சேர்ந்து நடந்து வருவது",
+      "hi": "दोस्त से राशन की दुकान पर मिलें और साथ लौटें"
+     },
+     "then": {
+      "en": "Both happen, but your friend has to wait in the queue with you.",
+      "ta": "இரண்டும் நடக்கும், ஆனால் நண்பர் உங்களுடன் வரிசையில் காத்திருக்க வேண்டும்.",
+      "hi": "दोनों काम होंगे, पर दोस्त को आपके साथ लाइन में रुकना पड़ेगा।"
+     }
+    },
+    {
+     "id": "forget",
+     "ok": false,
+     "text": {
+      "en": "Do neither and stay in bed",
+      "ta": "எதையும் செய்யாமல் படுத்திருப்பது",
+      "hi": "कुछ न करें और बिस्तर पर पड़े रहें"
+     },
+     "then": {
+      "en": "Your friend finds the door shut, and there are no rations this week.",
+      "ta": "நண்பர் கதவு மூடியிருப்பதைப் பார்ப்பார், இந்த வாரம் ரேஷன் இருக்காது.",
+      "hi": "दोस्त को दरवाज़ा बंद मिलेगा, और इस हफ़्ते राशन नहीं होगा।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "This week the ration shop is open only today.",
+     "ta": "இந்த வாரம் ரேஷன் கடை இன்று மட்டுமே திறந்திருக்கும்.",
+     "hi": "इस हफ़्ते राशन की दुकान सिर्फ़ आज खुली है।"
+    },
+    "rules_out": [
+     "ration_later"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your friend can only come at 11 today.",
+     "ta": "செய்தி: உங்கள் நண்பர் இன்று 11 மணிக்கு மட்டுமே வர முடியும்.",
+     "hi": "ख़बर: आपका दोस्त आज सिर्फ़ 11 बजे ही आ सकता है।"
+    },
+    "rules_out": [
+     "friend_later"
+    ]
+   }
+  },
+  {
+   "id": "tv",
+   "text": {
+    "en": "The TV stops working just before your favourite programme.",
+    "ta": "உங்களுக்குப் பிடித்த நிகழ்ச்சிக்குச் சற்று முன் தொலைக்காட்சி வேலை செய்யவில்லை.",
+    "hi": "आपके पसंदीदा कार्यक्रम से ठीक पहले टीवी बंद हो गया।"
+   },
+   "options": [
+    {
+     "id": "check",
+     "ok": true,
+     "text": {
+      "en": "Check the plug and the remote's batteries",
+      "ta": "பிளக்கையும் ரிமோட் பேட்டரிகளையும் சரிபார்ப்பது",
+      "hi": "प्लग और रिमोट की बैटरी जाँचें"
+     },
+     "then": {
+      "en": "Often this fixes it in a few minutes.",
+      "ta": "பெரும்பாலும் சில நிமிடங்களில் சரியாகிவிடும்.",
+      "hi": "अक्सर कुछ ही मिनट में ठीक हो जाता है।"
+     }
+    },
+    {
+     "id": "cable",
+     "ok": true,
+     "text": {
+      "en": "Call the cable operator",
+      "ta": "கேபிள் ஆபரேட்டரை அழைப்பது",
+      "hi": "केबल वाले को फ़ोन करें"
+     },
+     "then": {
+      "en": "They can tell you if the problem is on their side.",
+      "ta": "பிரச்சினை அவர்கள் பக்கம் என்றால் சொல்வார்கள்.",
+      "hi": "अगर दिक़्क़त उनकी तरफ़ से है, तो वे बता देंगे।"
+     }
+    },
+    {
+     "id": "relative",
+     "ok": true,
+     "text": {
+      "en": "Watch it at a relative's house nearby",
+      "ta": "அருகிலுள்ள உறவினர் வீட்டில் பார்ப்பது",
+      "hi": "पास के किसी रिश्तेदार के घर देख लें"
+     },
+     "then": {
+      "en": "You see the programme, if they are at home.",
+      "ta": "அவர்கள் வீட்டில் இருந்தால் நிகழ்ச்சியைப் பார்ப்பீர்கள்.",
+      "hi": "अगर वे घर पर हों, तो आप कार्यक्रम देख लेंगे।"
+     }
+    },
+    {
+     "id": "phone_watch",
+     "ok": true,
+     "text": {
+      "en": "Watch it later on the phone",
+      "ta": "பிறகு போனில் பார்ப்பது",
+      "hi": "बाद में फ़ोन पर देख लें"
+     },
+     "then": {
+      "en": "You see it later, on a small screen.",
+      "ta": "பிறகு, சிறிய திரையில் பார்ப்பீர்கள்.",
+      "hi": "आप इसे बाद में छोटी स्क्रीन पर देखेंगे।"
+     }
+    },
+    {
+     "id": "hit",
+     "ok": false,
+     "text": {
+      "en": "Hit the TV until it works",
+      "ta": "வேலை செய்யும் வரை டிவியை அடிப்பது",
+      "hi": "टीवी को तब तक मारें जब तक चल न जाए"
+     },
+     "then": {
+      "en": "The TV may break for good.",
+      "ta": "டிவி முழுதும் பழுதாகலாம்.",
+      "hi": "टीवी हमेशा के लिए ख़राब हो सकता है।"
+     }
+    }
+   ],
+   "constraint": {
+    "text": {
+     "en": "Your phone has no balance for calls.",
+     "ta": "உங்கள் போனில் அழைக்க பேலன்ஸ் இல்லை.",
+     "hi": "आपके फ़ोन में कॉल के लिए बैलेंस नहीं है।"
+    },
+    "rules_out": [
+     "cable"
+    ]
+   },
+   "news": {
+    "text": {
+     "en": "News: your relative's family has gone to a wedding.",
+     "ta": "செய்தி: உங்கள் உறவினர் குடும்பம் கல்யாணத்துக்குப் போயிருக்கிறது.",
+     "hi": "ख़बर: आपके रिश्तेदार का परिवार शादी में गया है।"
+    },
+    "rules_out": [
+     "relative"
+    ]
+   }
+  }
+ ]
+}

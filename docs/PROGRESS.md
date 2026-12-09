@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P7 Domain 6 Reasoning: three new tasks
+
+- 6.A Plan the Errands (`d6_plan_errands`): timeline of one-hour stops from 9:00 with opening hours and order rules visible. Puzzles brute-force checked: always solvable, never trivially. Variables: stops → interacting conditions → a change after planning.
+- 6.B Shop Within a Budget (`d6_shop_budget`): need list, budget and running money bar on screen; sizes and prices to compare; reason for the choice logged. Variables: alternatives → needs → shrinking budget or out-of-stock.
+- 6.C Solve the Household Problem (`d6_household_problem`): eight everyday problems in three languages (`tools/content/build_household_problem.py`), several defensible answers, own idea typed. Stages: clear → compare → constraint → revise.
+- Specs: `docs/design/THL-SPEC-D6-reasoning.md`. Tests: 47 pass (new `tests/test_reasoning.gd`).
+
 ## 2026-12-09 · P6 Domain 5 Visual learning: three new tasks
 
 - 5.A Where Did I Put It? (`d5_where_put_it`): cupboard compartments, immediate and delayed placement. Variables: objects → delay → similar-looking compartments. Measures swaps and retention.

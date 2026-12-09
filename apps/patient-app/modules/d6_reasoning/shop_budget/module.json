@@ -1,0 +1,51 @@
+{
+  "id": "d6_shop_budget",
+  "domain": "reasoning",
+  "client_task": "6.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "shop_budget.gd",
+  "levels": "levels.json",
+  "themes": [
+    "kirana"
+  ],
+  "default_theme": "kirana",
+  "trials": {
+    "practice": 1,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Buying what is on your list at a kirana shop without going over the money you have.",
+  "primary_target": "comparing options and making decisions under constraints",
+  "secondary_demands": [
+    "reading prices (round numbers)",
+    "resisting tempting extras"
+  ],
+  "measures": [
+    "requirements_met_share",
+    "budget_violations",
+    "extra_items",
+    "revisions_needed",
+    "baskets_right_first_try",
+    "explanations (patient's reasons, for the clinician)"
+  ],
+  "difficulty_variable_order": [
+    "alternatives",
+    "needs",
+    "change"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "A money bar and running total replace mental arithmetic. Prices are round numbers. No time limit. Up to two revisions, then a basket that works is shown."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D6-reasoning.md#6b",
+  "credits": "Product pictures and icon: Twemoji, CC-BY 4.0"
+}

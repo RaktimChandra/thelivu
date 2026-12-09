@@ -1,0 +1,17 @@
+{
+  "_doc": "stage: clear (three options, consequences after choosing) -> compare (five options with consequences) -> constraint (plus a condition that rules some out) -> revise (plus news after the choice). One variable (client 6.C, rule C5); each step adds one element. One problem per trial.",
+  "levels": [
+    {
+      "stage": "clear"
+    },
+    {
+      "stage": "compare"
+    },
+    {
+      "stage": "constraint"
+    },
+    {
+      "stage": "revise"
+    }
+  ]
+}

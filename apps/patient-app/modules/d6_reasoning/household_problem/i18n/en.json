@@ -1,0 +1,37 @@
+{
+  "name": "Solve the Household Problem",
+  "goal": "Read the problem and choose a way forward. More than one answer can be right.",
+  "tip": "Before you choose, think: what would happen next if I did this?",
+  "voice": [
+    "Here is a small everyday problem.",
+    "Choose what you would do. There is more than one good answer.",
+    "Sometimes there is a condition, or news arrives. Check that your plan still works.",
+    "You can also write your own idea."
+  ],
+  "title": "An everyday problem",
+  "condition": "CONDITION",
+  "news": "NEWS",
+  "what_do": "What would you do?",
+  "then": "What happens: {x}",
+  "own_idea": "Something else: my own idea",
+  "own_prompt": "Write what you would do. Your care team will read it.",
+  "save_idea": "Save my idea",
+  "idea_saved": "Thank you. Your idea is saved.",
+  "news_breaks": "The news changes things. Your first plan will not work now. Choose again.",
+  "your_plan": "YOUR PLAN",
+  "still_works_q": "Does your plan still work?",
+  "still_yes": "Yes, it still works",
+  "still_change": "I want to change it",
+  "you_chose": "YOU CHOSE",
+  "what_happens": "WHAT HAPPENS",
+  "fb_works": "That works. Other answers could also work.",
+  "fb_does_not_solve": "That does not solve the problem. Next time, think about what happens after.",
+  "fb_breaks_condition": "That does not fit the condition. Check the condition first.",
+  "strategy": "Did thinking 'what happens next?' before choosing help you?",
+  "transfer_title": "Problem, options, choice, review",
+  "transfer_steps": [
+    "Pick a small problem from your week, such as a late bus or something running out.",
+    "Write the problem, two or three options, and what would happen with each.",
+    "Choose one, try it, and later write how it went and what you would change."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "d6_household_problem",
+  "domain": "reasoning",
+  "client_task": "6.C",
+  "status": "official",
+  "order": 3,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "household_problem.gd",
+  "levels": "levels.json",
+  "themes": [
+    "everyday"
+  ],
+  "default_theme": "everyday",
+  "trials": {
+    "practice": 1,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Small everyday problems at home and outside: a missed bus, a missing ingredient, a lost key.",
+  "primary_target": "generating, evaluating and revising solutions",
+  "secondary_demands": [
+    "reading short sentences",
+    "weighing consequences"
+  ],
+  "measures": [
+    "workable_choices",
+    "conditions_ignored (constraints considered)",
+    "revisions_needed / revisions_successful",
+    "own_ideas (typed, for the clinician)"
+  ],
+  "difficulty_variable_order": [
+    "stage"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Several answers are right. Content is low-risk and fictional. Own ideas are typed (not scored); the clinician reads them. No time limit."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D6-reasoning.md#6c",
+  "content_source": "apps/patient-app/tools/content/build_household_problem.py",
+  "credits": "Icon: Twemoji, CC-BY 4.0"
+}

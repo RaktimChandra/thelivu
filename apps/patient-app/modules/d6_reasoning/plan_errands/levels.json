@@ -1,0 +1,30 @@
+{
+  "_doc": "stops = places to visit (one hour each from 9:00); constraints = conditions (opening times, order rules), two of which interact; change = after a working plan, one opening time changes and the plan must be revised. One field per step (client 6.A, rule C5). No time limit.",
+  "levels": [
+    {
+      "stops": 2,
+      "constraints": 1,
+      "change": 0
+    },
+    {
+      "stops": 3,
+      "constraints": 1,
+      "change": 0
+    },
+    {
+      "stops": 4,
+      "constraints": 1,
+      "change": 0
+    },
+    {
+      "stops": 4,
+      "constraints": 2,
+      "change": 0
+    },
+    {
+      "stops": 4,
+      "constraints": 2,
+      "change": 1
+    }
+  ]
+}

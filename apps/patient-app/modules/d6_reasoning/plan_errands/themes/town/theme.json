@@ -1,0 +1,81 @@
+{
+  "name": {
+    "en": "Errands in town",
+    "ta": "ஊரில் வேலைகள்",
+    "hi": "शहर के काम"
+  },
+  "places": [
+    {
+      "id": "bank",
+      "name": {
+        "en": "Bank",
+        "ta": "வங்கி",
+        "hi": "बैंक"
+      }
+    },
+    {
+      "id": "post",
+      "name": {
+        "en": "Post office",
+        "ta": "தபால் நிலையம்",
+        "hi": "डाकघर"
+      }
+    },
+    {
+      "id": "pharmacy",
+      "name": {
+        "en": "Pharmacy",
+        "ta": "மருந்தகம்",
+        "hi": "दवा की दुकान"
+      }
+    },
+    {
+      "id": "market",
+      "name": {
+        "en": "Market",
+        "ta": "சந்தை",
+        "hi": "बाज़ार"
+      }
+    },
+    {
+      "id": "ration",
+      "name": {
+        "en": "Ration shop",
+        "ta": "ரேஷன் கடை",
+        "hi": "राशन की दुकान"
+      }
+    },
+    {
+      "id": "tailor",
+      "name": {
+        "en": "Tailor",
+        "ta": "தையல்காரர்",
+        "hi": "दर्ज़ी"
+      }
+    },
+    {
+      "id": "library",
+      "name": {
+        "en": "Library",
+        "ta": "நூலகம்",
+        "hi": "पुस्तकालय"
+      }
+    },
+    {
+      "id": "electricity",
+      "name": {
+        "en": "Electricity office",
+        "ta": "மின்வாரிய அலுவலகம்",
+        "hi": "बिजली दफ़्तर"
+      }
+    },
+    {
+      "id": "barber",
+      "name": {
+        "en": "Barber",
+        "ta": "முடிதிருத்தகம்",
+        "hi": "नाई"
+      }
+    }
+  ]
+}

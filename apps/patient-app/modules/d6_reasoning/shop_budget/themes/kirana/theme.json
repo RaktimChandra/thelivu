@@ -1,0 +1,137 @@
+{
+  "name": {
+    "en": "Kirana shop",
+    "ta": "மளிகைக் கடை",
+    "hi": "किराना दुकान"
+  },
+  "needs": [
+    {
+      "id": "soap",
+      "base": 30,
+      "name": {
+        "en": "Soap",
+        "ta": "சோப்பு",
+        "hi": "साबुन"
+      }
+    },
+    {
+      "id": "rice",
+      "base": 60,
+      "name": {
+        "en": "Rice",
+        "ta": "அரிசி",
+        "hi": "चावल"
+      }
+    },
+    {
+      "id": "oil",
+      "base": 90,
+      "name": {
+        "en": "Cooking oil",
+        "ta": "சமையல் எண்ணெய்",
+        "hi": "खाने का तेल"
+      }
+    },
+    {
+      "id": "milk",
+      "base": 30,
+      "name": {
+        "en": "Milk",
+        "ta": "பால்",
+        "hi": "दूध"
+      }
+    },
+    {
+      "id": "tea",
+      "base": 50,
+      "name": {
+        "en": "Tea powder",
+        "ta": "டீத்தூள்",
+        "hi": "चाय पत्ती"
+      }
+    },
+    {
+      "id": "biscuits",
+      "base": 20,
+      "name": {
+        "en": "Biscuits",
+        "ta": "பிஸ்கட்",
+        "hi": "बिस्कुट"
+      }
+    },
+    {
+      "id": "bread",
+      "base": 40,
+      "name": {
+        "en": "Bread",
+        "ta": "ரொட்டி",
+        "hi": "ब्रेड"
+      }
+    },
+    {
+      "id": "eggs",
+      "base": 40,
+      "name": {
+        "en": "Eggs",
+        "ta": "முட்டை",
+        "hi": "अंडे"
+      }
+    },
+    {
+      "id": "salt",
+      "base": 20,
+      "name": {
+        "en": "Salt",
+        "ta": "உப்பு",
+        "hi": "नमक"
+      }
+    },
+    {
+      "id": "toothpaste",
+      "base": 50,
+      "name": {
+        "en": "Toothpaste",
+        "ta": "பற்பசை",
+        "hi": "टूथपेस्ट"
+      }
+    },
+    {
+      "id": "dal",
+      "base": 70,
+      "name": {
+        "en": "Dal",
+        "ta": "பருப்பு",
+        "hi": "दाल"
+      }
+    }
+  ],
+  "extras": [
+    {
+      "id": "chocolate",
+      "base": 40,
+      "name": {
+        "en": "Chocolate",
+        "ta": "சாக்லேட்",
+        "hi": "चॉकलेट"
+      }
+    },
+    {
+      "id": "cake",
+      "base": 60,
+      "name": {
+        "en": "Cake",
+        "ta": "கேக்",
+        "hi": "केक"
+      }
+    },
+    {
+      "id": "icecream",
+      "base": 50,
+      "name": {
+        "en": "Ice cream",
+        "ta": "ஐஸ்கிரீம்",
+        "hi": "आइसक्रीम"
+      }
+    }
+  ]
+}
