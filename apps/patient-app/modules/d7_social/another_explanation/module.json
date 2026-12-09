@@ -1,0 +1,50 @@
+{
+  "id": "d7_another_explanation",
+  "domain": "social",
+  "client_task": "7.C",
+  "status": "official",
+  "order": 3,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "another_explanation.gd",
+  "levels": "levels.json",
+  "themes": [
+    "everyday"
+  ],
+  "default_theme": "everyday",
+  "trials": {
+    "practice": 1,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Small, safe moments with other people: a wave not returned, a short reply, laughter in a tea shop, a missed visit.",
+  "primary_target": "flexible social attribution",
+  "secondary_demands": [
+    "reading short sentences",
+    "language and executive skills (weighing evidence)"
+  ],
+  "measures": [
+    "plausible_alternatives_per_situation",
+    "explanations_against_the_facts (evidence use)",
+    "fact_vs_guess_accuracy",
+    "useful_ways_to_find_out",
+    "updates_ok / updates_n (appropriate updating)",
+    "own_ideas"
+  ],
+  "difficulty_variable_order": [
+    "step"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Emotionally safe, fictional situations. Unwelcome explanations are never marked wrong unless a stated fact rules them out. No time limit."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D7-social.md#7c",
+  "content_source": "apps/patient-app/tools/content/build_another_explanation.py",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Situations are fictional."
+}

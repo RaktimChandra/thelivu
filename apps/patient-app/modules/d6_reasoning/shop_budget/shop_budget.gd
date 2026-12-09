@@ -87,15 +87,20 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", Ui.s(10))
 	grid.add_theme_constant_override("v_separation", Ui.s(10))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var cc := CenterContainer.new()
-	cc.size_flags_vertical = SIZE_EXPAND_FILL
+	cc.size_flags_horizontal = SIZE_EXPAND_FILL
 	cc.add_child(grid)
-	_area.add_child(cc)
+	sc.add_child(cc)
+	_area.add_child(sc)
+	var compact: bool = _pz.products.size() > 9
 	_btns = {}
 	for k in _pz.products.size():
 		var pr: Dictionary = _pz.products[k]
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(Ui.s(196), Ui.s(170))
+		b.custom_minimum_size = Vector2(Ui.s(196), Ui.s(140) if compact else Ui.s(170))
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		var v := Ui.vbox(2)
 		Ui.fill(v)
@@ -103,7 +108,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		v.mouse_filter = MOUSE_FILTER_IGNORE
 		var t := TextureRect.new()
 		t.texture = ctx.theme.texture(str(pr.cat))
-		t.custom_minimum_size = Vector2(0, Ui.s(64) * (0.8 + 0.2 * ["small", "medium", "large"].find(str(pr.size))))
+		t.custom_minimum_size = Vector2(0, Ui.s(52 if compact else 64) * (0.8 + 0.2 * ["small", "medium", "large"].find(str(pr.size))))
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		t.mouse_filter = MOUSE_FILTER_IGNORE

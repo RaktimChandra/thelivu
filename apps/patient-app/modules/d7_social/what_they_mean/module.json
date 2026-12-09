@@ -1,0 +1,47 @@
+{
+  "id": "d7_what_they_mean",
+  "domain": "social",
+  "client_task": "7.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "what_they_mean.gd",
+  "levels": "levels.json",
+  "themes": [
+    "everyday"
+  ],
+  "default_theme": "everyday",
+  "trials": {
+    "practice": 2,
+    "main": 8
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 5,
+  "scenario": "Everyday exchanges at home, on the bus, in a shop, at a relative's house.",
+  "primary_target": "understanding intentions and nonliteral communication",
+  "secondary_demands": [
+    "reading short sentences (also spoken)",
+    "language comprehension"
+  ],
+  "measures": [
+    "interpretation_accuracy (interpretation quality)",
+    "cue_identification",
+    "recognised_ambiguity_would_ask / ambiguous_items"
+  ],
+  "difficulty_variable_order": [
+    "kind"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Lines are spoken and shown. Local conventions (Tamil Nadu and North India). No sarcasm. No time limit."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D7-social.md#7b",
+  "content_source": "apps/patient-app/tools/content/build_what_they_mean.py",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Exchanges are fictional."
+}

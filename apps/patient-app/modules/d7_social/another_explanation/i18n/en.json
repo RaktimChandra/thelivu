@@ -1,0 +1,37 @@
+{
+  "name": "Consider Another Explanation",
+  "goal": "Something small happens with another person. Think of what could explain it, using what you saw.",
+  "tip": "Ask: what do I actually know? What else could explain it? How could I find out?",
+  "voice": [
+    "Something small happens with another person.",
+    "Think of what could explain it. There is usually more than one possibility.",
+    "Check each idea against what you actually saw or heard.",
+    "Sometimes news arrives. Think again about what fits now."
+  ],
+  "title": "A moment with someone",
+  "facts": "WHAT YOU SAW OR HEARD",
+  "news": "NEWS",
+  "q_choose": "What could explain this? Choose every one that could be true.",
+  "q_update": "With this news, which explanations fit now? Choose all that fit.",
+  "q_first": "What is your first thought?",
+  "first_was": "YOUR FIRST THOUGHT",
+  "q_more": "What else could explain it? Choose at least two more.",
+  "own_placeholder": "Or write another idea of your own",
+  "q_sort": "Which of these did you actually see or hear, and which are guesses?",
+  "seen": "Seen or heard",
+  "guess": "A guess",
+  "q_find_out": "What could help you find out more?",
+  "fb_many": "Several explanations fit these facts. Keeping more than one in mind is useful.",
+  "fb_more": "There could be other explanations too. Try to think of more than one.",
+  "fb_fact": "One choice does not fit something you saw.",
+  "fb_update_ok": "Yes, the news changes what fits.",
+  "fb_update": "Look again at what the news tells you.",
+  "fb_sort": "{n} of {total} sorted. Guesses can be right or wrong; facts are what you saw or heard.",
+  "strategy": "Did asking 'what else could explain it?' change how you saw the situation?",
+  "transfer_title": "Reflect on a small moment",
+  "transfer_steps": [
+    "With your therapist, choose a small, low-stakes moment from your week, or a made-up one.",
+    "Write what you saw or heard, and separately what you guessed.",
+    "List two or three possible explanations and one way to find out more."
+  ]
+}

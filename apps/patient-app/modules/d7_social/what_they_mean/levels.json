@@ -1,0 +1,17 @@
+{
+  "_doc": "kind: explicit statements -> indirect requests, offers, refusals -> meaning depends on the situation -> several plausible meanings (choose all; 'I would ask' available). One variable (client 7.B, rule C5). No sarcasm.",
+  "levels": [
+    {
+      "kind": "explicit"
+    },
+    {
+      "kind": "indirect"
+    },
+    {
+      "kind": "context"
+    },
+    {
+      "kind": "multiple"
+    }
+  ]
+}

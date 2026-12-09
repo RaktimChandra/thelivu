@@ -75,3 +75,18 @@ func _keys(row: Dictionary) -> Array:
 	var k := row.keys().filter(func(x): return not str(x).begins_with("_"))
 	k.sort()
 	return k
+
+
+## The client's 21 tasks: exactly one official module per task, 1.A to 7.C, each with
+## the full specification fields.
+func test_all_21_client_tasks(t) -> void:
+	var seen := {}
+	for m in _official():
+		t.check(m.has("client_task"), "%s names its client task" % m.id)
+		t.check(m.has("primary_target"), "%s follows the 2026-12 spec" % m.id)
+		t.check(not seen.has(m.get("client_task", "")), "%s: one module per client task" % m.id)
+		seen[m.get("client_task", "")] = m.id
+	for d in range(1, 8):
+		for letter in ["A", "B", "C"]:
+			t.check(seen.has("%d.%s" % [d, letter]), "client task %d.%s is built" % [d, letter])
+	t.eq(_official().size(), 21, "21 official tasks")

@@ -1,0 +1,25 @@
+{
+  "name": "Read the Emotion in Context",
+  "goal": "Look at what is happening, what they say, how they say it and their face. Which feeling fits best?",
+  "tip": "Check all three: the situation, the voice and the face. If they do not tell you enough, say so.",
+  "voice": "Voice: {x}",
+  "title": "An everyday moment",
+  "whats_happening": "WHAT IS HAPPENING",
+  "says": "{who} says:",
+  "question": "How is {who} most likely feeling?",
+  "not_enough": "Not enough information",
+  "how_sure": "How sure are you?",
+  "conf_sure": "Sure",
+  "conf_fairly": "Fairly sure",
+  "conf_not_sure": "Not sure",
+  "fb_right": "That fits the cues.",
+  "fb_best": "The cues fit best with: {x}.",
+  "fb_mixed": "Here the face did not match the situation and the voice. A face alone does not tell us for certain.",
+  "strategy": "Did checking the situation and the voice, not just the face, help you?",
+  "transfer_title": "Talk about feelings in a story",
+  "transfer_steps": [
+    "With your therapist or someone you trust, watch a short scene from a TV serial.",
+    "Pause and say what you think a character feels, and which cues told you: words, voice, face, situation.",
+    "Ask the other person what they noticed. It is fine to be unsure."
+  ]
+}

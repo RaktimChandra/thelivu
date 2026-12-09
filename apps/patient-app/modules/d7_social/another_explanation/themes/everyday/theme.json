@@ -1,0 +1,911 @@
+{
+ "name": {
+  "en": "Everyday moments with others",
+  "ta": "மற்றவர்களுடன் அன்றாடத் தருணங்கள்",
+  "hi": "दूसरों के साथ रोज़मर्रा के पल"
+ },
+ "situations": [
+  {
+   "id": "wave",
+   "text": {
+    "en": "You wave to your neighbour Arun across the road. He does not wave back.",
+    "ta": "சாலையின் மறுபக்கம் உள்ள பக்கத்து வீட்டு அருணைப் பார்த்துக் கை அசைக்கிறீர்கள். அவர் திரும்பக் கை அசைக்கவில்லை.",
+    "hi": "आप सड़क के उस पार पड़ोसी अरुण को हाथ हिलाते हैं। वे जवाब में हाथ नहीं हिलाते।"
+   },
+   "facts": [
+    {
+     "en": "Arun was walking fast and looking at his phone.",
+     "ta": "அருண் வேகமாக நடந்துகொண்டிருந்தார், போனைப் பார்த்துக்கொண்டிருந்தார்.",
+     "hi": "अरुण तेज़ चल रहे थे और फ़ोन देख रहे थे।"
+    },
+    {
+     "en": "It was a busy road with lots of traffic noise.",
+     "ta": "அது நிறைய வாகனச் சத்தம் உள்ள பரபரப்பான சாலை.",
+     "hi": "वह शोर-शराबे वाली व्यस्त सड़क थी।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "not_seen",
+     "fits": true,
+     "text": {
+      "en": "He did not see me",
+      "ta": "அவர் என்னைப் பார்க்கவில்லை",
+      "hi": "उन्होंने मुझे देखा नहीं"
+     }
+    },
+    {
+     "id": "busy",
+     "fits": true,
+     "text": {
+      "en": "He was in a hurry and busy with his phone",
+      "ta": "அவசரத்தில், போனில் கவனமாக இருந்தார்",
+      "hi": "वे जल्दी में थे और फ़ोन में लगे थे"
+     }
+    },
+    {
+     "id": "upset",
+     "fits": true,
+     "text": {
+      "en": "He is upset with me about something",
+      "ta": "ஏதோ காரணத்தால் என் மேல் வருத்தம்",
+      "hi": "वे किसी बात पर मुझसे नाराज़ हैं"
+     }
+    },
+    {
+     "id": "worried",
+     "fits": true,
+     "text": {
+      "en": "He had bad news on the phone",
+      "ta": "போனில் அவருக்குக் கெட்ட செய்தி வந்தது",
+      "hi": "उन्हें फ़ोन पर कोई बुरी ख़बर मिली"
+     }
+    },
+    {
+     "id": "glasses",
+     "fits": true,
+     "text": {
+      "en": "He was not wearing his glasses",
+      "ta": "அவர் கண்ணாடி அணியவில்லை",
+      "hi": "उन्होंने चश्मा नहीं पहना था"
+     }
+    },
+    {
+     "id": "asleep",
+     "fits": false,
+     "text": {
+      "en": "He was sitting at home asleep",
+      "ta": "அவர் வீட்டில் தூங்கிக்கொண்டிருந்தார்",
+      "hi": "वे घर पर सो रहे थे"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "Arun did not wave back.",
+      "ta": "அருண் திரும்பக் கை அசைக்கவில்லை.",
+      "hi": "अरुण ने जवाब में हाथ नहीं हिलाया।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "Arun was looking at his phone.",
+      "ta": "அருண் போனைப் பார்த்துக்கொண்டிருந்தார்.",
+      "hi": "अरुण फ़ोन देख रहे थे।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "Arun does not like me any more.",
+      "ta": "அருணுக்கு இனி என்னைப் பிடிக்காது.",
+      "hi": "अरुण अब मुझे पसंद नहीं करते।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "Arun ignored me on purpose.",
+      "ta": "அருண் வேண்டுமென்றே என்னைப் புறக்கணித்தார்.",
+      "hi": "अरुण ने जान-बूझकर मुझे अनदेखा किया।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "Later, Arun knocks on your door: 'Sorry, I just saw your message. I was rushing to the hospital for my mother.'",
+     "ta": "பிறகு அருண் உங்கள் கதவைத் தட்டுகிறார்: 'மன்னிக்கவும், இப்போதுதான் உங்கள் செய்தியைப் பார்த்தேன். அம்மாவுக்காக மருத்துவமனைக்கு அவசரமாகப் போய்க்கொண்டிருந்தேன்.'",
+     "hi": "बाद में अरुण आपका दरवाज़ा खटखटाते हैं: 'माफ़ कीजिए, अभी आपका संदेश देखा। मैं माँ के लिए जल्दी-जल्दी अस्पताल जा रहा था।'"
+    },
+    "fits_after": [
+     "not_seen",
+     "busy",
+     "worried"
+    ],
+    "rules_out": [
+     "upset"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Say hello next time you meet and see how he responds",
+      "ta": "அடுத்த முறை சந்திக்கும்போது வணக்கம் சொல்லி, அவர் எப்படிப் பதில் சொல்கிறார் என்று பார்ப்பது",
+      "hi": "अगली बार मिलने पर नमस्ते कहें और देखें वे कैसे जवाब देते हैं"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Ask him kindly if everything is all right",
+      "ta": "எல்லாம் சரியா என்று அன்பாகக் கேட்பது",
+      "hi": "प्यार से पूछें कि सब ठीक है या नहीं"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Keep thinking about it alone all night",
+      "ta": "இரவு முழுவதும் தனியாக அதைப் பற்றியே யோசிப்பது",
+      "hi": "पूरी रात अकेले इसी के बारे में सोचते रहें"
+     },
+     "useful": false
+    }
+   ]
+  },
+  {
+   "id": "reply",
+   "text": {
+    "en": "You send your cousin Divya a long message about your week. She replies only: 'OK.'",
+    "ta": "உங்கள் வாரத்தைப் பற்றி உறவினர் திவ்யாவுக்கு நீண்ட செய்தி அனுப்புகிறீர்கள். அவள் 'சரி.' என்று மட்டும் பதில் அனுப்புகிறாள்.",
+    "hi": "आप अपनी रिश्तेदार दिव्या को अपने हफ़्ते के बारे में लंबा संदेश भेजते हैं। वह सिर्फ़ 'ठीक है।' लिखती है।"
+   },
+   "facts": [
+    {
+     "en": "Divya replied within a minute.",
+     "ta": "திவ்யா ஒரு நிமிடத்துக்குள் பதில் அனுப்பினாள்.",
+     "hi": "दिव्या ने एक मिनट के अंदर जवाब दिया।"
+    },
+    {
+     "en": "It was a weekday afternoon, during her working hours.",
+     "ta": "அது வார நாள் மதியம், அவளுடைய வேலை நேரம்.",
+     "hi": "वह हफ़्ते के दिन की दोपहर थी, उसके काम का समय।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "at_work",
+     "fits": true,
+     "text": {
+      "en": "She was at work and could not write much",
+      "ta": "வேலையில் இருந்ததால் அதிகம் எழுத முடியவில்லை",
+      "hi": "वह काम पर थी और ज़्यादा नहीं लिख सकी"
+     }
+    },
+    {
+     "id": "later",
+     "fits": true,
+     "text": {
+      "en": "She plans to reply properly later",
+      "ta": "பிறகு முழுமையாகப் பதில் எழுத நினைக்கிறாள்",
+      "hi": "वह बाद में ठीक से जवाब देगी"
+     }
+    },
+    {
+     "id": "short_style",
+     "fits": true,
+     "text": {
+      "en": "She always writes short messages",
+      "ta": "அவள் எப்போதும் சுருக்கமாகவே எழுதுவாள்",
+      "hi": "वह हमेशा छोटे संदेश लिखती है"
+     }
+    },
+    {
+     "id": "annoyed",
+     "fits": true,
+     "text": {
+      "en": "She is annoyed with me",
+      "ta": "என் மேல் எரிச்சலாக இருக்கிறாள்",
+      "hi": "वह मुझसे चिढ़ी हुई है"
+     }
+    },
+    {
+     "id": "tired",
+     "fits": true,
+     "text": {
+      "en": "She is tired today",
+      "ta": "இன்று அவள் களைப்பாக இருக்கிறாள்",
+      "hi": "वह आज थकी हुई है"
+     }
+    },
+    {
+     "id": "not_read",
+     "fits": false,
+     "text": {
+      "en": "She has not seen my message at all",
+      "ta": "என் செய்தியை அவள் பார்க்கவே இல்லை",
+      "hi": "उसने मेरा संदेश देखा ही नहीं"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "Divya wrote 'OK.'",
+      "ta": "திவ்யா 'சரி.' என்று எழுதினாள்.",
+      "hi": "दिव्या ने 'ठीक है।' लिखा।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "She replied during working hours.",
+      "ta": "வேலை நேரத்தில் பதில் அனுப்பினாள்.",
+      "hi": "उसने काम के समय जवाब दिया।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "She does not care about my week.",
+      "ta": "என் வாரத்தைப் பற்றி அவளுக்கு அக்கறை இல்லை.",
+      "hi": "उसे मेरे हफ़्ते की परवाह नहीं।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "She is angry with me.",
+      "ta": "அவள் என் மேல் கோபமாக இருக்கிறாள்.",
+      "hi": "वह मुझसे नाराज़ है।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "That evening Divya calls: 'Sorry for the short reply, I was in a meeting! Tell me everything.'",
+     "ta": "அன்று மாலை திவ்யா அழைக்கிறாள்: 'சுருக்கமான பதிலுக்கு மன்னிக்கவும், கூட்டத்தில் இருந்தேன்! எல்லாவற்றையும் சொல்.'",
+     "hi": "उस शाम दिव्या फ़ोन करती है: 'छोटे जवाब के लिए माफ़ करना, मैं मीटिंग में थी! सब बताओ।'"
+    },
+    "fits_after": [
+     "at_work",
+     "later"
+    ],
+    "rules_out": [
+     "annoyed"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Wait and see if she writes more later",
+      "ta": "பிறகு அதிகம் எழுதுகிறாளா என்று காத்திருந்து பார்ப்பது",
+      "hi": "इंतज़ार करें कि वह बाद में और लिखती है या नहीं"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Call her in the evening when she is free",
+      "ta": "அவள் ஓய்வாக இருக்கும் மாலையில் அழைப்பது",
+      "hi": "शाम को जब वह ख़ाली हो, फ़ोन करें"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Send ten more messages asking why",
+      "ta": "ஏன் என்று கேட்டுப் பத்துச் செய்திகள் அனுப்புவது",
+      "hi": "क्यों पूछते हुए दस और संदेश भेजें"
+     },
+     "useful": false
+    }
+   ]
+  },
+  {
+   "id": "laugh",
+   "text": {
+    "en": "You walk into the tea shop and two people at a table laugh.",
+    "ta": "நீங்கள் டீக்கடைக்குள் நுழைகிறீர்கள், ஒரு மேசையில் இருவர் சிரிக்கிறார்கள்.",
+    "hi": "आप चाय की दुकान में जाते हैं और एक मेज़ पर बैठे दो लोग हँसते हैं।"
+   },
+   "facts": [
+    {
+     "en": "They were looking at a phone together.",
+     "ta": "இருவரும் சேர்ந்து ஒரு போனைப் பார்த்துக்கொண்டிருந்தார்கள்.",
+     "hi": "दोनों साथ में एक फ़ोन देख रहे थे।"
+    },
+    {
+     "en": "They were laughing before you came in.",
+     "ta": "நீங்கள் உள்ளே வருவதற்கு முன்பே சிரித்துக்கொண்டிருந்தார்கள்.",
+     "hi": "वे आपके आने से पहले से हँस रहे थे।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "video",
+     "fits": true,
+     "text": {
+      "en": "They were watching something funny on the phone",
+      "ta": "போனில் வேடிக்கையான ஒன்றைப் பார்த்தார்கள்",
+      "hi": "वे फ़ोन पर कुछ मज़ेदार देख रहे थे"
+     }
+    },
+    {
+     "id": "joke",
+     "fits": true,
+     "text": {
+      "en": "One of them told a joke",
+      "ta": "அவர்களில் ஒருவர் நகைச்சுவை சொன்னார்",
+      "hi": "उनमें से एक ने चुटकुला सुनाया"
+     }
+    },
+    {
+     "id": "friends",
+     "fits": true,
+     "text": {
+      "en": "They are old friends having a good time",
+      "ta": "நல்ல நேரம் கழிக்கும் பழைய நண்பர்கள்",
+      "hi": "वे पुराने दोस्त हैं और मज़े कर रहे हैं"
+     }
+    },
+    {
+     "id": "about_me",
+     "fits": true,
+     "text": {
+      "en": "They were laughing at me",
+      "ta": "என்னைப் பார்த்துச் சிரித்தார்கள்",
+      "hi": "वे मुझ पर हँस रहे थे"
+     }
+    },
+    {
+     "id": "news",
+     "fits": true,
+     "text": {
+      "en": "They got some happy news",
+      "ta": "அவர்களுக்கு மகிழ்ச்சியான செய்தி வந்தது",
+      "hi": "उन्हें कोई ख़ुशख़बरी मिली"
+     }
+    },
+    {
+     "id": "started_when_i_came",
+     "fits": false,
+     "text": {
+      "en": "They started laughing only when I came in",
+      "ta": "நான் வந்ததும்தான் சிரிக்கத் தொடங்கினார்கள்",
+      "hi": "मेरे आते ही वे हँसने लगे"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "Two people laughed.",
+      "ta": "இருவர் சிரித்தார்கள்.",
+      "hi": "दो लोग हँसे।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "They were looking at a phone.",
+      "ta": "அவர்கள் போனைப் பார்த்துக்கொண்டிருந்தார்கள்.",
+      "hi": "वे फ़ोन देख रहे थे।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "They were laughing at my clothes.",
+      "ta": "என் உடையைப் பார்த்துச் சிரித்தார்கள்.",
+      "hi": "वे मेरे कपड़ों पर हँस रहे थे।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "Everyone here thinks I am odd.",
+      "ta": "இங்கே எல்லோரும் என்னை வினோதமாக நினைக்கிறார்கள்.",
+      "hi": "यहाँ सब मुझे अजीब समझते हैं।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "As you pass their table you hear the phone: it is a comedy video of a cat falling off a wall.",
+     "ta": "அவர்கள் மேசையைக் கடக்கும்போது போனில் கேட்கிறது: சுவரிலிருந்து பூனை விழும் நகைச்சுவை வீடியோ.",
+     "hi": "उनकी मेज़ के पास से गुज़रते हुए आप फ़ोन की आवाज़ सुनते हैं: दीवार से गिरती बिल्ली का मज़ेदार वीडियो।"
+    },
+    "fits_after": [
+     "video",
+     "friends"
+    ],
+    "rules_out": [
+     "about_me"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Notice what they are looking at",
+      "ta": "அவர்கள் எதைப் பார்க்கிறார்கள் என்று கவனிப்பது",
+      "hi": "ध्यान दें कि वे क्या देख रहे हैं"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Remember they were laughing before you came",
+      "ta": "நீங்கள் வருவதற்கு முன்பே சிரித்ததை நினைவில் கொள்வது",
+      "hi": "याद रखें कि वे आपके आने से पहले हँस रहे थे"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Leave the shop without your tea",
+      "ta": "டீ குடிக்காமலேயே கடையை விட்டு வெளியேறுவது",
+      "hi": "चाय लिए बिना दुकान से चले जाएँ"
+     },
+     "useful": false
+    }
+   ]
+  },
+  {
+   "id": "visit",
+   "text": {
+    "en": "Your friend Mohan said he would visit on Sunday. He did not come and did not call.",
+    "ta": "ஞாயிற்றுக்கிழமை வருவதாக நண்பர் மோகன் சொன்னார். அவர் வரவுமில்லை, அழைக்கவுமில்லை.",
+    "hi": "आपके दोस्त मोहन ने कहा था कि वे रविवार को आएँगे। न वे आए, न फ़ोन किया।"
+   },
+   "facts": [
+    {
+     "en": "It rained heavily all of Sunday.",
+     "ta": "ஞாயிறு முழுவதும் கனமழை பெய்தது.",
+     "hi": "पूरे रविवार तेज़ बारिश हुई।"
+    },
+    {
+     "en": "Mohan visits you most months.",
+     "ta": "மோகன் பெரும்பாலான மாதங்களில் உங்களைப் பார்க்க வருவார்.",
+     "hi": "मोहन लगभग हर महीने आपसे मिलने आते हैं।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "rain",
+     "fits": true,
+     "text": {
+      "en": "The heavy rain stopped him",
+      "ta": "கனமழை அவரைத் தடுத்தது",
+      "hi": "तेज़ बारिश की वजह से नहीं आ सके"
+     }
+    },
+    {
+     "id": "forgot",
+     "fits": true,
+     "text": {
+      "en": "He forgot",
+      "ta": "அவர் மறந்துவிட்டார்",
+      "hi": "वे भूल गए"
+     }
+    },
+    {
+     "id": "family",
+     "fits": true,
+     "text": {
+      "en": "Something came up in his family",
+      "ta": "அவர் குடும்பத்தில் ஏதோ வேலை வந்தது",
+      "hi": "उनके परिवार में कोई काम आ गया"
+     }
+    },
+    {
+     "id": "phone",
+     "fits": true,
+     "text": {
+      "en": "His phone was not working",
+      "ta": "அவர் போன் வேலை செய்யவில்லை",
+      "hi": "उनका फ़ोन काम नहीं कर रहा था"
+     }
+    },
+    {
+     "id": "dislike",
+     "fits": true,
+     "text": {
+      "en": "He does not want to see me",
+      "ta": "அவர் என்னைப் பார்க்க விரும்பவில்லை",
+      "hi": "वे मुझसे मिलना नहीं चाहते"
+     }
+    },
+    {
+     "id": "never_visits",
+     "fits": false,
+     "text": {
+      "en": "He never visits anyone",
+      "ta": "அவர் யாரையும் பார்க்கப் போவதே இல்லை",
+      "hi": "वे कभी किसी से मिलने नहीं जाते"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "Mohan did not come on Sunday.",
+      "ta": "மோகன் ஞாயிற்றுக்கிழமை வரவில்லை.",
+      "hi": "मोहन रविवार को नहीं आए।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "It rained all day.",
+      "ta": "நாள் முழுவதும் மழை பெய்தது.",
+      "hi": "पूरे दिन बारिश हुई।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "Mohan is not a real friend.",
+      "ta": "மோகன் உண்மையான நண்பர் அல்ல.",
+      "hi": "मोहन सच्चे दोस्त नहीं हैं।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "Mohan wanted to hurt me.",
+      "ta": "மோகன் என்னைக் காயப்படுத்த நினைத்தார்.",
+      "hi": "मोहन मुझे दुख पहुँचाना चाहते थे।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "On Monday Mohan calls: 'The road near my house flooded and my phone got wet. Can I come next Sunday?'",
+     "ta": "திங்கள்கிழமை மோகன் அழைக்கிறார்: 'என் வீட்டருகே சாலையில் வெள்ளம், போனும் நனைந்துவிட்டது. அடுத்த ஞாயிறு வரலாமா?'",
+     "hi": "सोमवार को मोहन फ़ोन करते हैं: 'मेरे घर के पास सड़क पर पानी भर गया और फ़ोन भीग गया। क्या अगले रविवार आ सकता हूँ?'"
+    },
+    "fits_after": [
+     "rain",
+     "phone"
+    ],
+    "rules_out": [
+     "dislike",
+     "forgot"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Call him and ask if he is all right",
+      "ta": "அவரை அழைத்து நலமா என்று கேட்பது",
+      "hi": "उन्हें फ़ोन करके पूछें कि वे ठीक हैं"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Check the news for flooding in his area",
+      "ta": "அவர் பகுதியில் வெள்ளம் உள்ளதா என்று செய்தியில் பார்ப்பது",
+      "hi": "उनके इलाक़े में बाढ़ की ख़बर देखें"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Decide never to speak to him again",
+      "ta": "இனி அவருடன் பேசவே கூடாது என்று முடிவெடுப்பது",
+      "hi": "तय कर लें कि उनसे कभी बात नहीं करेंगे"
+     },
+     "useful": false
+    }
+   ]
+  },
+  {
+   "id": "shop",
+   "text": {
+    "en": "At the shop, the shopkeeper serves the person behind you first.",
+    "ta": "கடையில், கடைக்காரர் உங்களுக்குப் பின்னால் நின்றவருக்கு முதலில் கொடுக்கிறார்.",
+    "hi": "दुकान पर दुकानदार आपके पीछे खड़े व्यक्ति को पहले सामान देता है।"
+   },
+   "facts": [
+    {
+     "en": "The person behind you only wanted one small packet.",
+     "ta": "பின்னால் நின்றவருக்கு ஒரு சிறு பாக்கெட் மட்டுமே வேண்டும்.",
+     "hi": "पीछे वाले व्यक्ति को सिर्फ़ एक छोटा पैकेट चाहिए था।"
+    },
+    {
+     "en": "Your list was long and you were still reading it.",
+     "ta": "உங்கள் பட்டியல் நீளமானது, நீங்கள் இன்னும் படித்துக்கொண்டிருந்தீர்கள்.",
+     "hi": "आपकी सूची लंबी थी और आप अभी उसे पढ़ ही रहे थे।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "quick",
+     "fits": true,
+     "text": {
+      "en": "He served the quick order first",
+      "ta": "விரைவான வாங்குதலை முதலில் முடித்தார்",
+      "hi": "उन्होंने छोटा ऑर्डर पहले निपटाया"
+     }
+    },
+    {
+     "id": "thought_waiting",
+     "fits": true,
+     "text": {
+      "en": "He thought I was still deciding",
+      "ta": "நான் இன்னும் யோசிக்கிறேன் என்று நினைத்தார்",
+      "hi": "उन्हें लगा मैं अभी सोच रहा/रही हूँ"
+     }
+    },
+    {
+     "id": "regular",
+     "fits": true,
+     "text": {
+      "en": "The other person is a regular customer",
+      "ta": "அவர் வழக்கமான வாடிக்கையாளர்",
+      "hi": "वह व्यक्ति रोज़ का ग्राहक है"
+     }
+    },
+    {
+     "id": "rude",
+     "fits": true,
+     "text": {
+      "en": "The shopkeeper was being unfair to me",
+      "ta": "கடைக்காரர் எனக்கு அநியாயம் செய்தார்",
+      "hi": "दुकानदार मेरे साथ ग़लत कर रहा था"
+     }
+    },
+    {
+     "id": "did_not_notice",
+     "fits": true,
+     "text": {
+      "en": "He did not notice who came first",
+      "ta": "யார் முதலில் வந்தார் என்று அவர் கவனிக்கவில்லை",
+      "hi": "उन्होंने ध्यान नहीं दिया कि पहले कौन आया"
+     }
+    },
+    {
+     "id": "empty_shop",
+     "fits": false,
+     "text": {
+      "en": "There was nobody else in the shop",
+      "ta": "கடையில் வேறு யாரும் இல்லை",
+      "hi": "दुकान में और कोई था ही नहीं"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "The other person was served first.",
+      "ta": "மற்றவருக்கு முதலில் கொடுக்கப்பட்டது.",
+      "hi": "दूसरे व्यक्ति को पहले सामान मिला।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "I was still reading my list.",
+      "ta": "நான் இன்னும் பட்டியலைப் படித்துக்கொண்டிருந்தேன்.",
+      "hi": "मैं अभी अपनी सूची पढ़ रहा/रही था/थी।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "The shopkeeper dislikes me.",
+      "ta": "கடைக்காரருக்கு என்னைப் பிடிக்காது.",
+      "hi": "दुकानदार मुझे नापसंद करता है।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "Nobody here respects me.",
+      "ta": "இங்கே யாரும் என்னை மதிப்பதில்லை.",
+      "hi": "यहाँ कोई मेरी इज़्ज़त नहीं करता।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "The shopkeeper turns to you: 'Sorry to keep you waiting! He only needed matches. What can I get you?'",
+     "ta": "கடைக்காரர் உங்களிடம் திரும்புகிறார்: 'காக்க வைத்ததற்கு மன்னிக்கவும்! அவருக்குத் தீப்பெட்டி மட்டும்தான். உங்களுக்கு என்ன வேண்டும்?'",
+     "hi": "दुकानदार आपकी ओर मुड़ता है: 'इंतज़ार कराने के लिए माफ़ कीजिए! उन्हें बस माचिस चाहिए थी। आपको क्या दूँ?'"
+    },
+    "fits_after": [
+     "quick",
+     "thought_waiting"
+    ],
+    "rules_out": [
+     "rude"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Say politely, 'I was next, I have a list'",
+      "ta": "'அடுத்து நான்தான், என்னிடம் பட்டியல் உள்ளது' என்று மரியாதையாகச் சொல்வது",
+      "hi": "शालीनता से कहें, 'अगला मैं था/थी, मेरे पास सूची है'"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Watch whether he serves you next",
+      "ta": "அடுத்து உங்களுக்குக் கொடுக்கிறாரா என்று பார்ப்பது",
+      "hi": "देखें कि क्या वह अगला आपको देता है"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Shout at the shopkeeper",
+      "ta": "கடைக்காரரிடம் கத்துவது",
+      "hi": "दुकानदार पर चिल्लाएँ"
+     },
+     "useful": false
+    }
+   ]
+  },
+  {
+   "id": "meeting",
+   "text": {
+    "en": "In the group session, Priya moves her chair away when you sit next to her.",
+    "ta": "குழு அமர்வில், நீங்கள் அருகே உட்கார்ந்ததும் பிரியா தன் நாற்காலியைத் தள்ளி வைக்கிறாள்.",
+    "hi": "समूह सत्र में, जब आप प्रिया के पास बैठते हैं तो वह अपनी कुर्सी थोड़ी दूर कर लेती है।"
+   },
+   "facts": [
+    {
+     "en": "The fan was blowing straight at her seat.",
+     "ta": "மின்விசிறி நேராக அவள் இருக்கை மேல் வீசியது.",
+     "hi": "पंखा सीधे उसकी सीट पर चल रहा था।"
+    },
+    {
+     "en": "She smiled at you when you came in.",
+     "ta": "நீங்கள் உள்ளே வந்தபோது அவள் உங்களைப் பார்த்துச் சிரித்தாள்.",
+     "hi": "जब आप अंदर आए तो वह आपको देखकर मुस्कुराई।"
+    }
+   ],
+   "explanations": [
+    {
+     "id": "fan",
+     "fits": true,
+     "text": {
+      "en": "The fan was too strong where she sat",
+      "ta": "அவள் இருந்த இடத்தில் விசிறி அதிகமாக இருந்தது",
+      "hi": "जहाँ वह बैठी थी वहाँ पंखा ज़्यादा तेज़ था"
+     }
+    },
+    {
+     "id": "room",
+     "fits": true,
+     "text": {
+      "en": "She was making room for me",
+      "ta": "எனக்கு இடம் கொடுத்தாள்",
+      "hi": "वह मेरे लिए जगह बना रही थी"
+     }
+    },
+    {
+     "id": "see_board",
+     "fits": true,
+     "text": {
+      "en": "She wanted to see the board better",
+      "ta": "பலகையை நன்றாகப் பார்க்க விரும்பினாள்",
+      "hi": "वह बोर्ड ठीक से देखना चाहती थी"
+     }
+    },
+    {
+     "id": "avoid",
+     "fits": true,
+     "text": {
+      "en": "She did not want to sit near me",
+      "ta": "என் அருகே உட்கார அவள் விரும்பவில்லை",
+      "hi": "वह मेरे पास नहीं बैठना चाहती थी"
+     }
+    },
+    {
+     "id": "space",
+     "fits": true,
+     "text": {
+      "en": "She likes more space around her",
+      "ta": "அவளுக்குச் சுற்றி அதிக இடம் பிடிக்கும்",
+      "hi": "उसे अपने आसपास ज़्यादा जगह पसंद है"
+     }
+    },
+    {
+     "id": "never_met",
+     "fits": false,
+     "text": {
+      "en": "She has never seen me before and was frightened",
+      "ta": "அவள் என்னை இதுவரை பார்த்ததே இல்லை, பயந்தாள்",
+      "hi": "उसने मुझे पहले कभी नहीं देखा था और डर गई"
+     }
+    }
+   ],
+   "statements": [
+    {
+     "text": {
+      "en": "Priya moved her chair.",
+      "ta": "பிரியா தன் நாற்காலியைத் தள்ளினாள்.",
+      "hi": "प्रिया ने अपनी कुर्सी सरकाई।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "The fan was blowing at her seat.",
+      "ta": "விசிறி அவள் இருக்கை மேல் வீசியது.",
+      "hi": "पंखा उसकी सीट पर चल रहा था।"
+     },
+     "fact": true
+    },
+    {
+     "text": {
+      "en": "Priya thinks I smell bad.",
+      "ta": "நான் துர்நாற்றம் வீசுவதாகப் பிரியா நினைக்கிறாள்.",
+      "hi": "प्रिया को लगता है मुझसे बदबू आती है।"
+     },
+     "fact": false
+    },
+    {
+     "text": {
+      "en": "Priya does not want me in the group.",
+      "ta": "நான் குழுவில் இருப்பதைப் பிரியா விரும்பவில்லை.",
+      "hi": "प्रिया नहीं चाहती कि मैं समूह में रहूँ।"
+     },
+     "fact": false
+    }
+   ],
+   "news": {
+    "text": {
+     "en": "At tea time Priya says: 'That fan was so cold on my neck! Shall we sit together near the window next time?'",
+     "ta": "டீ நேரத்தில் பிரியா சொல்கிறாள்: 'அந்த விசிறி என் கழுத்தில் ரொம்பக் குளிராக இருந்தது! அடுத்த முறை ஜன்னல் அருகே சேர்ந்து உட்காரலாமா?'",
+     "hi": "चाय के समय प्रिया कहती है: 'वह पंखा मेरी गर्दन पर बहुत ठंडा लग रहा था! अगली बार खिड़की के पास साथ बैठें?'"
+    },
+    "fits_after": [
+     "fan",
+     "space"
+    ],
+    "rules_out": [
+     "avoid"
+    ]
+   },
+   "find_out": [
+    {
+     "text": {
+      "en": "Notice what is near her seat",
+      "ta": "அவள் இருக்கை அருகே என்ன உள்ளது என்று கவனிப்பது",
+      "hi": "ध्यान दें कि उसकी सीट के पास क्या है"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Talk to her at tea time",
+      "ta": "டீ நேரத்தில் அவளுடன் பேசுவது",
+      "hi": "चाय के समय उससे बात करें"
+     },
+     "useful": true
+    },
+    {
+     "text": {
+      "en": "Stop going to the group",
+      "ta": "குழுவுக்குப் போவதை நிறுத்துவது",
+      "hi": "समूह में जाना बंद कर दें"
+     },
+     "useful": false
+    }
+   ]
+  }
+ ]
+}

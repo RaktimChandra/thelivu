@@ -1,0 +1,49 @@
+{
+  "id": "d7_emotion_context",
+  "domain": "social",
+  "client_task": "7.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "emotion_context.gd",
+  "levels": "levels.json",
+  "themes": [
+    "everyday"
+  ],
+  "default_theme": "everyday",
+  "trials": {
+    "practice": 3,
+    "main": 10
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 5,
+  "scenario": "Short everyday moments: good news, a lost pet, a queue-jumper, waiting for results, a surprise party.",
+  "primary_target": "emotion perception and understanding",
+  "secondary_demands": [
+    "reading the situation and what was said",
+    "judging confidence"
+  ],
+  "measures": [
+    "accuracy_supported_items",
+    "not_enough_info_used_correctly / not_enough_info_items",
+    "not_enough_info_used_when_supported",
+    "confidence",
+    "accuracy_when_sure"
+  ],
+  "difficulty_variable_order": [
+    "cues"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "What was said is shown and spoken; the tone of voice is described in words. Faces are drawn until a licensed photo set is chosen (CLIENT?-3). No time limit."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D7-social.md#7a",
+  "content_source": "apps/patient-app/tools/content/build_emotion_context.py",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Situations and names are fictional."
+}

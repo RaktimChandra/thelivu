@@ -103,6 +103,11 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		b.icon = ctx.theme.texture(str(_places[idx].id))
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", Ui.s(44))
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+		b.custom_minimum_size.x = Ui.s(200)
+		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+			b.add_theme_color_override(c, Color.WHITE)
+		b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		b.pressed.connect(_on_pick.bind(int(idx)))
 		flow.add_child(b)
@@ -149,7 +154,7 @@ func _fill_info() -> void:
 		n.size_flags_horizontal = SIZE_EXPAND_FILL
 		r.add_child(n)
 		var restricted: bool = _puzzle.hours.has(idx)
-		r.add_child(Ui.label(_hours_text(idx), Ui.SIZE_S, Ui.TEAL_DARK if restricted else Ui.MUTED, restricted))
+		r.add_child(Ui.label(_hours_text(idx), Ui.SIZE_S, Ui.TEAL_DARK if restricted else Ui.MUTED, restricted, HORIZONTAL_ALIGNMENT_RIGHT, false))
 		_info.add_child(r)
 	for dep in _puzzle.deps:
 		_info.add_child(Ui.label(ctx.t("before_rule", {"a": _name(dep[0]), "b": _name(dep[1])}), Ui.SIZE_S, Ui.TEAL_DARK, true))

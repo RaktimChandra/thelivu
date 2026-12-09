@@ -1,0 +1,17 @@
+{
+  "_doc": "step: choose (every explanation that could be true) -> generate (a first thought, then at least two more, or one more plus your own idea) -> weigh (sort what was seen from guesses; ways to find out) -> update (choose, then news: which fit now?). One variable (client 7.C, rule C5).",
+  "levels": [
+    {
+      "step": "choose"
+    },
+    {
+      "step": "generate"
+    },
+    {
+      "step": "weigh"
+    },
+    {
+      "step": "update"
+    }
+  ]
+}

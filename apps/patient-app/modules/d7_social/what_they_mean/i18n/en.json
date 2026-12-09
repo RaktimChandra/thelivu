@@ -1,0 +1,25 @@
+{
+  "name": "What Might They Mean?",
+  "goal": "Read what someone says and work out what they mean. Then show which words told you.",
+  "tip": "Ask yourself: what is happening here, and what would they want?",
+  "voice": [
+    "Someone says something in an everyday situation.",
+    "Choose what they most likely mean.",
+    "Then tap the words that told you.",
+    "Sometimes more than one meaning is possible. Then choose all of them, and think about asking."
+  ],
+  "title": "An everyday conversation",
+  "says": "{who} says:",
+  "which_words": "Which words told you? Tap them.",
+  "would_ask": "I would ask them what they mean",
+  "fb_ok": "Yes, that fits.",
+  "fb_meaning": "It most likely means: {x}.",
+  "fb_cue": "The clue: {x}.",
+  "strategy": "Did thinking about the situation help you understand what they meant?",
+  "transfer_title": "Practise asking what someone means",
+  "transfer_steps": [
+    "With your therapist or someone you trust, act out a short everyday talk, such as an invitation.",
+    "When a reply is not clear, practise a friendly question: 'Do you mean another day would be better?'",
+    "Notice how the answer changes what you understood."
+  ]
+}

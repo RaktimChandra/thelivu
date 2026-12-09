@@ -1,0 +1,17 @@
+{
+  "_doc": "cues: clear (congruent face, words, voice) -> subtle (weaker) -> mixed (the face shows another feeling; context and voice agree) -> insufficient (about half the moments carry too little to tell). One variable (client 7.A, rule C5).",
+  "levels": [
+    {
+      "cues": "clear"
+    },
+    {
+      "cues": "subtle"
+    },
+    {
+      "cues": "mixed"
+    },
+    {
+      "cues": "insufficient"
+    }
+  ]
+}

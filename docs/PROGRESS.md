@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P8 Domain 7 Social cognition: all 21 client tasks built
+
+- 7.A Read the Emotion in Context (`d7_emotion_context`): context, words, described voice and face; "not enough information" and confidence. Levels: clear → subtle → mixed cues (face outvoted) → insufficient. Drawn faces until a licensed photo set is chosen; photos drop into `assets/media/faces/` with no code change.
+- 7.B What Might They Mean? (`d7_what_they_mean`): 19 exchanges; meaning, then the words that told you. Levels: explicit → indirect → context-dependent → several plausible meanings with "I would ask". No sarcasm.
+- 7.C Consider Another Explanation (`d7_another_explanation`): 6 safe situations with facts; choose → generate → weigh (fact vs guess, ways to find out) → update after news. Unwelcome but possible explanations are never penalised.
+- New contract test: exactly one official module for each of the client's 21 tasks (1.A–7.C).
+- Specs: `docs/design/THL-SPEC-D7-social.md`. Tests: 51 pass.
+
 ## 2026-12-09 · P7 Domain 6 Reasoning: three new tasks
 
 - 6.A Plan the Errands (`d6_plan_errands`): timeline of one-hour stops from 9:00 with opening hours and order rules visible. Puzzles brute-force checked: always solvable, never trivially. Variables: stops → interacting conditions → a change after planning.
