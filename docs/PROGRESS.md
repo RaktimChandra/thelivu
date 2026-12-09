@@ -3,6 +3,11 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P19 Status report for the client
+
+- `docs/reports/2026-12-10/Thelivu-Status-Report-2026-12-10.docx` (5 pages; source `build.js`): summary, what was built, the 21 tasks, compliance with the design rules, testing and the problems it found, hosting, deliverables, decisions needed, next two weeks, limitations.
+- CI on `fcfe665`: all six jobs green (app, API + PostgreSQL, contracts, portal, end-to-end, production stack).
+
 ## 2026-12-10 · P18 Portal demo hosted (private link); in-page confirmations
 
 - Confirmations (withdraw consent, pause/withdraw patient, sign out devices, disable staff, suspend clinic) now use an in-page dialog instead of the browser's `confirm()`, which some hosts block and which reads like a system warning.
