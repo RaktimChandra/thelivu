@@ -14,7 +14,7 @@ extends RefCounted
 const CHOICES := ["research", "product_improvement", "model_training"]
 
 const DEMO_VALUES := {
-	"en": {"CLINIC_NAME": "Your clinic", "OWNER_NAME": "the Thelivu team", "HOSTING_REGION": "on this phone", "GRIEVANCE_CONTACT": "your clinic",
+	"en": {"CLINIC_NAME": "Your clinic", "OWNER_NAME": "The Thelivu team", "HOSTING_REGION": "on this phone", "GRIEVANCE_CONTACT": "your clinic",
 		"GRIEVANCE_DAYS": "30", "RETENTION": "In this demo version everything stays on this phone and nothing is sent anywhere."},
 	"ta": {"CLINIC_NAME": "உங்கள் மருத்துவமனை", "OWNER_NAME": "Thelivu குழு", "HOSTING_REGION": "இந்த ஃபோனில்", "GRIEVANCE_CONTACT": "உங்கள் மருத்துவமனை",
 		"GRIEVANCE_DAYS": "30", "RETENTION": "இந்த டெமோ பதிப்பில் எல்லாம் இந்த ஃபோனிலேயே இருக்கும்; எதுவும் வெளியே அனுப்பப்படாது."},
@@ -102,18 +102,25 @@ static func apply_server_state(j: Dictionary) -> Dictionary:
 static func to_bbcode(md: String) -> String:
 	var out := PackedStringArray()
 	var bold := RegEx.create_from_string("\\*\\*([^*]+)\\*\\*")
+	var blank := false
 	for raw in md.replace("\r", "").split("\n"):
-		var l := raw.replace("[", "[lb]")
+		var l := raw.strip_edges(false, true).replace("[", "[lb]")
 		l = bold.sub(l, "[b]$1[/b]", true)
 		if l.begins_with("# "):
 			continue   # the screen shows the title itself
-		elif l.begins_with("## "):
-			out.append("\n[font_size=%d][b]%s[/b][/font_size]" % [Ui.s(Ui.SIZE_M), l.substr(3)])
+		if l == "":
+			blank = not out.is_empty()   # one blank line between blocks, none at the top
+			continue
+		if blank and not out[-1].ends_with("[/font_size]"):   # no gap under a heading
+			out.append("")
+		blank = false
+		if l.begins_with("## "):
+			out.append("[font_size=%d][b]%s[/b][/font_size]" % [Ui.s(Ui.SIZE_M), l.substr(3)])
 		elif l.begins_with("- "):
 			out.append("•  " + l.substr(2))
 		else:
 			out.append(l)
-	return "\n".join(out).strip_edges()
+	return "\n".join(out)
 
 
 static func title_of(md: String) -> String:

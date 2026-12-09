@@ -136,6 +136,11 @@ export default function Legal({ session }: { session: Session }) {
                     </div>
                   )}
                 </div>
+                {owner && doc.status === "draft" && doc.language !== "en" && (
+                  <div className="msg err" style={{ margin: "12px 0" }}>
+                    This is a machine-assisted {LANG[doc.language]} translation. Have a native speaker check it against the English version before you publish.
+                  </div>
+                )}
                 {owner && doc.status === "draft" && ph.length > 0 && (
                   <div className="msg err" style={{ margin: "12px 0" }}>
                     Still to fill in before publishing: {ph.map((p) => <mark key={p} className="ph" style={{ marginRight: 4 }}>{p}</mark>)}

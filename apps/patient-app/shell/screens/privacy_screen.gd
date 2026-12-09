@@ -74,7 +74,7 @@ func _show(notice: Dictionary) -> void:
 	text.add_theme_color_override("default_color", Ui.INK)
 	if Ui.body_bold:
 		text.add_theme_font_override("bold_font", Ui.body_bold)
-	text.add_theme_constant_override("line_separation", Ui.s(6))
+	text.add_theme_constant_override("line_separation", Ui.s(2))
 	text.text = Privacy.to_bbcode(md)
 	card.add_child(text)
 	body.add_child(card)
@@ -110,6 +110,7 @@ func _choice_row(key: String) -> Control:
 	row.add_child(v)
 	var t := Ui.button("", "ghost", Ui.SIZE_S, 80)
 	t.custom_minimum_size.x = Ui.s(150)
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
 	t.toggle_mode = true
 	var paint := func():
 		var on: bool = _picked.get(key, false)
