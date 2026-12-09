@@ -1,0 +1,153 @@
+{
+  "name": {
+    "en": "Kirana shop",
+    "ta": "மளிகைக் கடை",
+    "hi": "किराना दुकान"
+  },
+  "items": [
+    {
+      "id": "bread",
+      "name": {
+        "en": "Bread",
+        "ta": "ரொட்டி",
+        "hi": "ब्रेड"
+      }
+    },
+    {
+      "id": "apple",
+      "name": {
+        "en": "Apples",
+        "ta": "ஆப்பிள்",
+        "hi": "सेब"
+      }
+    },
+    {
+      "id": "orange",
+      "name": {
+        "en": "Oranges",
+        "ta": "ஆரஞ்சு",
+        "hi": "संतरे"
+      }
+    },
+    {
+      "id": "banana",
+      "name": {
+        "en": "Bananas",
+        "ta": "வாழைப்பழம்",
+        "hi": "केले"
+      }
+    },
+    {
+      "id": "rice",
+      "name": {
+        "en": "Rice",
+        "ta": "அரிசி",
+        "hi": "चावल"
+      }
+    },
+    {
+      "id": "milk",
+      "name": {
+        "en": "Milk",
+        "ta": "பால்",
+        "hi": "दूध"
+      }
+    },
+    {
+      "id": "egg",
+      "name": {
+        "en": "Eggs",
+        "ta": "முட்டை",
+        "hi": "अंडे"
+      }
+    },
+    {
+      "id": "tomato",
+      "name": {
+        "en": "Tomatoes",
+        "ta": "தக்காளி",
+        "hi": "टमाटर"
+      }
+    },
+    {
+      "id": "onion",
+      "name": {
+        "en": "Onions",
+        "ta": "வெங்காயம்",
+        "hi": "प्याज़"
+      }
+    },
+    {
+      "id": "potato",
+      "name": {
+        "en": "Potatoes",
+        "ta": "உருளைக்கிழங்கு",
+        "hi": "आलू"
+      }
+    },
+    {
+      "id": "carrot",
+      "name": {
+        "en": "Carrots",
+        "ta": "கேரட்",
+        "hi": "गाजर"
+      }
+    },
+    {
+      "id": "mango",
+      "name": {
+        "en": "Mangoes",
+        "ta": "மாம்பழம்",
+        "hi": "आम"
+      }
+    },
+    {
+      "id": "coconut",
+      "name": {
+        "en": "Coconut",
+        "ta": "தேங்காய்",
+        "hi": "नारियल"
+      }
+    },
+    {
+      "id": "grapes",
+      "name": {
+        "en": "Grapes",
+        "ta": "திராட்சை",
+        "hi": "अंगूर"
+      }
+    },
+    {
+      "id": "lemon",
+      "name": {
+        "en": "Lemons",
+        "ta": "எலுமிச்சை",
+        "hi": "नींबू"
+      }
+    },
+    {
+      "id": "chilli",
+      "name": {
+        "en": "Chillies",
+        "ta": "மிளகாய்",
+        "hi": "मिर्च"
+      }
+    },
+    {
+      "id": "garlic",
+      "name": {
+        "en": "Garlic",
+        "ta": "பூண்டு",
+        "hi": "लहसुन"
+      }
+    },
+    {
+      "id": "tea",
+      "name": {
+        "en": "Tea",
+        "ta": "தேநீர்",
+        "hi": "चाय"
+      }
+    }
+  ]
+}

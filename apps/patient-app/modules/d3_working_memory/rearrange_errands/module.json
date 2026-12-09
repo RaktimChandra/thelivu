@@ -1,0 +1,45 @@
+{
+  "id": "d3_rearrange_errands",
+  "domain": "working_memory",
+  "client_task": "3.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "rearrange_errands.gd",
+  "levels": "levels.json",
+  "themes": [
+    "town",
+    "home"
+  ],
+  "default_theme": "town",
+  "trials": {
+    "practice": 2,
+    "main": 8
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 5,
+  "scenario": "Your plan for the day changes: the last errand has to be done first.",
+  "primary_target": "verbal working-memory manipulation",
+  "secondary_demands": [
+    "listening to short spoken phrases (shown on screen too)"
+  ],
+  "measures": [
+    "accuracy (correct final order)",
+    "sequencing_errors (positions wrong)"
+  ],
+  "difficulty_variable_order": [
+    "length"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Each errand is spoken and shown with a picture and words. The rule stays on screen all block. Undo is always available; no time limit."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D3-working-memory.md#3b",
+  "credits": "Errand pictures and icon: Twemoji, CC-BY 4.0"
+}

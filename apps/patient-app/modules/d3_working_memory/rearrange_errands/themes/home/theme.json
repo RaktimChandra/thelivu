@@ -1,0 +1,105 @@
+{
+  "name": {
+    "en": "Jobs at home",
+    "ta": "வீட்டு வேலைகள்",
+    "hi": "घर के काम"
+  },
+  "errands": [
+    {
+      "id": "sweep",
+      "name": {
+        "en": "Sweep the floor",
+        "ta": "தரையைப் பெருக்கு",
+        "hi": "झाड़ू लगाना"
+      }
+    },
+    {
+      "id": "cook",
+      "name": {
+        "en": "Cook lunch",
+        "ta": "மதிய உணவு சமை",
+        "hi": "दोपहर का खाना बनाना"
+      }
+    },
+    {
+      "id": "plants",
+      "name": {
+        "en": "Water the plants",
+        "ta": "செடிகளுக்குத் தண்ணீர் ஊற்று",
+        "hi": "पौधों को पानी देना"
+      }
+    },
+    {
+      "id": "call",
+      "name": {
+        "en": "Call your sister",
+        "ta": "உன் சகோதரியை அழை",
+        "hi": "बहन को फ़ोन करना"
+      }
+    },
+    {
+      "id": "medicine",
+      "name": {
+        "en": "Take your tablets",
+        "ta": "மாத்திரை சாப்பிடு",
+        "hi": "गोलियाँ लेना"
+      }
+    },
+    {
+      "id": "ironing",
+      "name": {
+        "en": "Iron a shirt",
+        "ta": "சட்டைக்கு இஸ்திரி போடு",
+        "hi": "कमीज़ इस्त्री करना"
+      }
+    },
+    {
+      "id": "laundry",
+      "name": {
+        "en": "Wash clothes",
+        "ta": "துணி துவை",
+        "hi": "कपड़े धोना"
+      }
+    },
+    {
+      "id": "dishes",
+      "name": {
+        "en": "Wash the dishes",
+        "ta": "பாத்திரம் கழுவு",
+        "hi": "बर्तन धोना"
+      }
+    },
+    {
+      "id": "bath",
+      "name": {
+        "en": "Have a bath",
+        "ta": "குளி",
+        "hi": "नहाना"
+      }
+    },
+    {
+      "id": "walk",
+      "name": {
+        "en": "Go for a walk",
+        "ta": "நடைப்பயிற்சி செல்",
+        "hi": "टहलने जाना"
+      }
+    },
+    {
+      "id": "tv",
+      "name": {
+        "en": "Watch the news",
+        "ta": "செய்தி பார்",
+        "hi": "समाचार देखना"
+      }
+    },
+    {
+      "id": "read",
+      "name": {
+        "en": "Read the newspaper",
+        "ta": "செய்தித்தாள் படி",
+        "hi": "अख़बार पढ़ना"
+      }
+    }
+  ]
+}

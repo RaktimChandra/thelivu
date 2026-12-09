@@ -1,0 +1,40 @@
+{
+  "_doc": "items = list length; changes = updates after the list is hidden; interval_s = blank seconds between updates. One field per step (client 3.A, rule C5). No time limit on study or answer.",
+  "levels": [
+    {
+      "items": 2,
+      "changes": 1,
+      "interval_s": 1.0
+    },
+    {
+      "items": 3,
+      "changes": 1,
+      "interval_s": 1.0
+    },
+    {
+      "items": 4,
+      "changes": 1,
+      "interval_s": 1.0
+    },
+    {
+      "items": 4,
+      "changes": 2,
+      "interval_s": 1.0
+    },
+    {
+      "items": 4,
+      "changes": 3,
+      "interval_s": 1.0
+    },
+    {
+      "items": 4,
+      "changes": 3,
+      "interval_s": 3.0
+    },
+    {
+      "items": 4,
+      "changes": 3,
+      "interval_s": 5.0
+    }
+  ]
+}

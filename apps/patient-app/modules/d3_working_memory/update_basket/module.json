@@ -1,0 +1,50 @@
+{
+  "id": "d3_update_basket",
+  "domain": "working_memory",
+  "client_task": "3.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "update_basket.gd",
+  "levels": "levels.json",
+  "themes": [
+    "kirana",
+    "market"
+  ],
+  "default_theme": "kirana",
+  "trials": {
+    "practice": 2,
+    "main": 8
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 5,
+  "scenario": "Keeping track of a shopping list while plans change: remove this, replace that, add something.",
+  "primary_target": "updating information in working memory",
+  "secondary_demands": [
+    "recognising pictured grocery items",
+    "reading item names (pictures carry the meaning)"
+  ],
+  "measures": [
+    "accuracy (final basket exactly right)",
+    "omitted_items",
+    "persisted_removed_items",
+    "intrusions"
+  ],
+  "difficulty_variable_order": [
+    "items",
+    "changes",
+    "interval_s"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Pictures with names. Patient decides when the list is learnt; no answer time limit. Change cards show for 2.6 s (stretched by the motor factor)."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D3-working-memory.md#3a",
+  "credits": "Food pictures and icon: Twemoji, CC-BY 4.0"
+}

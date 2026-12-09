@@ -85,3 +85,60 @@ func test_van_paths(t) -> void:
 					prev = m.dir
 				t.eq(pos, plan.end, "end matches the moves")
 				t.check(plan.end != plan.start, "ends away from the start")
+
+
+func test_basket_updates(t) -> void:
+	var s := _script("d3_update_basket", "update_basket.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	for row in Modules.levels("d3_update_basket"):
+		for k in 80:
+			var tr: Dictionary = s.make_trial(rng, 18, int(row.items), int(row.changes))
+			t.eq(tr.list.size(), int(row.items))
+			t.eq(tr.changes.size(), int(row.changes))
+			t.check(not tr.final.is_empty(), "basket never empty")
+			# Replay the changes and compare with the stored final basket.
+			var b: Array = tr.list.duplicate()
+			var gone := []
+			for c in tr.changes:
+				match str(c.type):
+					"remove":
+						t.check(c.item in b, "removes something in the basket")
+						b.erase(c.item)
+						gone.append(c.item)
+					"add":
+						t.check(not (c.item in b) and not (c.item in gone), "adds something new")
+						b.append(c.item)
+					"replace":
+						t.check(c.item in b and not (c.new in b) and not (c.new in gone), "valid replacement")
+						b[b.find(c.item)] = c.new
+						gone.append(c.item)
+			t.eq(b, tr.final, "final basket matches the changes")
+			var opts: Array = s.answer_options(rng, tr, 18)
+			for f in tr.final:
+				t.check(f in opts, "every basket item is offered")
+			for g in gone:
+				t.check(g in opts, "every removed item is offered (persistence lure)")
+			t.check(opts.size() >= mini(6, 18) and opts.size() <= 9 + int(row.changes) + int(row.items), "sensible number of choices")
+			t.check(s.score(tr, tr.final).correct, "exact basket scores correct")
+			if not gone.is_empty():
+				var sc: Dictionary = s.score(tr, tr.final + [gone[0]])
+				t.check(not sc.correct and sc.persisted == 1, "picking a removed item counts as persistence")
+
+
+func test_errand_rules(t) -> void:
+	var s := _script("d3_rearrange_errands", "rearrange_errands.gd")
+	t.eq(s.apply_rule([1, 2, 3, 4], "last_to_first"), [4, 1, 2, 3])
+	t.eq(s.apply_rule([1, 2, 3, 4], "first_to_last"), [2, 3, 4, 1])
+	t.eq(s.apply_rule([5, 6], "last_to_first"), [6, 5])
+	t.eq(s.positions_wrong([4, 1, 2, 3], [4, 1, 2, 3]), 0)
+	t.eq(s.positions_wrong([4, 1, 2, 3], [1, 2, 3, 4]), 4, "forgetting to move shifts every position")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2
+	for n in [2, 3, 4, 5, 6]:
+		var e: Array = s.pick_errands(rng, 12, n)
+		t.eq(e.size(), n)
+		var u := {}
+		for x in e:
+			u[x] = true
+		t.eq(u.size(), n, "errands are distinct")

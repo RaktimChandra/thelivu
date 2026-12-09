@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P4 Domain 3 Working memory complete
+
+- 3.A Update the Basket (`d3_update_basket`): list → hidden → remove/add/replace updates → pick the final basket. Variables: items → changes → interval between updates. Measures omissions, persistence of removed items, intrusions.
+- 3.B Rearrange the Errands (`d3_rearrange_errands`): spoken and shown errands, one rule fixed per block (last-to-first or first-to-last), tap the new order with Undo. Variable: sequence length 2–6.
+- 3.C Track the Delivery Van was reworked earlier today.
+- Specs: `docs/design/THL-SPEC-D3-working-memory.md`. CLIENT?-5 extended to Domain 3 strategy prompts.
+- Tests: 37 pass (basket replay and lure tests, errand rule tests).
+
 ## 2026-12-09 · P2 Domain 1 Attention: three new tasks
 
 - 1.A Catch Your Bus (`d1_catch_your_bus`): bus stop, your route always visible, one large button. Variables: block length → target frequency → gap variability → background movement → longer monitoring. Correct rejections are logged but not scored.

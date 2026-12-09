@@ -1,0 +1,20 @@
+{
+  "_doc": "length = errands in the sequence. The rearrangement rule is fixed for a block (last-to-first or first-to-last). One field per step (client 3.B, rule C5). No answer time limit.",
+  "levels": [
+    {
+      "length": 2
+    },
+    {
+      "length": 3
+    },
+    {
+      "length": 4
+    },
+    {
+      "length": 5
+    },
+    {
+      "length": 6
+    }
+  ]
+}

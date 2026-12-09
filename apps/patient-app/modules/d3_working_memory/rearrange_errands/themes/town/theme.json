@@ -1,0 +1,105 @@
+{
+  "name": {
+    "en": "Errands in town",
+    "ta": "ஊரில் வேலைகள்",
+    "hi": "बाहर के काम"
+  },
+  "errands": [
+    {
+      "id": "medicine",
+      "name": {
+        "en": "Buy medicine",
+        "ta": "மருந்து வாங்கு",
+        "hi": "दवा ख़रीदना"
+      }
+    },
+    {
+      "id": "bank",
+      "name": {
+        "en": "Go to the bank",
+        "ta": "வங்கிக்குப் போ",
+        "hi": "बैंक जाना"
+      }
+    },
+    {
+      "id": "letter",
+      "name": {
+        "en": "Post a letter",
+        "ta": "கடிதம் அனுப்பு",
+        "hi": "चिट्ठी डालना"
+      }
+    },
+    {
+      "id": "vegetables",
+      "name": {
+        "en": "Buy vegetables",
+        "ta": "காய்கறி வாங்கு",
+        "hi": "सब्ज़ी ख़रीदना"
+      }
+    },
+    {
+      "id": "tailor",
+      "name": {
+        "en": "Collect clothes from the tailor",
+        "ta": "தையல்காரரிடம் துணி வாங்கு",
+        "hi": "दर्ज़ी से कपड़े लेना"
+      }
+    },
+    {
+      "id": "haircut",
+      "name": {
+        "en": "Get a haircut",
+        "ta": "முடி வெட்டிக்கொள்",
+        "hi": "बाल कटवाना"
+      }
+    },
+    {
+      "id": "bill",
+      "name": {
+        "en": "Pay the electricity bill",
+        "ta": "மின் கட்டணம் கட்டு",
+        "hi": "बिजली का बिल भरना"
+      }
+    },
+    {
+      "id": "recharge",
+      "name": {
+        "en": "Recharge the phone",
+        "ta": "போன் ரீசார்ஜ் செய்",
+        "hi": "फ़ोन रिचार्ज करना"
+      }
+    },
+    {
+      "id": "milk",
+      "name": {
+        "en": "Buy milk",
+        "ta": "பால் வாங்கு",
+        "hi": "दूध ख़रीदना"
+      }
+    },
+    {
+      "id": "bread",
+      "name": {
+        "en": "Buy bread",
+        "ta": "ரொட்டி வாங்கு",
+        "hi": "ब्रेड ख़रीदना"
+      }
+    },
+    {
+      "id": "gas",
+      "name": {
+        "en": "Book the gas cylinder",
+        "ta": "கேஸ் சிலிண்டர் பதிவு செய்",
+        "hi": "गैस सिलेंडर बुक करना"
+      }
+    },
+    {
+      "id": "ironing",
+      "name": {
+        "en": "Give clothes for ironing",
+        "ta": "துணியை இஸ்திரிக்குக் கொடு",
+        "hi": "कपड़े इस्त्री को देना"
+      }
+    }
+  ]
+}

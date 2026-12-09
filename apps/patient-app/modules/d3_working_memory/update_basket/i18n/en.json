@@ -1,0 +1,31 @@
+{
+  "name": "Update the Basket",
+  "goal": "Remember your list, apply each change, then pick what is in the basket now.",
+  "tip": "After each change, say the new list to yourself once.",
+  "voice": [
+    "First you see your shopping list. Look at it until you have it.",
+    "Then the list hides and changes come, one at a time: remove, add or replace.",
+    "Change the list in your mind each time.",
+    "At the end, tap everything that is in your basket now, then tap Done."
+  ],
+  "your_list": "Your shopping list",
+  "got_it": "I've got it",
+  "change_n": "Change {n} of {total}",
+  "change_remove": "Remove",
+  "change_add": "Add",
+  "change_replace": "Replace",
+  "with": "with",
+  "keep_in_mind": "Keep the new list in mind",
+  "whats_in_basket": "What is in your basket now?",
+  "done": "Done",
+  "fb_persisted": "Something you removed was still picked. Green shows the basket.",
+  "fb_omitted": "One item was missing. Green shows the basket.",
+  "fb_check": "Green shows what was in the basket.",
+  "strategy": "Did saying the new list to yourself after each change help you?",
+  "transfer_title": "Update an errand list",
+  "transfer_steps": [
+    "Write a short list of three errands for today and read it once.",
+    "Ask someone to tell you one change of plan, for example 'skip the bank, go to the post office'.",
+    "Say the new list from memory, then check it against a written version."
+  ]
+}

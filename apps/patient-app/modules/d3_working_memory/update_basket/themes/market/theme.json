@@ -1,0 +1,153 @@
+{
+  "name": {
+    "en": "Vegetable market",
+    "ta": "காய்கறிச் சந்தை",
+    "hi": "सब्ज़ी मंडी"
+  },
+  "items": [
+    {
+      "id": "apple",
+      "name": {
+        "en": "Apples",
+        "ta": "ஆப்பிள்",
+        "hi": "सेब"
+      }
+    },
+    {
+      "id": "orange",
+      "name": {
+        "en": "Oranges",
+        "ta": "ஆரஞ்சு",
+        "hi": "संतरे"
+      }
+    },
+    {
+      "id": "banana",
+      "name": {
+        "en": "Bananas",
+        "ta": "வாழைப்பழம்",
+        "hi": "केले"
+      }
+    },
+    {
+      "id": "tomato",
+      "name": {
+        "en": "Tomatoes",
+        "ta": "தக்காளி",
+        "hi": "टमाटर"
+      }
+    },
+    {
+      "id": "onion",
+      "name": {
+        "en": "Onions",
+        "ta": "வெங்காயம்",
+        "hi": "प्याज़"
+      }
+    },
+    {
+      "id": "potato",
+      "name": {
+        "en": "Potatoes",
+        "ta": "உருளைக்கிழங்கு",
+        "hi": "आलू"
+      }
+    },
+    {
+      "id": "carrot",
+      "name": {
+        "en": "Carrots",
+        "ta": "கேரட்",
+        "hi": "गाजर"
+      }
+    },
+    {
+      "id": "mango",
+      "name": {
+        "en": "Mangoes",
+        "ta": "மாம்பழம்",
+        "hi": "आम"
+      }
+    },
+    {
+      "id": "coconut",
+      "name": {
+        "en": "Coconut",
+        "ta": "தேங்காய்",
+        "hi": "नारियल"
+      }
+    },
+    {
+      "id": "grapes",
+      "name": {
+        "en": "Grapes",
+        "ta": "திராட்சை",
+        "hi": "अंगूर"
+      }
+    },
+    {
+      "id": "lemon",
+      "name": {
+        "en": "Lemons",
+        "ta": "எலுமிச்சை",
+        "hi": "नींबू"
+      }
+    },
+    {
+      "id": "chilli",
+      "name": {
+        "en": "Chillies",
+        "ta": "மிளகாய்",
+        "hi": "मिर्च"
+      }
+    },
+    {
+      "id": "garlic",
+      "name": {
+        "en": "Garlic",
+        "ta": "பூண்டு",
+        "hi": "लहसुन"
+      }
+    },
+    {
+      "id": "eggplant",
+      "name": {
+        "en": "Brinjal",
+        "ta": "கத்தரிக்காய்",
+        "hi": "बैंगन"
+      }
+    },
+    {
+      "id": "cucumber",
+      "name": {
+        "en": "Cucumber",
+        "ta": "வெள்ளரிக்காய்",
+        "hi": "खीरा"
+      }
+    },
+    {
+      "id": "corn",
+      "name": {
+        "en": "Corn",
+        "ta": "சோளம்",
+        "hi": "भुट्टा"
+      }
+    },
+    {
+      "id": "peanuts",
+      "name": {
+        "en": "Groundnuts",
+        "ta": "நிலக்கடலை",
+        "hi": "मूँगफली"
+      }
+    },
+    {
+      "id": "pineapple",
+      "name": {
+        "en": "Pineapple",
+        "ta": "அன்னாசி",
+        "hi": "अनानास"
+      }
+    }
+  ]
+}

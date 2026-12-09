@@ -1,0 +1,27 @@
+{
+  "name": "Rearrange the Errands",
+  "goal": "Listen to your errands, then put them in the new order.",
+  "tip": "Picture the errands in a row, then move just the one the rule tells you.",
+  "voice": [
+    "You will hear your errands for today, one at a time.",
+    "Then the rule tells you how the plan changes.",
+    "Tap the errands in the new order. You can undo a tap.",
+    "The rule stays the same for the whole game."
+  ],
+  "rule_last_to_first": "Rule: move the LAST errand to the BEGINNING",
+  "rule_first_to_last": "Rule: move the FIRST errand to the END",
+  "listen": "Your errands for today",
+  "start": "Play the errands",
+  "errand_n": "Errand {n} of {total}",
+  "now_rearrange": "Now change the plan in your mind",
+  "tap_in_order": "Tap the errands in the new order",
+  "done": "Done",
+  "fb_order": "The numbers show the new order.",
+  "strategy": "Did picturing the errands in a row help you move the right one?",
+  "transfer_title": "Reorder your plan for the day",
+  "transfer_steps": [
+    "In the morning, say your plan for the day in order, for example: shop, bank, pharmacy.",
+    "Imagine one appointment changes and must come first.",
+    "Say the new order from memory, then write it down to check."
+  ]
+}
