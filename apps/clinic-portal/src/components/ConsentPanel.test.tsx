@@ -18,3 +18,18 @@ describe("ConsentPanel", () => {
     expect(screen.getAllByText("granted").length).toBe(1);
   });
 });
+
+describe("ConsentPanel representative", () => {
+  it("asks for the representative's name, then records who signed", async () => {
+    render(<ConsentPanel session={demoSession()} patientId="demo-0003" />);
+    await screen.findByText("Model training");
+    fireEvent.change(screen.getByLabelText("Signed by"), { target: { value: "representative" } });
+    const record = () => fireEvent.click(screen.getAllByText("Record consent")[0]);
+    await waitFor(() => expect(screen.getAllByText("Record consent").length).toBeGreaterThan(0));
+    record();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("representative's name"));
+    fireEvent.change(screen.getByLabelText("Name and relationship"), { target: { value: "Lakshmi, mother" } });
+    record();
+    await waitFor(() => expect(screen.getByText("by Lakshmi, mother")).toBeTruthy());
+  });
+});

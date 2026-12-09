@@ -4,6 +4,9 @@ extends Screen
 
 
 func build() -> void:
+	if Privacy.needed() and not (Store.get_value("privacy.notice", {}) as Dictionary).is_empty():
+		# A new notice arrived at the last sync: show it before anything else.
+		App.go.call_deferred("privacy")
 	var b := page("", false, true)
 	var d := Store.day()
 	var s := Store.settings()

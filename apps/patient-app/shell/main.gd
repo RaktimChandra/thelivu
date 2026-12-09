@@ -15,6 +15,7 @@ const SCREENS := {
 	"safety": preload("res://shell/screens/safety_screen.gd"),
 	"readiness": preload("res://shell/screens/readiness_screen.gd"),
 	"daily_life": preload("res://shell/screens/daily_life_screen.gd"),
+	"privacy": preload("res://shell/screens/privacy_screen.gd"),
 }
 
 var _holder: Control

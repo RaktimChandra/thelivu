@@ -128,7 +128,9 @@ func sync_now() -> void:
 	Telemetry.sync(base_url(), token())
 	_send_sessions()
 	_send_alerts()
+	_send_privacy()
 	_fetch_overrides()
+	fetch_legal(func(_ok: bool, _notice: Dictionary): pass)
 	get_tree().create_timer(5.0).timeout.connect(func():
 		_busy = false
 		synced.emit(true))
@@ -166,6 +168,37 @@ func _send_alerts() -> void:
 			if code == 201:
 				a["synced"] = true
 				Store.save())
+
+
+## The patient's notice and choices. done(ok, notice_to_show): ok is false when the
+## server could not be reached; notice_to_show is {} when nothing needs showing.
+func fetch_legal(done: Callable) -> void:
+	if not online_enabled() or token() == "":
+		done.call(false, {})
+		return
+	var answered := [false]
+	_request("GET", "/v1/me/legal", null, func(code: int, j):
+		answered[0] = true
+		if code == 200 and typeof(j) == TYPE_DICTIONARY:
+			done.call(true, Privacy.apply_server_state(j))
+		else:
+			done.call(false, {}))
+	# _request does not call back on network failure: answer after its timeout.
+	get_tree().create_timer(16.0).timeout.connect(func(): if not answered[0]: done.call(false, {}))
+
+
+## The acknowledgement and choices made in the app, kept until the server has them.
+func _send_privacy() -> void:
+	var u: Dictionary = Store.get_value("privacy.unsent", {})
+	if u.is_empty():
+		return
+	_request("POST", "/v1/me/legal/accept", u, func(code: int, _j):
+		if code == 204 or code == 404 or code == 422:
+			# 404: that version was replaced meanwhile; the new one will be shown.
+			Store.set_value("privacy.unsent", {}, false)
+			if code == 404:
+				Store.set_value("privacy.ok", false, false)
+			Store.save())
 
 
 func _fetch_overrides() -> void:

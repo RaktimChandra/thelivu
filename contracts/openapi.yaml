@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.4.0
+  version: 2.5.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -16,6 +16,7 @@ tags:
   - {name: device, description: Patient app}
   - {name: clinic, description: Clinic portal}
   - {name: research, description: "Platform admin only: de-identified and consent-gated"}
+  - {name: legal, description: "Versioned notices and agreements (owner drafts and publishes; clinics and staff accept in the portal; patients acknowledge in the app). Acceptances are append-only evidence."}
   - {name: accounts, description: "Clinics (platform admin), staff (clinic admin for their own clinic), patient account state. Any change that ends access takes effect on the next request."}
 paths:
   /v1/auth/patient/login:
@@ -532,6 +533,91 @@ paths:
                         entity: {type: string}
                         entity_id: {type: string}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/legal/templates:
+    get:
+      tags: [legal]
+      summary: Draft templates shipped with Thelivu (platform owner)
+      responses:
+        '200': {description: Templates, content: {application/json: {schema: {type: object, properties: {templates: {type: array, items: {$ref: '#/components/schemas/LegalTemplate'}}, kinds: {type: object}}}}}}
+  /v1/legal/documents:
+    get:
+      tags: [legal]
+      summary: Documents (owner - all; staff - published), without bodies
+      responses:
+        '200': {description: Documents, content: {application/json: {schema: {type: object, properties: {documents: {type: array, items: {$ref: '#/components/schemas/LegalDocument'}}}}}}}
+    post:
+      tags: [legal]
+      summary: Create a draft (platform owner, audited). Duplicate kind+language+version gives 409.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LegalDocumentIn'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Created'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/legal/documents/{id}:
+    get:
+      tags: [legal]
+      summary: One document with its body and any placeholders still to fill
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Document, content: {application/json: {schema: {type: object, properties: {document: {$ref: '#/components/schemas/LegalDocument'}, placeholders: {type: array, items: {type: string}}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [legal]
+      summary: Edit a draft (version, title, body); published documents cannot change (409)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {version: {type: string}, title: {type: string}, body: {type: string}}}}}}
+      responses:
+        '204': {description: Saved}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/legal/documents/{id}/publish:
+    post:
+      tags: [legal]
+      summary: Publish a draft as the current version (previous version retired); refused while placeholders remain
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Published}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/legal/pending:
+    get:
+      tags: [legal]
+      summary: Current agreements the signed-in staff member or their clinic has not accepted
+      responses:
+        '200': {description: Pending, content: {application/json: {schema: {type: object, properties: {pending: {type: array, items: {$ref: '#/components/schemas/LegalDocument'}}}}}}}
+  /v1/legal/accept:
+    post:
+      tags: [legal]
+      summary: Accept a published agreement (staff terms for yourself; clinic agreement and DPA for your clinic, clinic admin only)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [document_id], properties: {document_id: {type: string, format: uuid}}}}}}
+      responses:
+        '204': {description: Accepted}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/legal/acceptances:
+    get:
+      tags: [legal]
+      summary: Acceptance records, newest first (owner - all; clinic admin - own clinic)
+      responses:
+        '200': {description: Acceptances, content: {application/json: {schema: {type: object, properties: {acceptances: {type: array, items: {type: object}}}}}}}
+  /v1/me/legal:
+    get:
+      tags: [device]
+      summary: The patient notice in the patient's language, whether this version was acknowledged, and current optional choices
+      responses:
+        '200': {description: State, content: {application/json: {schema: {type: object, properties: {notice: {oneOf: [{$ref: '#/components/schemas/LegalDocument'}, {type: 'null'}]}, acknowledged: {type: boolean}, choices: {type: object, additionalProperties: {type: boolean}}}}}}}
+  /v1/me/legal/accept:
+    post:
+      tags: [device]
+      summary: Acknowledge the notice and record optional choices (research, product_improvement, model_training); changes become consent records (method app)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [document_id], properties: {document_id: {type: string, format: uuid}, choices: {type: object, additionalProperties: {type: boolean}}}}}}}
+      responses:
+        '204': {description: Recorded}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/research/trials:
     get:
       tags: [research]
@@ -608,6 +694,32 @@ components:
               detail: {type: string}
               request_id: {type: string}
   schemas:
+    LegalTemplate:
+      type: object
+      properties: {kind: {type: string}, language: {type: string}, title: {type: string}, body: {type: string}}
+    LegalDocumentIn:
+      type: object
+      additionalProperties: false
+      required: [kind, language, version, title, body]
+      properties:
+        kind: {type: string, enum: [patient_notice, clinic_agreement, data_processing_agreement, staff_terms, study_consent]}
+        language: {type: string, enum: [en, ta, hi], description: Tamil and Hindi only for the patient notice}
+        version: {type: string, pattern: '^[A-Za-z0-9._-]{1,32}$'}
+        title: {type: string, minLength: 3, maxLength: 200}
+        body: {type: string, minLength: 20, maxLength: 100000, description: 'Markdown; {{PLACEHOLDERS}} must be filled before publishing'}
+    LegalDocument:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        language: {type: string}
+        version: {type: string}
+        title: {type: string}
+        body: {type: string}
+        status: {type: string, enum: [draft, published, retired]}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
     Created:
       type: object
       required: [id]
@@ -670,6 +782,9 @@ components:
         purpose: {type: string, enum: [care, research, product_improvement, model_training]}
         granted: {type: boolean}
         version: {type: string, pattern: '^[A-Za-z0-9._-]{1,32}$', description: Version of the consent form the patient read}
+        given_by: {type: string, enum: [participant, representative], default: participant, description: ICMR - a legally authorised or nominated representative when the patient cannot consent}
+        representative: {type: string, maxLength: 120, description: name and relationship; required when given_by is representative}
+        witness: {type: string, maxLength: 120, description: impartial witness when the person cannot read}
     Consent:
       type: object
       required: [purpose, granted, version, recorded_at]
@@ -679,6 +794,10 @@ components:
         version: {type: string}
         recorded_by: {type: [string, 'null'], format: uuid}
         recorded_at: {type: string, format: date-time}
+        given_by: {type: string, enum: [participant, representative]}
+        representative: {type: [string, 'null']}
+        witness: {type: [string, 'null']}
+        method: {type: string, enum: [portal, app], description: portal - from the signed form; app - the patient's own choice}
     Outcomes:
       type: object
       properties:

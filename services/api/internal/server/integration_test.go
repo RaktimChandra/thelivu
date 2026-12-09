@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -527,8 +527,128 @@ func TestIntegration(t *testing.T) {
 	if code, _ := call("POST", "/v1/staff/"+staffAID(t, ctx, owner)+"/reset-2fa", tokRoot, nil); code != 204 {
 		t.Fatalf("reset 2fa: %d", code)
 	}
-	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery"}); code != 200 {
+	code, relog := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "a@srm.test", "password": "correct horse battery"})
+	if code != 200 {
 		t.Fatalf("login after reset: %d", code)
+	}
+	tokA = relog["access_token"].(string)
+
+	// ---------------------------------------------------------------- legal (0006)
+	code, tp := call("GET", "/v1/legal/templates", tokRoot, nil)
+	if code != 200 || len(tp["templates"].([]any)) < 7 {
+		t.Fatalf("templates: %d %v", code, tp)
+	}
+	if code, _ := call("GET", "/v1/legal/templates", tokA, nil); code != 403 {
+		t.Fatalf("clinic admin must not manage templates: %d", code)
+	}
+	fill := func(kind, lang string) string {
+		for _, x := range tp["templates"].([]any) {
+			m := x.(map[string]any)
+			if m["kind"] == kind && m["language"] == lang {
+				body := m["body"].(string)
+				for _, ph := range []string{"CLINIC_NAME", "OWNER_NAME", "RETENTION", "HOSTING_REGION", "GRIEVANCE_CONTACT", "GRIEVANCE_DAYS",
+					"PLAN", "FEES", "PAYMENT_TERMS", "NOTICE_DAYS", "AVAILABILITY", "EXPORT_DAYS", "LIABILITY_CLAUSE", "JURISDICTION_CITY",
+					"SUBPROCESSOR_NOTICE_DAYS", "HOSTING_PROVIDER"} {
+					body = strings.ReplaceAll(body, "{{"+ph+"}}", "test value")
+				}
+				return body
+			}
+		}
+		t.Fatalf("no template %s/%s", kind, lang)
+		return ""
+	}
+	mk := func(kind, lang, body string) string {
+		code, d := call("POST", "/v1/legal/documents", tokRoot, map[string]string{"kind": kind, "language": lang, "version": "2026-12", "title": kind, "body": body})
+		if code != 201 {
+			t.Fatalf("create %s: %d %v", kind, code, d)
+		}
+		return d["id"].(string)
+	}
+	// Placeholders block publishing.
+	raw := mk("clinic_agreement", "en", "# Agreement\n\nBetween {{OWNER_NAME}} and the clinic, plan {{PLAN}}.")
+	if code, pr := call("POST", "/v1/legal/documents/"+raw+"/publish", tokRoot, nil); code != 422 || !strings.Contains(pr["detail"].(string), "{{OWNER_NAME}}") {
+		t.Fatalf("publish with placeholders: %d %v", code, pr)
+	}
+	if code, _ := call("PUT", "/v1/legal/documents/"+raw, tokRoot, map[string]string{"version": "2026-12", "title": "Clinic agreement", "body": fill("clinic_agreement", "en")}); code != 204 {
+		t.Fatalf("edit draft: %d", code)
+	}
+	terms := mk("staff_terms", "en", fill("staff_terms", "en"))
+	if code, _ := call("GET", "/v1/patients", tokA, nil); code != 200 {
+		t.Fatalf("drafts must not gate anyone: %d", code)
+	}
+	if code, l := call("GET", "/v1/legal/documents", tokA, nil); code != 200 || len(l["documents"].([]any)) != 0 {
+		t.Fatalf("staff must not see drafts: %d %v", code, l)
+	}
+	for _, id := range []string{raw, terms} {
+		if code, _ := call("POST", "/v1/legal/documents/"+id+"/publish", tokRoot, nil); code != 204 {
+			t.Fatalf("publish: %d", code)
+		}
+	}
+	if code, _ := call("PUT", "/v1/legal/documents/"+terms, tokRoot, map[string]string{"version": "2026-12", "title": "x x x", "body": "changed after publishing, long enough"}); code != 409 {
+		t.Fatalf("published documents must not change: %d", code)
+	}
+	code, gate := call("GET", "/v1/patients", tokA, nil)
+	if code != 403 || gate["code"] != "agreements_required" {
+		t.Fatalf("published agreements must gate clinic staff: %d %v", code, gate)
+	}
+	code, pend := call("GET", "/v1/legal/pending", tokA, nil)
+	if code != 200 || len(pend["pending"].([]any)) != 2 {
+		t.Fatalf("pending: %d %v", code, pend)
+	}
+	for _, x := range pend["pending"].([]any) {
+		id := x.(map[string]any)["id"].(string)
+		if code, _ := call("POST", "/v1/legal/accept", tokA, map[string]string{"document_id": id}); code != 204 {
+			t.Fatalf("accept %s: %d", x.(map[string]any)["kind"], code)
+		}
+	}
+	if code, _ := call("GET", "/v1/patients", tokA, nil); code != 200 {
+		t.Fatalf("after accepting, work continues: %d", code)
+	}
+	if code, acc := call("GET", "/v1/legal/acceptances", tokRoot, nil); code != 200 || len(acc["acceptances"].([]any)) != 2 {
+		t.Fatalf("acceptances: %d %v", code, acc)
+	}
+	// Patient: notice in their language, acknowledgement, optional choices.
+	notice := mk("patient_notice", "ta", fill("patient_notice", "ta"))
+	if code, _ := call("POST", "/v1/legal/documents/"+notice+"/publish", tokRoot, nil); code != 204 {
+		t.Fatalf("publish notice: %d", code)
+	}
+	_, pl2 := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"})
+	tokP3 := pl2["access_token"].(string)
+	code, ml := call("GET", "/v1/me/legal", tokP3, nil)
+	if code != 200 || ml["acknowledged"] != false || ml["notice"].(map[string]any)["language"] != "ta" || !strings.Contains(ml["notice"].(map[string]any)["body"].(string), "2026-12") {
+		t.Fatalf("my legal: %d %v", code, ml["acknowledged"])
+	}
+	if code, _ := call("POST", "/v1/me/legal/accept", tokP3, map[string]any{"document_id": notice, "choices": map[string]bool{"care": false}}); code != 422 {
+		t.Fatalf("a patient must not change 'care' in the app: %d", code)
+	}
+	if code, _ := call("POST", "/v1/me/legal/accept", tokP3, map[string]any{"document_id": raw, "choices": map[string]bool{}}); code != 404 {
+		t.Fatalf("patients acknowledge only the notice: %d", code)
+	}
+	if code, _ := call("POST", "/v1/me/legal/accept", tokP3, map[string]any{"document_id": notice, "choices": map[string]bool{"research": true}}); code != 204 {
+		t.Fatalf("acknowledge notice: %d", code)
+	}
+	code, ml = call("GET", "/v1/me/legal", tokP3, nil)
+	if ml["acknowledged"] != true || ml["choices"].(map[string]any)["research"] != true {
+		t.Fatalf("after acknowledging: %v", ml)
+	}
+	if code, _ := call("POST", "/v1/me/legal/accept", tokP3, map[string]any{"document_id": notice, "choices": map[string]bool{"research": false}}); code != 204 {
+		t.Fatalf("withdraw in app: %d", code)
+	}
+	var appRows int
+	must(t, owner.QueryRow(ctx, `select count(*) from consents where patient_id = $1 and method = 'app' and purpose = 'research'`, pid).Scan(&appRows))
+	if appRows != 2 {
+		t.Fatalf("expected a grant and a withdrawal recorded from the app, got %d", appRows)
+	}
+	// Consent given by a representative needs their name; witness recorded.
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "care", "granted": true, "version": "ICF-v1", "given_by": "representative"}); code != 422 {
+		t.Fatalf("representative without a name: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "care", "granted": true, "version": "ICF-v1",
+		"given_by": "representative", "representative": "Lakshmi (mother)", "witness": "R. Kumar"}); code != 201 {
+		t.Fatalf("consent by representative: %d", code)
+	}
+	if code, h := call("GET", "/v1/patients/"+pid+"/consents", tokA, nil); code != 200 || h["consents"].([]any)[0].(map[string]any)["representative"] != "Lakshmi (mother)" {
+		t.Fatalf("consent history with representative: %d %v", code, h)
 	}
 
 	fmt.Printf("integration ok: patient %s, %d audit entries\n", tid, audits)

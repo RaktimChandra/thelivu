@@ -14,7 +14,7 @@ func test_shell_screens(t) -> void:
 	var main: Control = load("res://shell/boot.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
-	for s in ["language", "signin", "home", "library", "progress", "settings", "safety", "session_done", "readiness", "daily_life"]:
+	for s in ["language", "signin", "home", "library", "progress", "settings", "safety", "session_done", "readiness", "daily_life", "privacy"]:
 		App.go(s)
 		await get_tree().process_frame
 		await get_tree().process_frame

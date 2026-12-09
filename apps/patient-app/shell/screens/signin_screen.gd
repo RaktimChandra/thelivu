@@ -58,7 +58,7 @@ func _submit() -> void:
 	if not Api.online_enabled() or id.to_upper().contains("DEMO"):
 		App.sign_in(id, _pin.text)
 		Sfx.good()
-		App.go("home")
+		App.go(App.first_screen())
 		return
 	_err.text = I18n.t("signin.wait")
 	_go.disabled = true
@@ -74,7 +74,7 @@ func _on_login(ok: bool, reason: String) -> void:
 	if ok:
 		App.sign_in(_id.text, _pin.text)
 		Sfx.good()
-		App.go("home")
+		App.go(App.first_screen())
 	else:
 		Sfx.gentle()
 		_err.text = I18n.t("signin." + reason)

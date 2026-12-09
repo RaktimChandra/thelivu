@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
-import { loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
+import { AGREEMENTS_EVENT, api, loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
 import type { Session } from "./api/types";
 import Login from "./pages/Login";
 import Patients from "./pages/Patients";
@@ -10,6 +10,8 @@ import Staff from "./pages/Staff";
 import Clinics from "./pages/Clinics";
 import Account from "./pages/Account";
 import Audit from "./pages/Audit";
+import Legal from "./pages/Legal";
+import Agreements from "./pages/Agreements";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession());
@@ -29,7 +31,18 @@ export default function App() {
     window.addEventListener(TWO_FACTOR_EVENT, on2fa);
     return () => window.removeEventListener(TWO_FACTOR_EVENT, on2fa);
   }, [nav]);
+  // Clinic staff must accept the owner's current agreements before working.
+  const [gate, setGate] = useState(false);
+  const staffRole = session?.role === "clinic_admin" || session?.role === "clinician";
+  useEffect(() => {
+    if (!session || !staffRole || session.needsTwoFactor) { setGate(false); return; }
+    api.legalPending(session).then((p) => setGate(p.length > 0)).catch(() => {});
+    const on = () => setGate(true);
+    window.addEventListener(AGREEMENTS_EVENT, on);
+    return () => window.removeEventListener(AGREEMENTS_EVENT, on);
+  }, [session?.token, staffRole, session?.needsTwoFactor]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!session) return <Login onSignIn={(s) => { setEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={ended ? "Your session ended. Please sign in again." : ""} />;
+  if (gate) return <Agreements session={session} onDone={() => setGate(false)} onSignOut={signOut} />;
   const admin = session.role === "clinic_admin" || session.role === "platform_admin";
   return (
     <div className="shell">
@@ -44,6 +57,7 @@ export default function App() {
           {admin && <NavLink to="/staff">Staff</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
           {admin && <NavLink to="/audit">Audit trail</NavLink>}
+          <NavLink to="/legal">{session.role === "platform_admin" ? "Notices & agreements" : "Agreements"}</NavLink>
           <NavLink to="/account">My account</NavLink>
         </nav>
         <div className="who">
@@ -62,6 +76,7 @@ export default function App() {
           {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
           <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
           {admin && <Route path="/audit" element={<Audit session={session} />} />}
+          <Route path="/legal" element={<Legal session={session} />} />
           <Route path="*" element={<Navigate to="/patients" replace />} />
         </Routes>
       </main>

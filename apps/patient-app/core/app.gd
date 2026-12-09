@@ -31,6 +31,14 @@ func first_screen() -> String:
 		return "language"
 	if not signed_in():
 		return "signin"
+	if Privacy.needed():
+		return "privacy"
+	return first_screen_after_privacy()
+
+
+## The next screen once the privacy notice has been dealt with (or could not be
+## fetched right now: the app asks again after the next sync).
+func first_screen_after_privacy() -> String:
 	if needs_readiness():
 		return "readiness"
 	return "home"

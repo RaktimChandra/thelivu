@@ -127,12 +127,16 @@ export interface ConsentIn {
   purpose: ConsentPurpose;
   granted: boolean;
   version: string;
+  given_by?: "participant" | "representative";
+  representative?: string;
+  witness?: string;
 }
 
 /** Append-only consent record; the newest row per purpose is in force. */
 export interface Consent extends ConsentIn {
   recorded_by: string | null;
   recorded_at: string;
+  method?: "portal" | "app";
 }
 
 export interface NewPatient {
@@ -190,6 +194,37 @@ export interface AuditEntry {
   action: string;
   entity: string;
   entity_id: string;
+}
+
+export type LegalKind = "patient_notice" | "clinic_agreement" | "data_processing_agreement" | "staff_terms" | "study_consent";
+
+export interface LegalDocument {
+  id: string;
+  kind: LegalKind;
+  language: "en" | "ta" | "hi";
+  version: string;
+  title: string;
+  body?: string;
+  status: "draft" | "published" | "retired";
+  created_at: string;
+  updated_at: string;
+  published_at: string | null;
+  party?: "staff" | "clinic";
+  can_sign?: boolean;
+}
+
+export interface LegalTemplate { kind: LegalKind; language: "en" | "ta" | "hi"; title: string; body: string }
+
+export interface LegalAcceptance {
+  kind: LegalKind;
+  version: string;
+  language: string;
+  party: "patient" | "staff" | "clinic";
+  party_name: string | null;
+  clinic_name: string | null;
+  accepted_by_name: string | null;
+  accepted_at: string;
+  choices: Record<string, boolean>;
 }
 
 export { MODULES, MODULE_IDS } from "./modules.generated";

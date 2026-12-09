@@ -2,7 +2,7 @@
 // without a backend; otherwise it calls the Thelivu API (contracts/openapi.yaml).
 import { mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
-  Alert, AuditEntry, Clinic, ClinicIn, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
+  Alert, AuditEntry, Clinic, ClinicIn, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
   Session, Staff, StaffIn,
 } from "./types";
 
@@ -13,6 +13,8 @@ const KEY = "thelivu.portal.session";
 export const SIGNED_OUT_EVENT = "thelivu:signed-out";
 /** Fired when an admin must set up two-factor sign-in before anything else. */
 export const TWO_FACTOR_EVENT = "thelivu:two-factor-required";
+/** Fired when the owner has published agreements this user or clinic has not accepted. */
+export const AGREEMENTS_EVENT = "thelivu:agreements-required";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code = "") {
@@ -54,6 +56,7 @@ async function call<T>(s: Session, method: string, path: string, body?: unknown)
     } catch { /* not JSON */ }
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     if (code === "two_factor_required") window.dispatchEvent(new Event(TWO_FACTOR_EVENT));
+    if (code === "agreements_required") window.dispatchEvent(new Event(AGREEMENTS_EVENT));
     throw new ApiError(res.status, detail, code);
   }
   const text = await res.text(); // 201/204 replies may have no body
@@ -102,6 +105,25 @@ let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 let demoClinicRows: Clinic[] | null = null;
 let demoTwoFactor = false;
+
+// Demo legal documents: the shipped templates as drafts, plus the staff terms published.
+// Loaded only in demo mode, as a separate chunk.
+const TEMPLATE_FILES = import.meta.glob("../legal/*.md", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+let TEMPLATES: LegalTemplate[] = [];
+let demoDocs: LegalDocument[] | null = null;
+async function loadDemoLegal(): Promise<LegalDocument[]> {
+  if (demoDocs) return demoDocs;
+  const files = await Promise.all(Object.entries(TEMPLATE_FILES).map(async ([path, load]) => [path, await load()] as const));
+  TEMPLATES = files.map(([path, body]) => {
+    const [kind, language] = path.split("/").pop()!.replace(".md", "").split(".") as [LegalKind, "en" | "ta" | "hi"];
+    return { kind, language, title: body.split("\n")[0].replace(/^# /, ""), body };
+  }).sort((a, b) => (a.kind + a.language).localeCompare(b.kind + b.language));
+  return (demoDocs ??= TEMPLATES.map((t, i) => ({
+    id: `demo-doc-${i}`, kind: t.kind, language: t.language, version: "2026-12", title: t.title, body: t.body,
+    status: "draft" as const, created_at: "2026-12-10T08:00:00Z", updated_at: "2026-12-10T08:00:00Z", published_at: null,
+  })));
+}
+const demoAcceptances: LegalAcceptance[] = [];
 const demoId = () => crypto.randomUUID();
 
 const demoOverrides = new Map<string, Override>();
@@ -204,7 +226,7 @@ export const api = {
     s.demo ? demoConsents.get(id) ?? mockConsents(id) : (await call<{ consents: Consent[] }>(s, "GET", `/v1/patients/${id}/consents`)).consents,
   recordConsent: async (s: Session, id: string, c: ConsentIn): Promise<void> => {
     if (s.demo) {
-      const row: Consent = { ...c, recorded_by: null, recorded_at: new Date().toISOString() };
+      const row: Consent = { ...c, method: "portal", recorded_by: null, recorded_at: new Date().toISOString() };
       demoConsents.set(id, [row, ...(demoConsents.get(id) ?? mockConsents(id))]);
       return;
     }
@@ -249,6 +271,65 @@ export const api = {
     const q = before ? `?before=${encodeURIComponent(before)}` : "";
     return (await call<{ entries: AuditEntry[] }>(s, "GET", `/v1/audit${q}`)).entries;
   },
+  legalTemplates: async (s: Session): Promise<LegalTemplate[]> =>
+    s.demo ? (await loadDemoLegal(), TEMPLATES) : (await call<{ templates: LegalTemplate[] }>(s, "GET", "/v1/legal/templates")).templates,
+  legalDocuments: async (s: Session): Promise<LegalDocument[]> =>
+    s.demo ? (await loadDemoLegal()).map(({ body: _b, ...d }) => ({ ...d })) : (await call<{ documents: LegalDocument[] }>(s, "GET", "/v1/legal/documents")).documents,
+  legalDocument: async (s: Session, id: string): Promise<{ document: LegalDocument; placeholders: string[] }> => {
+    if (s.demo) {
+      const d = (await loadDemoLegal()).find((x) => x.id === id);
+      if (!d) throw new ApiError(404, "Not found");
+      const ph = [...new Set((d.body ?? "").match(/\{\{[A-Z_]+\}\}/g) ?? [])].filter((x) => x !== "{{VERSION}}" && x !== "{{DATE}}");
+      return { document: { ...d }, placeholders: ph };
+    }
+    return call(s, "GET", `/v1/legal/documents/${id}`);
+  },
+  createLegal: async (s: Session, d: { kind: LegalKind; language: string; version: string; title: string; body: string }): Promise<string> => {
+    if (s.demo) {
+      if ((await loadDemoLegal()).some((x) => x.kind === d.kind && x.language === d.language && x.version === d.version)) throw new ApiError(409, "That version already exists.");
+      const id = demoId();
+      (await loadDemoLegal()).unshift({ ...d, id, language: d.language as "en", status: "draft", created_at: new Date().toISOString(), updated_at: new Date().toISOString(), published_at: null });
+      return id;
+    }
+    return (await call<{ id: string }>(s, "POST", "/v1/legal/documents", d)).id;
+  },
+  updateLegal: async (s: Session, id: string, d: { version: string; title: string; body: string }): Promise<void> => {
+    if (s.demo) {
+      const x = (await loadDemoLegal()).find((y) => y.id === id);
+      if (x) Object.assign(x, d, { updated_at: new Date().toISOString() });
+      return;
+    }
+    return call<void>(s, "PUT", `/v1/legal/documents/${id}`, d);
+  },
+  publishLegal: async (s: Session, id: string): Promise<void> => {
+    if (s.demo) {
+      const x = (await loadDemoLegal()).find((y) => y.id === id)!;
+      const left = (await api.legalDocument(s, id)).placeholders;
+      if (left.length) throw new ApiError(422, `Fill in first: ${left.join(", ")}`);
+      (await loadDemoLegal()).forEach((y) => { if (y.kind === x.kind && y.language === x.language && y.status === "published") y.status = "retired"; });
+      x.status = "published";
+      x.published_at = new Date().toISOString();
+      x.body = (x.body ?? "").replaceAll("{{VERSION}}", x.version).replaceAll("{{DATE}}", new Date().toLocaleDateString("en-IN", { dateStyle: "long" }));
+      return;
+    }
+    return call<void>(s, "POST", `/v1/legal/documents/${id}/publish`);
+  },
+  legalPending: async (s: Session): Promise<LegalDocument[]> => {
+    if (!s.demo) return (await call<{ pending: LegalDocument[] }>(s, "GET", "/v1/legal/pending")).pending;
+    if (s.role === "platform_admin") return [];
+    // Demo: documents the demo owner published in this browser tab, not yet accepted.
+    return (await loadDemoLegal()).filter((d) => d.status === "published" && d.language === "en" && ["staff_terms", "clinic_agreement", "data_processing_agreement"].includes(d.kind)
+      && !demoAcceptances.some((a) => a.kind === d.kind && a.version === d.version))
+      .map((d) => ({ ...d, party: d.kind === "staff_terms" ? "staff" as const : "clinic" as const, can_sign: d.kind === "staff_terms" || s.role === "clinic_admin" }));
+  },
+  acceptLegal: async (s: Session, id: string): Promise<void> => {
+    if (!s.demo) return call<void>(s, "POST", "/v1/legal/accept", { document_id: id });
+    const d = (await loadDemoLegal()).find((x) => x.id === id);
+    if (d) demoAcceptances.unshift({ kind: d.kind, version: d.version, language: d.language, party: d.kind === "staff_terms" ? "staff" : "clinic",
+      party_name: d.kind === "staff_terms" ? s.name : "Demo Clinic", clinic_name: "Demo Clinic", accepted_by_name: s.name, accepted_at: new Date().toISOString(), choices: {} });
+  },
+  legalAcceptances: async (s: Session): Promise<LegalAcceptance[]> =>
+    s.demo ? demoAcceptances : (await call<{ acceptances: LegalAcceptance[] }>(s, "GET", "/v1/legal/acceptances")).acceptances,
   putOverride: async (s: Session, id: string, module: string, o: Override): Promise<void> => {
     if (s.demo) {
       demoOverrides.set(`${id}/${module}`, o);

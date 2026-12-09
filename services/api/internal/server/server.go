@@ -56,7 +56,7 @@ func (s *Server) Handler() http.Handler {
 	req := func(roles []string, h http.HandlerFunc) http.HandlerFunc {
 		return auth.Require(s.cfg.TokenSecret, roles, func(w http.ResponseWriter, r *http.Request, code int, msg string) {
 			httpx.Problem(w, r, code, http.StatusText(code), msg)
-		}, s.twoFactorGate(h))
+		}, s.twoFactorGate(s.agreementGate(h)))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", s.ready)
@@ -84,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 
 	s.accountRoutes(mux, req)
 	s.twoFactorRoutes(mux, req)
+	s.legalRoutes(mux, req)
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {

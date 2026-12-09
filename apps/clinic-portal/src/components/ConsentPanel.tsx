@@ -16,6 +16,11 @@ const PURPOSES: { id: ConsentPurpose; name: string; what: string }[] = [
 export function ConsentPanel({ session, patientId }: { session: Session; patientId: string }) {
   const [rows, setRows] = useState<Consent[] | null>(null);
   const [version, setVersion] = useState("SCARF-ICF-v1");
+  // ICMR 2017: a legally authorised representative signs when the patient cannot
+  // consent; an impartial witness attends when the person cannot read.
+  const [givenBy, setGivenBy] = useState<"participant" | "representative">("participant");
+  const [rep, setRep] = useState("");
+  const [witness, setWitness] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = () => api.consents(session, patientId).then(setRows).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
   useEffect(() => { load(); }, [session, patientId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -23,8 +28,13 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
   const current = (p: ConsentPurpose) => rows?.find((r) => r.purpose === p);
   const record = async (purpose: ConsentPurpose, granted: boolean) => {
     if (!granted && !(await confirmAction("Record that the patient has withdrawn this consent? It applies from now on.", "Record withdrawal"))) return;
+    if (granted && givenBy === "representative" && rep.trim().length < 3) {
+      setMsg({ ok: false, text: "Enter the representative's name and relationship (for example, Lakshmi, mother)." });
+      return;
+    }
     try {
-      await api.recordConsent(session, patientId, { purpose, granted, version });
+      await api.recordConsent(session, patientId, { purpose, granted, version, given_by: givenBy,
+        ...(givenBy === "representative" ? { representative: rep.trim() } : {}), ...(witness.trim() ? { witness: witness.trim() } : {}) });
       setMsg({ ok: true, text: `${granted ? "Consent recorded" : "Withdrawal recorded"}: ${PURPOSES.find((x) => x.id === purpose)?.name}.` });
       load();
     } catch (e) {
@@ -39,6 +49,22 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
       <label className="inline">Consent form version
         <input value={version} onChange={(e) => setVersion(e.target.value)} pattern="[A-Za-z0-9._\-]{1,32}" maxLength={32} style={{ width: 180, marginLeft: 8 }} />
       </label>
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
+        <label className="inline">Signed by
+          <select value={givenBy} onChange={(e) => setGivenBy(e.target.value as "participant")} style={{ marginLeft: 8 }}>
+            <option value="participant">the patient</option>
+            <option value="representative">a legal representative</option>
+          </select>
+        </label>
+        {givenBy === "representative" && (
+          <label className="inline">Name and relationship
+            <input value={rep} onChange={(e) => setRep(e.target.value)} maxLength={120} placeholder="e.g. Lakshmi, mother" style={{ width: 200, marginLeft: 8 }} />
+          </label>
+        )}
+        <label className="inline">Impartial witness (if the signer cannot read)
+          <input value={witness} onChange={(e) => setWitness(e.target.value)} maxLength={120} style={{ width: 180, marginLeft: 8 }} />
+        </label>
+      </div>
       <table className="tbl" style={{ marginTop: 12 }}>
         <thead><tr><th>Purpose</th><th>Status</th><th>Since</th><th /></tr></thead>
         <tbody>
@@ -48,7 +74,12 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
               <tr key={p.id}>
                 <td><b>{p.name}</b><div className="sub">{p.what}</div></td>
                 <td>{!c ? <span className="pill no">not recorded</span> : c.granted ? <span className="pill ok">granted</span> : <span className="pill warn">withdrawn</span>}</td>
-                <td className="sub">{c ? `${new Date(c.recorded_at).toLocaleDateString("en-IN")} · ${c.version}` : "—"}</td>
+                <td className="sub">{c ? <>
+                  {new Date(c.recorded_at).toLocaleDateString("en-IN")} · {c.version}
+                  {c.method === "app" && <div>chosen by the patient in the app</div>}
+                  {c.given_by === "representative" && <div>by {c.representative}</div>}
+                  {c.witness && <div>witness: {c.witness}</div>}
+                </> : "—"}</td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   {c?.granted
                     ? <button type="button" className="btn ghost sm" onClick={() => record(p.id, false)}>Record withdrawal</button>
