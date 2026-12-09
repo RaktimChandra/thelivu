@@ -1,29 +1,222 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://thelivu.in/schemas/module/1.0",
+  "$id": "https://thelivu.in/schemas/module/1.1",
   "title": "Thelivu game module manifest (module.json)",
   "type": "object",
-  "required": ["id", "domain", "version", "sdk", "entry", "levels", "themes", "default_theme", "trials"],
+  "required": [
+    "id",
+    "domain",
+    "version",
+    "sdk",
+    "entry",
+    "levels",
+    "themes",
+    "default_theme",
+    "trials"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^d[1-7]_[a-z0-9_]{2,40}$"},
-    "domain": {"enum": ["speed", "attention", "working_memory", "verbal", "visual", "reasoning", "social"]},
-    "status": {"enum": ["official", "alternative"], "default": "official"},
-    "replaces": {"type": "string"},
-    "order": {"type": "integer"},
-    "protocol_ref": {"type": "string"},
-    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
-    "sdk": {"type": "string", "pattern": "^1\\.\\d+$"},
-    "entry": {"type": "string", "pattern": "\\.gd$"},
-    "levels": {"type": "string", "pattern": "\\.json$"},
-    "themes": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-    "default_theme": {"type": "string"},
-    "trials": {"type": "object", "required": ["practice", "main"],
-      "properties": {"practice": {"type": "integer", "minimum": 1}, "main": {"type": "integer", "minimum": 4}}},
-    "start_level": {"type": "integer", "minimum": 1},
-    "minutes": {"type": "number", "minimum": 1},
-    "mechanism": {"type": "string"},
-    "metrics": {"type": "array", "items": {"type": "string"}},
-    "stair_success": {"type": "string"},
-    "research": {"type": "string"}
-  }
+    "id": {
+      "type": "string",
+      "pattern": "^(d[1-7]|x)_[a-z0-9_]{2,40}$",
+      "description": "d<domain number>_<slug>; archived packs use x_<slug>."
+    },
+    "domain": {
+      "enum": [
+        "speed",
+        "attention",
+        "working_memory",
+        "verbal",
+        "visual",
+        "reasoning",
+        "social"
+      ]
+    },
+    "status": {
+      "enum": [
+        "official",
+        "alternative",
+        "archived"
+      ],
+      "default": "official"
+    },
+    "replaces": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer"
+    },
+    "protocol_ref": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "sdk": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "\\.gd$"
+    },
+    "levels": {
+      "type": "string",
+      "pattern": "\\.json$"
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "default_theme": {
+      "type": "string"
+    },
+    "trials": {
+      "type": "object",
+      "required": [
+        "practice",
+        "main"
+      ],
+      "properties": {
+        "practice": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "main": {
+          "type": "integer",
+          "minimum": 4
+        }
+      }
+    },
+    "start_level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "minutes": {
+      "type": "number",
+      "minimum": 1
+    },
+    "mechanism": {
+      "type": "string"
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stair_success": {
+      "type": "string"
+    },
+    "research": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "object",
+      "required": [
+        "date",
+        "reason",
+        "former_id"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "former_id": {
+          "type": "string"
+        }
+      }
+    },
+    "practice_level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "client_task": {
+      "type": "string",
+      "pattern": "^[1-7]\\.[1-3]$",
+      "description": "Task number in the client's 2026-12-01 design (domain.task)."
+    },
+    "primary_target": {
+      "type": "string",
+      "description": "The one cognitive process the task trains (client rule C1)."
+    },
+    "secondary_demands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "measures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "difficulty_variable_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "Level-table fields in the order they are raised; each level step changes exactly one (C5)."
+    },
+    "accessibility": {
+      "type": "object",
+      "properties": {
+        "needs_reading": {
+          "type": "boolean"
+        },
+        "needs_audio": {
+          "type": "boolean"
+        },
+        "needs_speed": {
+          "type": "boolean"
+        },
+        "captions": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "scenario": {
+      "type": "string"
+    },
+    "claims": {
+      "const": "training prototype; not a validated assessment"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "archived"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "pattern": "^x_"
+          }
+        }
+      }
+    }
+  ]
 }

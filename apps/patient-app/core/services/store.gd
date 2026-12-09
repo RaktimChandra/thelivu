@@ -7,7 +7,8 @@ extends Node
 
 const STATE_PATH := "user://thelivu_state.dat"
 const KEY_PATH := "user://thelivu_key.dat"
-const STATE_VERSION := 1
+## v2 (Dec 2026): block-based adaptation, readiness, strategy and transfer logs.
+const STATE_VERSION := 2
 
 var _state: Dictionary = {}
 var _key := ""
@@ -24,21 +25,26 @@ func _ready() -> void:
 func _defaults() -> Dictionary:
 	return {
 		"version": STATE_VERSION,
-		"profile": {"patient_id": "", "display_name": "", "language": "", "clinic_id": "", "signed_in": false},
+		"profile": {"patient_id": "", "display_name": "", "language": "", "clinic_id": "", "signed_in": false,
+			"readiness": {}},
 		"settings": {
 			"text_scale": 1.0, "high_contrast": false, "sound": true, "voice": true,
+			"captions": false, "reading_support": false,
+			"adapt": {},     # clinic overrides of AppConfig.ADAPT (ADR-0008)
 			"session_budget_min": AppConfig.SESSION_BUDGET_MIN,
 			"block_games": AppConfig.SESSION_BLOCK_GAMES,
 			"rest_seconds": AppConfig.REST_SECONDS,
 			"complete_min_minutes": AppConfig.COMPLETE_MIN_MINUTES,
 			"complete_min_games": AppConfig.COMPLETE_MIN_GAMES,
 		},
-		"modules": {},       # module_id -> {level, theme, window:[0/1...], plays, last_result}
+		"modules": {},       # module_id -> {level, theme, blocks:[...], plays, last_result, last_decision}
 		"overrides": {},     # module_id -> clinician difficulty override (see apply_override)
 		"days": {},          # "YYYY-MM-DD" -> {signed_in, minutes, games, complete}
 		"domain_minutes": {},# "YYYY-Www" -> {domain: minutes}
 		"session": {},       # in-progress session (resumable)
 		"alerts": [],
+		"strategy": [],      # [{module_id, answer, at}]  (client C11, ADR-0009)
+		"transfer": [],      # [{module_id, rating, at}]  (client C4/C12, ADR-0009)
 	}
 
 
@@ -71,7 +77,7 @@ func settings() -> Dictionary:
 func module_state(module_id: String) -> Dictionary:
 	var mods: Dictionary = _state["modules"]
 	if not mods.has(module_id):
-		mods[module_id] = {"level": -1, "theme": "", "window": [], "plays": 0, "last_result": {}}
+		mods[module_id] = {"level": -1, "theme": "", "blocks": [], "plays": 0, "last_result": {}, "last_decision": {}}
 	return mods[module_id]
 
 

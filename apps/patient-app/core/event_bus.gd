@@ -10,3 +10,5 @@ signal game_finished(module_id: String, result: Dictionary)
 signal level_changed(module_id: String, old_level: int, new_level: int)
 signal safety_requested(context: String)
 signal session_completed(summary: Dictionary)
+## A non-trial telemetry event was recorded (block, strategy, transfer, hint, readiness).
+signal event_recorded(event: Dictionary)

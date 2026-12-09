@@ -22,7 +22,10 @@ func build() -> void:
 		App.go("home")
 		return
 	_theme_id = App.module_theme(module_id)
-	if params.get("autostart", false):
+	if params.has("review"):
+		_phase = "review"
+		_show_review(params.review)
+	elif params.get("autostart", false):
 		_begin(false)
 	else:
 		_show_intro()
@@ -252,6 +255,8 @@ func _show_review(r: Dictionary) -> void:
 		go.grab_focus.call_deferred()
 		return
 	var pts := App.points_for(r)
+	var dec: Dictionary = r.get("decision", {})
+	var fatigue: bool = bool(dec.get("fatigue", r.get("fatigue", false)))
 	b.add_child(Ui.title(I18n.t("review.well_done"), Ui.SIZE_XL))
 	var card := Ui.card(Ui.NIGHT, 30, 28, Color.TRANSPARENT)
 	var g := GridContainer.new()
@@ -259,23 +264,34 @@ func _show_review(r: Dictionary) -> void:
 	g.add_theme_constant_override("h_separation", Ui.s(20))
 	g.add_theme_constant_override("v_separation", Ui.s(20))
 	card.add_child(g)
-	_stat(g, "%d%%" % roundi(float(r.accuracy) * 100.0), I18n.t("review.accuracy"))
+	_stat(g, "%d%%" % roundi(float(r.success_rate) * 100.0), I18n.t("review.accuracy"))
 	_stat(g, ("%.1f s" % (float(r.rt_median_ms) / 1000.0)) if int(r.rt_median_ms) > 0 else "–", I18n.t("review.typical_time"))
-	_stat(g, "%d" % r.level_end, I18n.t("review.level", {"n": r.level_start}))
+	_stat(g, "%d" % int(r.level_end), I18n.t("review.next_level"))
 	_stat(g, "+%d" % pts, I18n.t("review.points"))
 	b.add_child(card)
-	var msg := I18n.t("review.level_up") if r.level_end > r.level_start else (I18n.t("review.steady") if r.level_end == r.level_start else I18n.t("review.eased"))
-	b.add_child(Ui.label(msg, Ui.SIZE_M, Ui.INK, false))
-	var tip := Ui.card(Ui.TURMERIC_SOFT, 20, 18, Color.TRANSPARENT)
-	tip.add_child(Ui.label(I18n.t("%s.tip" % module_id), Ui.SIZE_S, Color("6a4a0e")))
-	b.add_child(tip)
+	b.add_child(Ui.label(_decision_text(dec, fatigue), Ui.SIZE_M, Ui.INK, false))
+	if fatigue:
+		Telemetry.event("break_offer", {"module_id": module_id, "level": r.level, "reason": "fatigue"})
+		var rest := Ui.button(I18n.t("review.take_break"), "warm", Ui.SIZE_M, 96)
+		rest.pressed.connect(func():
+			if in_session and App.in_session:
+				App.continue_session(r)
+			else:
+				App.go("rest", {"next": ""}))
+		b.add_child(rest)
+	if App.strategy_due(module_id, r.practice):
+		b.add_child(_strategy_card())
+	if I18n.has("%s.transfer_title" % module_id):
+		var tr := Ui.button(I18n.t("review.try_daily_life"), "soft", Ui.SIZE_S, 84, "home")
+		tr.pressed.connect(func(): App.go("daily_life", {"focus": module_id}))
+		b.add_child(tr)
 	if in_session and App.in_session:
 		var next := Ui.button(I18n.t("review.continue"), "primary", Ui.SIZE_L, 120)
 		next.pressed.connect(func(): App.continue_session(r))
 		b.add_child(next)
 		var end := Ui.button(I18n.t("review.end_for_today"), "ghost", Ui.SIZE_M)
 		end.pressed.connect(func():
-			App.engine.after_game(r.module_id, float(r.active_ms) / 60000.0, r.success_rate, r.level_end >= r.level_max)
+			App.engine.after_game(r.module_id, float(r.active_ms) / 60000.0, float(r.success_rate), int(r.level_end) >= int(r.level_max))
 			App.finish_session())
 		b.add_child(end)
 		next.grab_focus.call_deferred()
@@ -287,6 +303,44 @@ func _show_review(r: Dictionary) -> void:
 		lib.pressed.connect(func(): App.go("library"))
 		b.add_child(lib)
 		again.grab_focus.call_deferred()
+
+
+## Plain-language explanation of the block decision (ADR-0008).
+func _decision_text(dec: Dictionary, fatigue: bool) -> String:
+	if fatigue:
+		return I18n.t("review.tired")
+	match str(dec.get("decision", "stay")):
+		"up":
+			return I18n.t("review.level_up")
+		"down":
+			return I18n.t("review.eased")
+		"locked":
+			return I18n.t("review.clinic_level")
+	return I18n.t("review.steady")
+
+
+## Strategy prompt (client C11): the task's own question, four answers, logged separately.
+func _strategy_card() -> Control:
+	var c := Ui.card(Ui.TEAL_SOFT, 22, 20, Color.TRANSPARENT)
+	var v := Ui.vbox(12)
+	c.add_child(v)
+	v.add_child(Ui.label(I18n.t("review.strategy_title"), Ui.SIZE_XS, Ui.TEAL_DARK, true))
+	v.add_child(Ui.label(I18n.t("%s.strategy" % module_id), Ui.SIZE_M, Ui.INK, true))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", Ui.s(10))
+	flow.add_theme_constant_override("v_separation", Ui.s(10))
+	v.add_child(flow)
+	for a in ["helped", "little", "not_really", "other"]:
+		var btn := Ui.button(I18n.t("strategy." + a), "ghost", Ui.SIZE_S, 76)
+		btn.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var ans: String = a
+		btn.pressed.connect(func():
+			App.record_strategy(module_id, ans)
+			for ch in v.get_children():
+				ch.queue_free()
+			v.add_child(Ui.label(I18n.t("strategy.thanks"), Ui.SIZE_M, Ui.TEAL_DARK, true)))
+		flow.add_child(btn)
+	return c
 
 
 func _stat(g: GridContainer, big: String, small: String) -> void:

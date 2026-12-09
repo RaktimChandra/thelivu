@@ -18,4 +18,10 @@ for m in sorted((ROOT / "apps/patient-app/modules").rglob("module.json")):
 media = json.loads((C / "schemas/media-manifest.schema.json").read_text())
 jsonschema.validate(json.loads((ROOT / "apps/patient-app/assets/media/manifest.json").read_text()), media)
 print("ok  media manifest")
+ev = json.loads((C / "schemas/app-event.schema.json").read_text())
+for ex in sorted((C / "examples").glob("event-*.json")):
+    try:
+        jsonschema.validate(json.loads(ex.read_text()), ev); print("ok ", ex.relative_to(ROOT))
+    except jsonschema.ValidationError as e:
+        errors += 1; print("ERR", ex.relative_to(ROOT), e.message)
 sys.exit(1 if errors else 0)

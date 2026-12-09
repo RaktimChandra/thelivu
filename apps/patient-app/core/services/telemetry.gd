@@ -1,10 +1,13 @@
-## Trial-level telemetry (feature G-01, P-01).
-## Every trial is validated against contracts/schemas/telemetry-trial.schema.json
-## fields, queued on disk, and uploaded in batches when the network allows.
-## Events are idempotent: the server deduplicates by event_id.
+## Telemetry (offline-first). Two queues, both idempotent on event_id:
+##  - trials: one row per trial (contracts/schemas/trial-event.schema.json)
+##  - events: everything else the client spec asks to track separately (ADR-0009):
+##    block results, strategy responses, transfer logs, hints, readiness checks,
+##    break offers (contracts/schemas/app-event.schema.json).
 extends Node
 
 const QUEUE_PATH := "user://telemetry_queue.jsonl"
+const EVENTS_PATH := "user://events_queue.jsonl"
+const EVENT_TYPES := ["block", "strategy_response", "transfer_log", "hint", "readiness", "break_offer", "session"]
 const BATCH_SIZE := 200
 const REQUIRED := ["event_id", "session_id", "module_id", "module_version", "theme_id", "level",
 	"index", "practice", "outcome", "correct", "rt_ms", "t_onset_ms", "recorded_at"]
@@ -35,13 +38,33 @@ func record(trial: Dictionary) -> Dictionary:
 	trial["schema_version"] = AppConfig.SCHEMA_VERSION
 	for k in REQUIRED:
 		assert(trial.has(k), "Telemetry: trial missing required field '%s'" % k)
-	var f := FileAccess.open(QUEUE_PATH, FileAccess.READ_WRITE if FileAccess.file_exists(QUEUE_PATH) else FileAccess.WRITE)
-	if f:
-		f.seek_end()
-		f.store_line(JSON.stringify(trial))
+	_append(QUEUE_PATH, trial)
 	_count += 1
 	Bus.trial_recorded.emit(trial)
 	return trial
+
+
+## Record a non-trial event. `type` must be one of EVENT_TYPES.
+func event(type: String, data: Dictionary) -> Dictionary:
+	assert(type in EVENT_TYPES, "Telemetry: unknown event type '%s'" % type)
+	var e := {"event_id": _uuid(), "session_id": session_id, "type": type, "data": data,
+		"recorded_at": Time.get_datetime_string_from_system(true) + "Z", "schema_version": AppConfig.SCHEMA_VERSION}
+	_append(EVENTS_PATH, e)
+	Bus.event_recorded.emit(e)
+	return e
+
+
+func _append(path: String, row: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f:
+		f.seek_end()
+		f.store_line(JSON.stringify(row))
+
+
+func pending_events() -> int:
+	if not FileAccess.file_exists(EVENTS_PATH):
+		return 0
+	return FileAccess.get_file_as_string(EVENTS_PATH).count("\n")
 
 
 func pending_count() -> int:
@@ -50,26 +73,37 @@ func pending_count() -> int:
 	return FileAccess.get_file_as_string(QUEUE_PATH).count("\n")
 
 
-## Upload queued trials to the API (offline-first; safe to call any time).
+## Upload queued trials, then queued events, to the API (offline-first; safe to call any time).
+## One request is in flight at a time; each queue is trimmed only after a 2xx reply, and the
+## server ignores duplicate event_ids, so a retry after a lost reply is harmless.
 func sync(api_base: String, token: String) -> void:
-	if _sending or api_base == "" or not FileAccess.file_exists(QUEUE_PATH):
+	if _sending or api_base == "":
 		return
-	var lines := FileAccess.get_file_as_string(QUEUE_PATH).split("\n", false)
-	if lines.is_empty():
+	for q in [[QUEUE_PATH, "/v1/telemetry/trials:batch", "trials"], [EVENTS_PATH, "/v1/events:batch", "events"]]:
+		var batch := _read_batch(q[0])
+		if batch.is_empty():
+			continue
+		_sending = true
+		var headers := ["Content-Type: application/json", "Authorization: Bearer " + token]
+		var err := _http.request(api_base + q[1], headers, HTTPClient.METHOD_POST, JSON.stringify({q[2]: batch}))
+		if err != OK:
+			_sending = false
+			return
+		set_meta("sent_n", batch.size())
+		set_meta("sent_path", q[0])
+		set_meta("sync_args", [api_base, token])
 		return
+
+
+func _read_batch(path: String) -> Array:
 	var batch := []
-	for l in lines.slice(0, BATCH_SIZE):
+	if not FileAccess.file_exists(path):
+		return batch
+	for l in FileAccess.get_file_as_string(path).split("\n", false).slice(0, BATCH_SIZE):
 		var parsed: Variant = JSON.parse_string(l)
 		if typeof(parsed) == TYPE_DICTIONARY:
 			batch.append(parsed)
-	_sending = true
-	var headers := ["Content-Type: application/json", "Authorization: Bearer " + token]
-	var err := _http.request(api_base + "/v1/telemetry/trials:batch", headers, HTTPClient.METHOD_POST,
-		JSON.stringify({"trials": batch}))
-	if err != OK:
-		_sending = false
-	else:
-		set_meta("sent_n", batch.size())
+	return batch
 
 
 func _on_sent(_result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
@@ -77,11 +111,15 @@ func _on_sent(_result: int, code: int, _headers: PackedStringArray, _body: Packe
 	if code < 200 or code >= 300:
 		return
 	var n: int = get_meta("sent_n", 0)
-	var lines := FileAccess.get_file_as_string(QUEUE_PATH).split("\n", false)
-	var rest := lines.slice(n)
-	var f := FileAccess.open(QUEUE_PATH, FileAccess.WRITE)
+	var path: String = get_meta("sent_path", QUEUE_PATH)
+	var rest := FileAccess.get_file_as_string(path).split("\n", false).slice(n)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	for l in rest:
 		f.store_line(l)
+	f.close()
+	var args: Array = get_meta("sync_args", [])
+	if args.size() == 2 and (pending_count() > 0 or pending_events() > 0):
+		sync.call_deferred(args[0], args[1])
 
 
 static func _uuid() -> String:

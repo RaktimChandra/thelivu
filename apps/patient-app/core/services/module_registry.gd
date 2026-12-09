@@ -1,7 +1,9 @@
 ## Game module registry (the "furniture" plug-in point).
 ##
 ## A game module is a self-contained folder under res://modules/<domain_pack>/<module>/
-## with a module.json manifest that follows contracts/schemas/game-module.schema.json.
+## with a module.json manifest that follows contracts/schemas/module.schema.json.
+## Packs whose name starts with "_" (e.g. _archive) are loaded with status
+## "archived": they compile and are tested, but patients and sessions never see them.
 ## Dropping a valid folder in is all it takes to add a game: the registry finds it,
 ## validates it, registers its strings, and the session engine can schedule it.
 extends Node
@@ -21,6 +23,7 @@ func scan() -> void:
 	_modules.clear()
 	_errors.clear()
 	for pack in _dirs(ROOT):
+		var archived := pack.begins_with("_")
 		for mod in _dirs("%s/%s" % [ROOT, pack]):
 			var dir := "%s/%s/%s" % [ROOT, pack, mod]
 			var manifest_path := dir + "/module.json"
@@ -33,6 +36,8 @@ func scan() -> void:
 				push_warning("ModuleRegistry: skipped %s (%s)" % [dir, problem])
 				continue
 			m["dir"] = dir
+			if archived:
+				m["status"] = "archived"
 			_modules[m.id] = m
 			I18n.register_module_strings(m.id, dir)
 
@@ -41,8 +46,9 @@ func errors() -> Array[String]:
 	return _errors
 
 
-func all() -> Array:
-	var list := _modules.values()
+## Every playable module (official + alternative). Archived ones only on request.
+func all(include_archived := false) -> Array:
+	var list := _modules.values().filter(func(m): return include_archived or m.get("status", "official") != "archived")
 	list.sort_custom(func(a, b): return SessionEngine.lex_less([a.domain_index, a.order], [b.domain_index, b.order]))
 	return list
 
@@ -55,6 +61,7 @@ func has(id: String) -> bool:
 	return _modules.has(id)
 
 
+## Official modules of a domain; alternatives too on request; never archived ones.
 func by_domain(domain: String, include_alternatives := false) -> Array:
 	return all().filter(func(m): return m.domain == domain and (include_alternatives or m.get("status", "official") == "official"))
 

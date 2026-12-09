@@ -15,7 +15,6 @@ func _ready() -> void:
 	var lang := str(Store.get_value("profile.language", ""))
 	if lang != "":
 		I18n.set_language(lang)
-	Bus.trial_recorded.connect(_on_trial)
 	Bus.game_finished.connect(_on_game_finished)
 	Bus.settings_changed.connect(_apply_text_scale)
 	if signed_in():
@@ -32,7 +31,33 @@ func first_screen() -> String:
 		return "language"
 	if not signed_in():
 		return "signin"
+	if needs_readiness():
+		return "readiness"
 	return "home"
+
+
+# ------------------------------------------------------------------ readiness (client C8, C9)
+func needs_readiness() -> bool:
+	return (Store.get_value("profile.readiness", {}) as Dictionary).is_empty()
+
+
+## Store the readiness check and apply what it implies (text size, captions,
+## reading support, response-window stretch for slow motor responses).
+func save_readiness(r: Dictionary) -> void:
+	r["at"] = Time.get_datetime_string_from_system(true) + "Z"
+	var s := Store.settings()
+	if r.has("text_scale"):
+		s["text_scale"] = float(r.text_scale)
+	s["captions"] = not bool(r.get("heard_voice", true))
+	s["reading_support"] = not bool(r.get("reads_comfortably", true))
+	# Motor baseline: median tap time against a typical 600 ms reference; slower
+	# responders get proportionally longer time limits, capped at x1.6 (GameContext).
+	var motor := int(r.get("motor_median_ms", 0))
+	r["motor_factor"] = snappedf(clampf(motor / 600.0, 1.0, 1.6), 0.01) if motor > 0 else 1.0
+	Store.set_value("profile.readiness", r, false)
+	Store.save()
+	Telemetry.event("readiness", r)
+	Bus.settings_changed.emit()
 
 
 # ------------------------------------------------------------------ identity
@@ -96,7 +121,7 @@ func module_level(id: String) -> int:
 	var st := Store.module_state(id)
 	var lv := int(st.level)
 	if lv < 1:
-		lv = int(Modules.get_manifest(id).get("start_level", 2))
+		lv = int(Modules.get_manifest(id).get("start_level", 1))
 	return lv
 
 
@@ -110,35 +135,41 @@ func set_module_theme(id: String, theme_id: String) -> void:
 	Store.save()
 
 
-## Rolling success over the last 20 counted items (feature E-04).
+## Success rate of the most recent counted block, or -1 if never played (ADR-0008).
 func module_success(id: String) -> float:
-	var w: Array = Store.module_state(id).window
-	if w.is_empty():
-		return -1.0
-	var s := 0.0
-	for v in w:
-		s += float(v)
-	return s / w.size()
+	var blocks: Array = Store.module_state(id).get("blocks", [])
+	return float(blocks[-1].accuracy) if not blocks.is_empty() else -1.0
 
 
-func _on_trial(trial: Dictionary) -> void:
-	if trial.practice:
-		return
-	var st := Store.module_state(trial.module_id)
-	var w: Array = st.window
-	w.append(1 if trial.stair_success else 0)
-	while w.size() > AppConfig.SUCCESS_WINDOW:
-		w.pop_front()
-
-
+## After every counted block: decide the next level (ADR-0008), log the block
+## as its own event, update daily totals. Mutates `r` so the review screen can
+## show the decision.
 func _on_game_finished(module_id: String, r: Dictionary) -> void:
 	if r.practice:
 		return
 	var st := Store.module_state(module_id)
-	st["level"] = r.level_end
+	var blocks: Array = st.get("blocks", [])
+	blocks.append({"level": r.level, "accuracy": r.success_rate, "scored": r.scored, "fatigue": r.fatigue,
+		"at": Time.get_datetime_string_from_system(true) + "Z"})
+	while blocks.size() > 12:
+		blocks.pop_front()
+	st["blocks"] = blocks
+	var dec := BlockAdapter.decide(blocks, int(r.level), int(r.level_max), Store.override_for(module_id),
+		Store.settings().get("adapt", {}))
+	r["decision"] = dec
+	r["level_end"] = dec.level
+	st["level"] = dec.level
+	st["last_decision"] = dec
+	if dec.level != int(r.level):
+		Bus.level_changed.emit(module_id, int(r.level), int(dec.level))
+	Telemetry.event("block", {"module_id": module_id, "level": r.level, "next_level": dec.level, "decision": dec.decision,
+		"reason": dec.reason, "fatigue": r.fatigue, "accuracy": r.accuracy, "success_rate": r.success_rate,
+		"scored": r.scored, "omissions": r.omissions, "commissions": r.commissions, "rt_median_ms": r.rt_median_ms,
+		"first_half": r.first_half, "second_half": r.second_half, "active_ms": r.active_ms, "measures": r.measures,
+		"theme_id": r.theme_id})
 	st["plays"] = int(st.plays) + 1
 	st["last_result"] = {"accuracy": r.accuracy, "rt_median_ms": r.rt_median_ms, "active_ms": r.active_ms,
-		"omissions": r.omissions, "commissions": r.commissions, "level_end": r.level_end,
+		"omissions": r.omissions, "commissions": r.commissions, "level_end": r.level_end, "success_rate": r.success_rate,
 		"at": Time.get_datetime_string_from_system()}
 	var minutes := float(r.active_ms) / 60000.0
 	var d := Store.day()
@@ -179,7 +210,7 @@ func continue_session(r: Dictionary) -> void:
 		go("home")
 		return
 	var minutes := float(r.active_ms) / 60000.0
-	var at_ceiling: bool = r.level_end >= r.level_max
+	var at_ceiling: bool = int(r.level_end) >= int(r.level_max)
 	var nxt := engine.after_game(r.module_id, minutes, r.success_rate, at_ceiling)
 	if nxt == "":
 		finish_session()
@@ -194,14 +225,42 @@ func finish_session() -> void:
 	go("session_done", {"games": engine.played.size(), "minutes": engine.minutes_played()})
 
 
+## Points reward taking part, never penalise errors (client C6): 10 per block, +5 for a level-up.
 func points_for(r: Dictionary) -> int:
-	var prev: Dictionary = Store.module_state(r.module_id).get("last_result", {})
-	var pts := 10
-	if not prev.is_empty() and int(r.rt_median_ms) > 0 and int(r.rt_median_ms) < int(prev.get("rt_median_ms", 0)):
-		pts += 5
-	if r.level_end > r.level_start:
-		pts += 5
-	return pts
+	return 10 + (5 if str(r.get("decision", {}).get("decision", "")) == "up" else 0)
+
+
+# ------------------------------------------------------------------ strategy and transfer (ADR-0009)
+var _strategy_asked := {}   # module_id -> true, per app run (one prompt per task per session)
+
+
+## Show the strategy card after this block? Once per task per session, counted blocks only.
+func strategy_due(module_id: String, practice: bool) -> bool:
+	return not practice and not _strategy_asked.has(module_id) and I18n.has("%s.strategy" % module_id)
+
+
+func record_strategy(module_id: String, answer: String) -> void:
+	_strategy_asked[module_id] = true
+	var row := {"module_id": module_id, "answer": answer, "at": Time.get_datetime_string_from_system(true) + "Z"}
+	(Store.get_value("strategy", []) as Array).append(row)
+	Store.save()
+	Telemetry.event("strategy_response", row)
+
+
+func record_transfer(module_id: String, rating: String) -> void:
+	var row := {"module_id": module_id, "rating": rating, "at": Time.get_datetime_string_from_system(true) + "Z"}
+	(Store.get_value("transfer", []) as Array).append(row)
+	Store.save()
+	Telemetry.event("transfer_log", row)
+
+
+func transfer_count(module_id: String) -> int:
+	return (Store.get_value("transfer", []) as Array).filter(func(x): return x.module_id == module_id).size()
+
+
+## Tasks whose transfer activity should be offered: everything played at least once.
+func transfer_candidates() -> Array:
+	return Modules.all().filter(func(m): return int(Store.module_state(m.id).plays) > 0 and I18n.has("%s.transfer_title" % m.id))
 
 
 # ------------------------------------------------------------------ look and feel

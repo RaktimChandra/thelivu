@@ -4,11 +4,21 @@ class_name AppConfig
 extends RefCounted
 
 const APP_VERSION := "0.2.0"
-const SDK_VERSION := "1.0"
+const SDK_VERSION := "1.1"
 const SCHEMA_VERSION := "1.0"
 
-## Staircase (3-down / 1-up): converges near 79.4% success (Levitt, 1971).
-const STAIR_DOWN_RUN := 3
+## Block-based adaptation (ADR-0008). Starting hypotheses, per the client
+## document: "specific thresholds still need to be defined and tested".
+## Clinics can override any key through Store.settings().adapt.
+const ADAPT := {
+	"up_accuracy": 0.80,      # go up after this accuracy ...
+	"stable_blocks": 2,       # ... in this many consecutive blocks at the level
+	"down_accuracy": 0.60,    # go down after one block below this
+	"hold_floor": 0.70,       # or after two consecutive blocks below this
+	"fatigue_tail_errors": 3, # consecutive errors at the end of a block
+	"fatigue_drop": 0.25,     # second-half accuracy this much below the first half
+	"min_scored_trials": 6,   # fewer scored trials than this = no decision
+}
 ## Target success band for monitoring (protocol: 75–80%).
 const TARGET_BAND_LOW := 0.75
 const TARGET_BAND_HIGH := 0.80
@@ -25,4 +35,5 @@ const COMPLETE_MIN_GAMES := 3
 ## Responses faster than this are anticipations, not reactions (metrics dictionary).
 const MIN_VALID_RT_MS := 150
 
-const DOMAINS := ["speed", "attention", "working_memory", "verbal", "visual", "reasoning", "social"]
+## Client numbering (1 Dec 2026 design document; ADR-0007).
+const DOMAINS := ["attention", "speed", "working_memory", "verbal", "visual", "reasoning", "social"]

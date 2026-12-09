@@ -31,6 +31,9 @@ func build() -> void:
 		trow.add_child(tb)
 	b.add_child(_toggle("settings.sound", "sound"))
 	b.add_child(_toggle("settings.voice", "voice"))
+	var ready := Ui.button(I18n.t("settings.readiness"), "ghost", Ui.SIZE_M)
+	ready.pressed.connect(func(): App.go("readiness"))
+	b.add_child(ready)
 	var out := Ui.button(I18n.t("settings.sign_out"), "ghost", Ui.SIZE_M)
 	out.pressed.connect(func():
 		App.sign_out()

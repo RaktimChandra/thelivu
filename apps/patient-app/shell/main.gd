@@ -13,6 +13,8 @@ const SCREENS := {
 	"rest": preload("res://shell/screens/rest_screen.gd"),
 	"session_done": preload("res://shell/screens/session_done_screen.gd"),
 	"safety": preload("res://shell/screens/safety_screen.gd"),
+	"readiness": preload("res://shell/screens/readiness_screen.gd"),
+	"daily_life": preload("res://shell/screens/daily_life_screen.gd"),
 }
 
 var _holder: Control
@@ -36,7 +38,7 @@ func _ready() -> void:
 
 
 ## Deep links for demos and visual QA (web build): #screen=home&lang=ta,
-## #game=d1_clerical_scan (instructions), #play=d1_clerical_scan&level=6.
+## #game=<id> (instructions), #play=<id>&level=6, #review=<id>&dec=up|down|stay|tired.
 func _show_initial() -> void:
 	var q := {}
 	if OS.has_feature("web"):
@@ -54,6 +56,13 @@ func _show_initial() -> void:
 		if q.has("level"):
 			Store.module_state(q.play)["level"] = int(q.level)
 		_show("game", {"module_id": q.play, "session": false, "autostart": true})
+	elif q.has("review"):
+		var dec := str(q.get("dec", "stay"))
+		var tired := dec == "tired"
+		var r := {"module_id": q.review, "practice": false, "success_rate": 0.82, "accuracy": 0.82, "rt_median_ms": 2400,
+			"level": 3, "level_start": 3, "level_end": 4 if dec == "up" else (2 if dec == "down" else 3), "level_max": 8,
+			"active_ms": 240000, "fatigue": tired, "decision": {"decision": "stay" if tired else dec, "fatigue": tired, "reason": "demo"}}
+		_show("game", {"module_id": q.review, "session": false, "review": r})
 	elif q.has("screen") and SCREENS.has(q.screen):
 		_show(q.screen, {})
 	else:

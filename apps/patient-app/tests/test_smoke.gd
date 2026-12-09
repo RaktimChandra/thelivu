@@ -14,7 +14,7 @@ func test_shell_screens(t) -> void:
 	var main: Control = load("res://shell/boot.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
-	for s in ["language", "signin", "home", "library", "progress", "settings", "safety", "session_done"]:
+	for s in ["language", "signin", "home", "library", "progress", "settings", "safety", "session_done", "readiness", "daily_life"]:
 		App.go(s)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -26,7 +26,7 @@ func test_shell_screens(t) -> void:
 
 func test_every_module_completes(t) -> void:
 	Engine.time_scale = 20.0
-	for m in Modules.all():
+	for m in Modules.all(true):
 		var g := Modules.instantiate(m.id)
 		var holder := Control.new()
 		holder.size = Vector2(720, 1100)
@@ -67,8 +67,9 @@ func test_session_flow(t) -> void:
 	t.eq(Modules.get_manifest(first).domain, App.engine.focus_domain, "first game is in the focus domain")
 	# Finish the game with a fake on-target result and continue.
 	var r := {"module_id": first, "domain": "speed", "practice": false, "trials": 16, "correct": 12, "omissions": 1,
-		"commissions": 3, "accuracy": 0.75, "rt_median_ms": 3200, "success_rate": 0.78, "level_start": 2, "level_end": 3,
-		"level_max": 10, "active_ms": 300000, "seq": [], "theme_id": "bus", "module_version": "1.0.0"}
+		"commissions": 3, "accuracy": 0.75, "rt_median_ms": 3200, "success_rate": 0.78, "level": 2, "level_start": 2,
+		"level_end": 2, "level_max": 10, "active_ms": 300000, "seq": [], "theme_id": "bus", "module_version": "1.0.0",
+		"scored": 16, "fatigue": false, "first_half": 0.8, "second_half": 0.75, "measures": {}}
 	Bus.game_finished.emit(first, r)
 	App.continue_session(r)
 	await get_tree().process_frame

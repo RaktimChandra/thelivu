@@ -1,5 +1,5 @@
 ## Everything a game module may use. Modules never reach into the app directly,
-## which is what keeps them swappable and testable (ADR-0004).
+## which is what keeps them swappable and testable (ADR-0002).
 class_name GameContext
 extends RefCounted
 
@@ -11,10 +11,15 @@ var levels: Array = []
 var practice := false
 var n_trials := 10
 var theme: ThemePack
-var staircase: Staircase
+## Fixed for the whole block (ADR-0008). The app decides the next level after the block.
+var level := 1
 var rng := RandomNumberGenerator.new()
-## Scales every soft time goal: from calibration (C-02) or a clinician (R16).
+## Scales every time limit: clinician setting (R16) x motor baseline from the readiness check (C9).
 var goal_scale := 1.0
+## Captions for spoken material (readiness check: hearing).
+var captions := false
+## Picture-and-voice first where a task allows (readiness check: reading).
+var reading_support := false
 
 
 static func create(id: String, practice_mode: bool, theme_id := "", start_level := -1) -> GameContext:
@@ -27,30 +32,40 @@ static func create(id: String, practice_mode: bool, theme_id := "", start_level 
 	c.practice = practice_mode
 	c.n_trials = int(c.manifest.trials.practice if practice_mode else c.manifest.trials.main)
 	c.theme = Modules.theme_pack(id, theme_id)
-	var lo := 1
-	var hi := maxi(1, c.levels.size())
-	var start := start_level
-	if start < 1:
-		start = lo if practice_mode else int(c.manifest.get("start_level", 2))
-	c.staircase = Staircase.new(lo if practice_mode else start, lo, hi)
-	if not practice_mode:
-		var o := Store.override_for(id)
-		c.staircase.apply_override(o)
-		c.goal_scale = float(o.get("goal_scale", 1.0))
+	var n := maxi(1, c.levels.size())
+	var lvl := start_level if start_level >= 1 else int(c.manifest.get("start_level", 1))
+	var o := Store.override_for(id)
+	if practice_mode:
+		lvl = clampi(mini(lvl, int(c.manifest.get("practice_level", 1))), 1, n)
+	else:
+		var lo := clampi(int(o.get("floor", 1)), 1, n)
+		var hi := clampi(int(o.get("ceiling", n)), lo, n)
+		lvl = clampi(int(o.level) if bool(o.get("locked", false)) and o.has("level") else lvl, lo, hi)
+	c.level = lvl
+	var motor := float(Store.get_value("profile.readiness.motor_factor", 1.0))
+	c.goal_scale = float(o.get("goal_scale", 1.0)) * clampf(motor, 1.0, 1.6)
+	c.captions = bool(Store.settings().get("captions", false))
+	c.reading_support = bool(Store.settings().get("reading_support", false))
 	c.rng.randomize()
 	return c
 
 
-func params(level: int) -> Dictionary:
+func params(lv: int = -1) -> Dictionary:
 	if levels.is_empty():
 		return {}
-	return levels[clampi(level - 1, 0, levels.size() - 1)]
+	return levels[clampi((level if lv < 1 else lv) - 1, 0, levels.size() - 1)]
 
 
 ## Module string: "<module_id>.<key>", falling back to a global key.
 func t(key: String, vars: Dictionary = {}) -> String:
 	var k := "%s.%s" % [module_id, key]
 	return I18n.t(k, vars) if I18n.has(k) else I18n.t(key, vars)
+
+
+func list(key: String) -> Array:
+	var k := "%s.%s" % [module_id, key]
+	var v := I18n.list(k)
+	return v if not v.is_empty() else I18n.list(key)
 
 
 func pick(arr: Array) -> Variant:

@@ -4,19 +4,19 @@ extends Node
 func _engine() -> SessionEngine:
 	var e := SessionEngine.new()
 	e.catalog = [
-		{"id": "a1", "domain": "speed", "order": 1, "minutes": 5},
-		{"id": "a2", "domain": "speed", "order": 2, "minutes": 5},
-		{"id": "a3", "domain": "speed", "order": 3, "minutes": 5},
-		{"id": "b1", "domain": "attention", "order": 1, "minutes": 5},
+		{"id": "a1", "domain": "attention", "order": 1, "minutes": 5},
+		{"id": "a2", "domain": "attention", "order": 2, "minutes": 5},
+		{"id": "a3", "domain": "attention", "order": 3, "minutes": 5},
+		{"id": "b1", "domain": "speed", "order": 1, "minutes": 5},
 	]
 	return e
 
 
 func test_plan_picks_least_trained_domain(t) -> void:
 	var e := _engine()
-	e.week_minutes = {"speed": 40.0, "attention": 5.0}
+	e.week_minutes = {"attention": 40.0, "speed": 5.0}
 	e.plan()
-	t.eq(e.focus_domain, "attention")
+	t.eq(e.focus_domain, "speed")
 	t.eq(e.queue.size(), 3, "block of 3 games")
 	t.eq(e.queue[0], "b1")
 
@@ -24,7 +24,7 @@ func test_plan_picks_least_trained_domain(t) -> void:
 func test_three_games_same_domain(t) -> void:
 	var e := _engine()
 	e.plan()
-	t.eq(e.focus_domain, "speed", "ties broken by domain order")
+	t.eq(e.focus_domain, "attention", "ties broken by the client's domain order (attention first)")
 	t.eq(Array(e.queue), ["a1", "a2", "a3"])
 
 

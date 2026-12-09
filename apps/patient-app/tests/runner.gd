@@ -6,9 +6,10 @@ extends Node
 
 const SUITES := [
 	"res://tests/test_compile.gd",
-	"res://tests/test_staircase.gd",
+	"res://tests/test_block_adapter.gd",
 	"res://tests/test_session_engine.gd",
 	"res://tests/test_modules.gd",
+	"res://tests/test_archive.gd",
 	"res://tests/test_i18n.gd",
 	"res://tests/test_smoke.gd",
 ]

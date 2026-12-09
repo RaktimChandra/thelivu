@@ -3,6 +3,23 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P1 platform: block adaptation, strategy, transfer, readiness
+
+- Adaptation: `core/block_adapter.gd` replaces the staircase. Level is fixed for a block; the next level rises only after two stable blocks at ≥80% accuracy, falls after a block under 60% or two under 70%, and holds when a fatigue signal appears (errors bunched at the end, or a 25-point drop between halves). Clinician locks and floors win. Tests: `tests/test_block_adapter.gd`, including a simulated learner that settles at 70–88% accuracy.
+- SDK 1.1 (`sdk/game_module.gd`, `sdk/game_context.gd`): block summary gains first/second-half accuracy, fatigue flag, response-time variability, hints, task-specific measures. Readiness motor factor scales time goals (1.0–1.6×).
+- Readiness check (`shell/screens/readiness_screen.gd`): vision, hearing, touch speed, reading comfort, scenario familiarity. Runs before first use and from Settings; sets text size, captions, reading support and motor factor.
+- Strategy prompt after each task's first block; answers logged as `strategy_response` events.
+- *Practise in daily life* screen (`shell/screens/daily_life_screen.gd`): transfer activities for tasks already played, with easy/OK/hard ratings logged as `transfer_log` events.
+- Review screen explains the block decision in plain words and offers a break when fatigue appears (`break_offer` event).
+- Telemetry: second queue for non-trial events; `sync()` now uploads trials then events (`/v1/events:batch`, server side in P9).
+- Store schema v2. Domain order follows the client (Attention first).
+- Contracts: module schema 1.1 (spec fields, archived `x_` ids), new `app-event.schema.json` with examples.
+- Six earlier games archived to `modules/_archive/` (reasons in THL-DES-001 §4); their logic tests kept in `tests/test_archive.gd`.
+- New contract tests: one variable per level step, distinct primary targets, strategy/transfer strings in three languages, no interface variables in levels.
+- `docs/sdk/MODULE_GUIDE.md` rewritten for SDK 1.1.
+- Evidence: 27 test suites pass headless; contracts validate; web build screenshots of the new screens checked.
+- Next: P3/P4 rework (Find the Sign, Check the Price Tags, Sort the Deliveries, Track the Delivery Van), then P2 Domain 1.
+
 ## 2026-12-09 · Client spec alignment begins
 
 - Received the client's task-design document (1 Dec 2026); stored in `docs/client/`.

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thelivu.in/schemas/app-event/1.0",
+  "title": "Thelivu app event (non-trial): block, strategy, transfer, hint, readiness, break offer, session",
+  "type": "object",
+  "required": [
+    "event_id",
+    "type",
+    "recorded_at",
+    "data",
+    "schema_version"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "block",
+        "strategy_response",
+        "transfer_log",
+        "hint",
+        "readiness",
+        "break_offer",
+        "session"
+      ]
+    },
+    "session_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "block"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "level",
+              "accuracy",
+              "decision",
+              "reason"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "up",
+                  "down",
+                  "stay",
+                  "locked"
+                ]
+              },
+              "accuracy": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "strategy_response"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "enum": [
+                  "helped",
+                  "little",
+                  "not_really",
+                  "other"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "transfer_log"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "rating"
+            ],
+            "properties": {
+              "rating": {
+                "enum": [
+                  "easy",
+                  "ok",
+                  "hard"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

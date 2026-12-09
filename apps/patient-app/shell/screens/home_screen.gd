@@ -59,6 +59,16 @@ func build() -> void:
 		dots.add_child(dot)
 	b.add_child(wk)
 
+	if not App.transfer_candidates().is_empty():
+		var dl := Ui.card(Ui.TEAL_SOFT, Ui.RADIUS, 22, Color.TRANSPARENT)
+		var dv := Ui.vbox(10)
+		dl.add_child(dv)
+		dv.add_child(Ui.label(I18n.t("daily.home_title"), Ui.SIZE_M, Ui.TEAL_DARK, true))
+		dv.add_child(Ui.label(I18n.t("daily.home_sub"), Ui.SIZE_S, Ui.INK))
+		var open := Ui.button(I18n.t("daily.open"), "primary", Ui.SIZE_S, 84)
+		open.pressed.connect(func(): App.go("daily_life"))
+		dv.add_child(open)
+		b.add_child(dl)
 	b.add_child(not_well_button("home"))
 	if OS.is_debug_build() and not Modules.errors().is_empty():
 		b.add_child(Ui.label("Module errors: " + ", ".join(Modules.errors()), Ui.SIZE_XS, Ui.SLATE))
