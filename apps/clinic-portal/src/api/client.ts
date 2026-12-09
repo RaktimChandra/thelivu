@@ -294,7 +294,7 @@ export const api = {
     if (s.demo) {
       const d = (await loadDemoLegal()).find((x) => x.id === id);
       if (!d) throw new ApiError(404, "Not found");
-      const ph = [...new Set((d.body ?? "").match(/\{\{[A-Z_]+\}\}/g) ?? [])].filter((x) => x !== "{{VERSION}}" && x !== "{{DATE}}");
+      const ph = [...new Set((d.body ?? "").match(/\{\{[A-Z_]+\}\}/g) ?? [])].filter((x) => !["{{VERSION}}", "{{DATE}}", "{{CLINIC_NAME}}"].includes(x));
       return { document: { ...d }, placeholders: ph };
     }
     return call(s, "GET", `/v1/legal/documents/${id}`);

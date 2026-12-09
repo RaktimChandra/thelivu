@@ -46,7 +46,7 @@ func TestNoticeCoversRule3(t *testing.T) {
 }
 
 func TestPlaceholders(t *testing.T) {
-	got := Placeholders("Hi {{OWNER_NAME}}, v{{VERSION}} on {{DATE}}; {{OWNER_NAME}} and {{PLAN}}")
+	got := Placeholders("Hi {{OWNER_NAME}}, v{{VERSION}} on {{DATE}} at {{CLINIC_NAME}}; {{OWNER_NAME}} and {{PLAN}}")
 	if strings.Join(got, ",") != "{{OWNER_NAME}},{{PLAN}}" {
 		t.Fatalf("got %v", got)
 	}

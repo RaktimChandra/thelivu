@@ -546,7 +546,7 @@ func TestIntegration(t *testing.T) {
 			m := x.(map[string]any)
 			if m["kind"] == kind && m["language"] == lang {
 				body := m["body"].(string)
-				for _, ph := range []string{"CLINIC_NAME", "OWNER_NAME", "RETENTION", "HOSTING_REGION", "GRIEVANCE_CONTACT", "GRIEVANCE_DAYS",
+				for _, ph := range []string{"OWNER_NAME", "RETENTION", "HOSTING_REGION", "GRIEVANCE_CONTACT", "GRIEVANCE_DAYS",
 					"PLAN", "FEES", "PAYMENT_TERMS", "NOTICE_DAYS", "AVAILABILITY", "EXPORT_DAYS", "LIABILITY_CLAUSE", "JURISDICTION_CITY",
 					"SUBPROCESSOR_NOTICE_DAYS", "HOSTING_PROVIDER"} {
 					body = strings.ReplaceAll(body, "{{"+ph+"}}", "test value")
@@ -615,7 +615,8 @@ func TestIntegration(t *testing.T) {
 	_, pl2 := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"})
 	tokP3 := pl2["access_token"].(string)
 	code, ml := call("GET", "/v1/me/legal", tokP3, nil)
-	if code != 200 || ml["acknowledged"] != false || ml["notice"].(map[string]any)["language"] != "ta" || !strings.Contains(ml["notice"].(map[string]any)["body"].(string), "2026-12") {
+	if code != 200 || ml["acknowledged"] != false || ml["notice"].(map[string]any)["language"] != "ta" || !strings.Contains(ml["notice"].(map[string]any)["body"].(string), "2026-12") ||
+		!strings.Contains(ml["notice"].(map[string]any)["body"].(string), "SRM MCH&RC") || strings.Contains(ml["notice"].(map[string]any)["body"].(string), "{{") {
 		t.Fatalf("my legal: %d %v", code, ml["acknowledged"])
 	}
 	if code, _ := call("POST", "/v1/me/legal/accept", tokP3, map[string]any{"document_id": notice, "choices": map[string]bool{"care": false}}); code != 422 {

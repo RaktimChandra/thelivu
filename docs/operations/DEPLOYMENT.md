@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Ready to deploy; production stack verified in CI on every push (`production-stack` job) |
-| Applies to | API 2.4.0, migrations 0001–0005, clinic portal, patient app 0.3.1 |
+| Applies to | API 2.6.0, migrations 0001–0007, clinic portal, patient app 0.3.2 |
 
 ## 1. What runs where
 

@@ -1,208 +1,207 @@
-# THL-HANDOVER-001 · What is left, who does it, why, and how
+# THL-HANDOVER-001 · What is left, who does it, why, how and when
 
-Release 0.3.1 · 10 December 2026
+Release 0.3.2 · 10 December 2026
 
-Everything that can be built and tested without your accounts, your money or the clinical team's decisions is done and tested. This list is the rest: every remaining step, in the order to do it. Each item says **who**, **why** and **how**.
+Everything that can be built and tested without your accounts, your money or the clinical and legal teams' decisions is done and tested. This list is the rest, in the order to do it. Each item says **who**, **why**, **how** and **when**.
 
-Legend: 🧑 you (Raktim) · 🏥 SRM / SCARF clinical team · 🏛 university or client (accounts, money, approvals) · 🤖 Claude or an engineer, once the item before it is done.
+Legend: 🧑 you (Raktim) · 🏥 SRM / SCARF clinical team · ⚖️ counsel / ethics committee · 🏛 university or client (accounts, money, approvals) · 🤖 Claude or an engineer, once the item before it is done.
 
 ---
 
-## A. For the client meeting (today)
+## 0. How the owner sees every clinic's every patient (already built)
 
-### A1. Install the app on the client's phone 🧑
+The client (platform owner) signs in to the **clinic portal** as *platform admin*. There he sees:
+
+- **Patients:** every patient of every clinic, with a *Clinic* column and a clinic filter; today's sign-ins, training, alerts.
+- **A patient's page:** progress charts, the three outcomes, an **Activity** timeline (every session, game, level change, strategy and everyday-practice answer, comfort check, "not feeling well" press, consent and notice change, override and staff action), consent history, account, and *Download all data*.
+- **Clinics:** add, suspend and reactivate subscribing clinics. **Staff:** add staff to any clinic. **Audit trail:** every view and change by anyone.
+- **Notices & agreements:** draft, fill in and publish the clinic agreement, data processing agreement, staff terms, the patient notice in Tamil, Hindi and English, and the study consent form; see every acceptance.
+
+Each clinic sees only its own patients. This needs the hosted server (E below); until then the portal runs on synthetic demo data (*Demo as platform admin*).
+
+---
+
+## A. For the client meeting 🧑 · when: now
+
+### A1. Install the app on the client's phone
 
 **Why:** the client checks the app on their own phone.
 
 **How:**
 
-1. Send `thelivu-demo-0.3.1.apk` to the phone (WhatsApp as a *document*, email, Google Drive or a USB cable).
+1. Send `thelivu-demo-0.3.2.apk` to the phone (WhatsApp as a *document*, email, Google Drive or a USB cable).
 2. On the phone, tap the file. If Android asks, allow *Install unknown apps* for that app (WhatsApp, Files or Chrome).
 3. Google Play Protect may warn about an unknown developer, because the demo key is not a Play Store key. Tap *More details → Install anyway*.
-4. Open **Thelivu**, choose a language, sign in with **`THL-DEMO-01`** and PIN **`2468`**. Demo IDs containing `DEMO` show two weeks of sample history; any other ID with 4 or more characters starts a fresh profile.
-5. If 0.3.0 is already on the phone, 0.3.1 installs over it and keeps the progress.
+4. Open **Thelivu**, choose a language, sign in with **`THL-DEMO-01`** and PIN **`2468`**. The app now shows the **privacy notice** in the chosen language with three optional choices (all off), then the comfort check, then home. Demo IDs containing `DEMO` show two weeks of sample history; any other ID with 4 or more characters starts a fresh profile.
+5. If 0.3.0 or 0.3.1 is already on the phone, 0.3.2 installs over it and keeps the progress (it shows the notice once).
 
-**Good to know:** the app works fully offline. If the phone has no Tamil or Hindi text-to-speech voice, the words appear on screen and the readiness check says how to add a voice (Settings → Accessibility → Text-to-speech → *Speech Services by Google* → install the language).
+**Good to know:** the app works fully offline. *Settings → Your data* reopens the notice and choices. If the phone has no Tamil or Hindi text-to-speech voice, the words appear on screen.
 
-### A2. Show the clinic portal 🧑
+### A2. Show the clinic portal
 
-**Why:** the clinician side of the platform.
+**How:** open the artifact **"Thelivu · Clinic portal (demo)"** in Claude (share it with the client from that page if needed). Synthetic data only; nothing is saved. Try:
 
-**How:** open the artifact **"Thelivu · Clinic portal (demo)"** in Claude. To let the client open it, use *Share* on that page. It holds synthetic data only and nothing is saved. Two entries: *Explore with synthetic demo data* (clinic admin) and *Demo as platform admin (all clinics)*. Printing the hand-over card does not work inside that preview; it works on the real hosted portal.
+1. *Demo as platform admin (all clinics)* → Patients (two clinics, clinic column) → a patient → Activity.
+2. *Notices & agreements* → *Staff terms of use* → **Publish**. Then *Sign out* → *Explore with synthetic demo data*: the clinic admin must read and accept the terms before working.
 
-### A3. Present the status report 🧑
-`Thelivu-Status-Report-2026-12-10.docx` (5 pages). Section 8 lists the decisions to take with the client (see D below).
-
----
-
-## B. GitHub: tag and release 0.3.1 🧑 (about 3 minutes)
-
-**Why:** a release pins the exact code behind the APK the client tested, and keeps the APK with it.
-
-**Why Claude could not:** in this kind of session GitHub accepts commits to branches but refuses tags and releases (HTTP 403, "not permitted for this session type"). That is a limit of the session itself, not a setting in your repository, so there is nothing to switch on. Do it yourself in the browser:
-
-1. Open `https://github.com/RaktimChandra/thelivu` → **Releases** (right-hand column) → **Draft a new release**.
-2. **Choose a tag** → type `v0.3.1` → **Create new tag: v0.3.1 on publish**. Target: **main**.
-3. Title: `Thelivu 0.3.1 (demo)`.
-4. Description: paste the release notes from section L at the end of this file.
-5. **Attach binaries**: drag in `thelivu-demo-0.3.1.apk`.
-6. Tick **Set as a pre-release** (it is a demo build) → **Publish release**.
-
-The repository is private, so the release is visible only to you and collaborators you add.
-
-*Alternative, from a terminal with the GitHub CLI:* `gh release create v0.3.1 thelivu-demo-0.3.1.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.3.1 (demo)" --notes-file notes.md`
+### A3. Present the status report
+`Thelivu-Status-Report-2026-12-10.docx`. Its last section lists the decisions to take (D below).
 
 ---
 
-## C. Web demo on Netlify, kept private 🧑 (about 5 minutes, free)
+## B. GitHub: tag and release 0.3.2 🧑 · when: today, about 3 minutes
 
-**Why:** a playable web copy of the patient app for people without an Android phone.
+**Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
-**Why Claude did not upload it:** on your Free plan, a project's visibility can only be set in the Netlify dashboard. Uploading first would have made it public for a while.
+**Why Claude could not:** this session's GitHub access accepts commits but refuses tags and releases (HTTP 403). That is a limit of the session, not a repository setting.
 
-**How:**
+1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
+2. **Choose a tag** → type `v0.3.2` → **Create new tag: v0.3.2 on publish**. Target: **main**.
+3. Title: `Thelivu 0.3.2 (demo)`.
+4. Description: paste the release notes from section L.
+5. **Attach binaries**: drag in `thelivu-demo-0.3.2.apk`.
+6. Tick **Set as a pre-release** → **Publish release**.
 
-1. `app.netlify.com` → **Team settings → General → Visitor access → Default project visibility** → **Private** → Save. New projects now start private; on the Free plan only you, signed in, can open them.
-2. Unzip `Thelivu-Web-Demo-0.3.1.zip` into a folder.
-3. **Projects → Add new project → Deploy manually** and drag the **folder** onto the page.
-4. Open the project's **Project configuration → General → Visitor access** and check it says **Private**.
-5. Later, to share it with the client: switch it to Public, or use a shared password (Netlify Pro), or ask Claude to redeploy it elsewhere.
-
-To rebuild the zip after changes: `tools/package_web.sh`.
+*From a terminal instead:* `gh release create v0.3.2 thelivu-demo-0.3.2.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.3.2 (demo)" --notes-file notes.md`
 
 ---
 
-## D. Decisions from the clinical team 🏥
+## C. Web demo on Netlify, kept private 🧑 · when: whenever you want a browser copy, about 5 minutes, free
 
-Each is written up in `docs/design/THL-DES-001` and the task specs. The app already works with Thelivu's proposed answer; these confirm or change it.
+**Why:** a playable copy of the patient app for people without an Android phone.
+
+**Why Claude did not upload it:** on the Free plan a project's visibility can only be set in the Netlify dashboard; uploading first would make it public for a while.
+
+1. `app.netlify.com` → **Team settings → General → Visitor access → Default project visibility** → **Private** → Save.
+2. Unzip `Thelivu-Web-Demo-0.3.2.zip` into a folder.
+3. **Projects → Add new project → Deploy manually** → drag the **folder** in.
+4. Check the project's **Project configuration → General → Visitor access** says **Private**.
+
+---
+
+## D. Decisions from the clinical team 🏥 · when: next meeting
+
+The app already works with Thelivu's proposed answer; these confirm or change it.
 
 | # | Decision | Why it matters | What we use now |
 |---|---|---|---|
-| D1 | **Level-change thresholds** (CLIENT?-1) | Decides how quickly tasks get harder or easier | Up after 2 blocks ≥ 80% accuracy (and ≥ 70% within the time goal); down after 1 block < 60% or 2 < 70%. Clinic settings. |
-| D2 | **Recorded voices** (CLIENT?-2) | Phone voices sound robotic and some phones lack Tamil or Hindi | Phone voice, else words on screen. About 300 short clips per language would replace it (see F1). |
-| D3 | **Face photographs** for 7.A (CLIENT?-3) | Validated faces make emotion tasks credible | Drawn faces. Request the IIM Indore Indian Face Database (or AIIMS AFTER) licence. |
-| D4 | **Choice lists for "generate alternatives"** (CLIENT?-4) | 6.C and 7.C ask for free answers; typing is hard on a phone | Choices plus "something else" at lower levels. |
-| D5 | **Strategy prompts** Thelivu proposed (CLIENT?-5) | C11 needs one per task; the document gave some | Marked "proposed" in `THL-SPEC-D2…D4`; confirm or rewrite. |
-| D6 | **Consent form version names** | The portal records which form a patient signed | `SCARF-ICF-v1` by default |
+| D1 | Level-change thresholds (CLIENT?-1) | How quickly tasks get harder or easier | Up after 2 blocks ≥ 80% (and ≥ 70% within the time goal); down after 1 block < 60% or 2 < 70% |
+| D2 | Recorded voices (CLIENT?-2) | Phone voices are robotic; some phones lack Tamil or Hindi | Phone voice, else words on screen (F1) |
+| D3 | Face photographs for 7.A (CLIENT?-3) | Validated faces make emotion tasks credible | Drawn faces (F2) |
+| D4 | Choice lists for "generate alternatives" (CLIENT?-4) | Typing is hard on a phone | Choices plus "something else" |
+| D5 | Strategy prompts Thelivu proposed (CLIENT?-5) | C11 needs one per task | Marked "proposed" in the task specs |
+| D6 | Consent form version name | The portal records which form was signed | `SCARF-ICF-v1` |
+| D7 | Retention period after withdrawal | How long data is kept (at least one year by law) | Not set; nothing is erased automatically |
 
-**How:** go through the table in one meeting and send the answers. Claude (or an engineer) changes the settings or content; every change is one commit.
-
----
-
-## E. Hosting the real system 🏛 then 🤖
-
-**Why:** until a server exists, the app is an offline demo and the portal has only synthetic data.
-
-**Cost (indicative, paid by the university or project):** ₹1,500–3,500 a month for one server, or ₹5,000–10,000 a month with a managed database (recommended for participant data), plus ₹800–1,500 a year for a domain.
-
-1. 🏛 **Choose a provider with an India region** (AWS Mumbai/Hyderabad, Azure Central India, Google Cloud Mumbai, or SRM's own servers if they can expose HTTPS to the internet). Set up billing in the university's or project's name.
-2. 🏛 **Buy a domain** (e.g. `thelivu.in`) and create two names: `api.<domain>` and `portal.<domain>`, pointing at the server.
-3. 🏛 **Sign a data-processing agreement** with the provider (most have a standard one) and note it for the ethics committee.
-4. 🤖 **Deploy** with `docs/operations/DEPLOYMENT.md` §3 (about 8 steps): copy the repo, fill `.env` with four secrets made by `openssl rand -hex 32`, `docker compose up -d --build`, check `/readyz`.
-5. 🧑 **Keep the secrets** (`.env`) in a password manager. `DATA_KEY` must survive with the backups.
-6. 🤖 **Create the first platform admin** (one SQL line in DEPLOYMENT.md §3.7), then in the portal: turn on two-factor, change the password, add the clinic, add its clinic admin.
-7. 🤖 **Run the clinic-server checks** in `THL-TEST-001` section 9 with a real phone.
-8. 🏛 **Copy backups off the server weekly** (e.g. to university storage) and test a restore once a month.
+**How:** one meeting; send the answers. Each change is one commit.
 
 ---
 
-## F. Content still to come 🏥
+## E. Hosting the real system 🏛 then 🤖 · when: as soon as the university or client agrees to pay
 
-### F1. Recorded voices
+**Why:** until a server exists, the app is an offline demo and the portal shows synthetic data. The owner's view of every clinic (section 0) needs this.
 
-**Why:** better than phone speech; works on every phone.
+**Cost (indicative):** ₹1,500–3,500 a month for one server, or ₹5,000–10,000 a month with a managed database (recommended), plus ₹800–1,500 a year for a domain. **Paid item: flag to the funder.**
 
-**How:** a native speaker records each line in a quiet room on a phone (voice recorder app, highest quality), one file per line, named as in the list Claude can generate per task (`i18n/voice/<lang>/<clip>.ogg`). The app already plays recorded clips first when they exist. About 300 clips per language.
-
-### F2. Licensed face photographs
-
-**Why:** task 7.A.
-
-**How:** apply for the IIM Indore Indian Face Database (research licence) or AIIMS AFTER; once approved, the photos drop into `assets/media/faces/` and the app uses them instead of drawings (THL-RES-002 has the details).
+1. 🏛 Choose a provider with an **India region** (AWS Mumbai/Hyderabad, Azure Central India, Google Cloud Mumbai, or SRM's servers if they can serve HTTPS to the internet). Billing in the university's or project's name.
+2. 🏛 Buy a domain (e.g. `thelivu.in`); point `api.<domain>` and `portal.<domain>` at the server.
+3. 🏛 Accept the provider's data processing terms; note them for the ethics committee.
+4. 🤖 Deploy with `docs/operations/DEPLOYMENT.md` §3: copy the repo, fill `.env` with four secrets (`openssl rand -hex 32`), `docker compose up -d --build`, check `/readyz`.
+5. 🧑 Keep `.env` in a password manager. `DATA_KEY` must survive with the backups.
+6. 🤖 Create the first platform admin (DEPLOYMENT.md §3.7); in the portal turn on two-factor, change the password.
+7. 🧑 **Publish the documents (H2) before adding the first clinic.**
+8. 🤖 Add the clinic and its clinic admin; run the clinic-server checks in the phone test plan §9 with a real phone.
+9. 🏛 Copy backups off the server weekly; keep them a year; test a restore monthly (DEPLOYMENT.md §6).
 
 ---
 
-## G. Study build of the app 🧑 then 🤖
+## F. Content still to come 🏥 · when: during the pilot
+
+- **F1. Recorded voices:** a native speaker records each line (about 300 per language) on a phone; files go in `i18n/voice/<lang>/<clip>.ogg`. The app plays them first when present.
+- **F2. Licensed face photographs:** apply for the IIM Indore Indian Face Database or AIIMS AFTER research licence; photos go in `assets/media/faces/`.
+
+---
+
+## G. Study build of the app 🧑 then 🤖 · when: after E
 
 ### G1. Create the release signing key 🧑 (once, ever)
 
-**Why:** Android only installs an update if it is signed with the same key as the installed app. Lose this key and every phone must uninstall and reinstall. The current APK uses a demo key that must not be used for the study or the Play Store.
+**Why:** Android only installs an update signed with the same key. Lose it and every phone must reinstall. The demo key must not be used for the study.
 
-**How:** on your laptop with Java installed:
 ```
 keytool -genkeypair -v -keystore thelivu-release.keystore -alias thelivu -keyalg RSA -keysize 4096 -validity 10000
 ```
-Choose a long password, and when keytool asks for the key password press Enter to use the same one (Godot needs the keystore and key passwords to match). Store the file and password in a password manager **and** one offline copy (e.g. the 3 TB SSD). Never commit it or send it in chat.
+Long password; press Enter at the key password so both match. Store the file and password in a password manager **and** one offline copy (the 3 TB SSD). Never commit it or send it in chat.
 
 ### G2. Build the study APK 🤖
-Set the clinic server address (`thelivu/api_base` in `apps/patient-app/project.godot`, or per phone in Settings → Clinic connection), bump the version, export, and sign with the release key. Godot reads the key from `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`, so the key never sits in the project.
+Set the server address (`thelivu/api_base` in `project.godot`, or per phone in *Settings → Clinic connection*), bump the version, export, sign with the release key (Godot reads `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`).
 
-### G3. Optional later: Google Play (internal testing track) 🏛
-
-**Why:** easier installs and automatic updates for participants. Needs a Google Play developer account (one-time fee) in the university's or project's name.
-
----
-
-## H. Data protection and approvals 🏛 🏥
-
-**Why:** the app processes health data of research participants. The DPDP Rules 2025 obligations on data fiduciaries apply from 13 May 2027, and the ethics committee and ICMR guidelines apply now.
-
-1. **Patient notice** in Tamil, Hindi and English: what is collected, why, for how long, who to contact. Claude can draft it from `THL-SEC-001`; counsel and the ethics committee approve it.
-2. **Consent forms** with separate choices for care, research, product improvement and model training, matching the portal's four purposes.
-3. **Retention period** for study data and what happens at the end (delete or archive). Then an engineer schedules it.
-4. **Data-sharing agreement** before any pseudonymised data leaves SRM for model training.
-5. **Grievance contact** and a breach-response procedure (who is told, within what time).
-6. **Ethics committee** approval covering the app, the data flow and the hosting provider.
+### G3. Optional: Google Play internal testing 🏛
+Easier installs and updates. Needs a Google Play developer account (one-time fee). **Paid item.**
 
 ---
 
-## I. Testing on real phones 🧑 🏥
+## H. Data protection and approvals ⚖️ 🏛 🏥 · when: before any real participant; DPDP duties apply from 13 May 2027
 
-**Why:** automated tests cannot hold a real phone.
+**Built and tested:** patient notice in three languages with versioned acknowledgement; optional choices off by default and withdrawable in the app; consent records with representative and witness (ICMR 2017); clinic agreement, data processing agreement and staff terms that block portal use until accepted; erasure of withdrawn patients; a retention command; access-request export; activity timeline; audit trail; breach-response procedure (`docs/security/BREACH-RESPONSE.md`); DPIA draft (`docs/security/DPIA.md`).
 
-**How:** follow `Thelivu-Phone-Test-Plan-0.3.1.docx` (63 checks with expected results) on one low-end phone (2–3 GB RAM, Android 9–11) and one recent phone. For anything that does not match, note phone model, Android version, language, task and level, what happened, and a screenshot. Send the list; each item becomes a fix.
+**Left for people:**
 
----
-
-## J. Calibration pilot 🏥 then 🤖
-
-**Why:** confirms the time goals and that people sit near 75–80% accuracy (R7–R9).
-
-**How:**
-
-1. 🏥 A small pilot group trains for 1–2 weeks with consent for research recorded in the portal.
-2. 🤖 The platform admin downloads the research export (`GET /v1/research/trials?purpose=research`).
-3. 🤖 `python3 tools/analysis/calibration.py export.json` writes a report: per task and level, accuracy, response times, the time goal, and flags (too easy, too hard, goal too tight or loose, too little data).
-4. 🏥 The clinical team decides changes, keeping one difficulty variable per step; an engineer updates `levels.json`.
+| # | Who | What | Why | How |
+|---|---|---|---|---|
+| H1 | ⚖️ | Review the seven shipped templates | They are engineering drafts written against DPDP rule 3, ICMR 2017 and MHCA s.23, not legal advice | Read them in the portal (*Notices & agreements*, owner) or in `services/api/internal/legal/templates/`; send changes; Claude updates the templates |
+| H2 | 🧑 owner | **Fill the blanks and publish** | Nothing is shown to clinics, staff or patients until published; publishing is refused while a `{{BLANK}}` remains | Portal → *Notices & agreements* → each document → *New draft from template* → *Edit* → replace every highlighted blank → *Save draft* → *Publish*. Blanks: owner's legal name, grievance contact and reply days (**90 or fewer**, DPDP rule 14), retention text, hosting region and provider, plan, fees, payment terms, notice days, availability, export days, liability clause, jurisdiction city, sub-processor notice days; for the study form: title, protocol ID, PI and IEC names and contacts, purpose, duration, days per week, risks, benefits, costs, withdrawal handling |
+| H3 | 🏥 | Native-speaker check of the Tamil and Hindi notice and the app's privacy strings | Machine-assisted translations | Check against English; send corrections |
+| H4 | ⚖️ 🏥 | Ethics committee approval | Required now (ICMR 2017) | Submit the study consent form, capacity and representative process, the DPIA and the data flows |
+| H5 | 🏥 | Retention period (D7) | Data kept until erased | Decide, then schedule `retention` (DEPLOYMENT.md §6b) |
+| H6 | 🏛 | Data-sharing agreement | Before any pseudonymised data leaves SRM for model training | Template from the university's research office |
+| H7 | 🧑 | Fill the roles table in the breach procedure | The CERT-In clock is 6 hours | `docs/security/BREACH-RESPONSE.md` §1 |
+| H8 | 🧑 ⚖️ 🏥 | Sign the DPIA | Records that risks were considered | `docs/security/DPIA.md` §5 |
 
 ---
 
-## K. Before real participant data 🏛 🤖
+## I. Testing on real phones 🧑 🏥 · when: this week
+
+Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, Android 9–11) and one recent phone. For anything that does not match, note phone, Android version, language, task and level, what happened, and a screenshot. Each item becomes a fix.
+
+---
+
+## J. Calibration pilot 🏥 then 🤖 · when: after E, G and H
+
+1. 🏥 A small group trains 1–2 weeks with research consent recorded.
+2. 🤖 Owner downloads the research export (`GET /v1/research/trials?purpose=research`).
+3. 🤖 `python3 tools/analysis/calibration.py export.json` reports accuracy, response times and flags per task and level.
+4. 🏥 The team decides changes, one difficulty variable at a time; an engineer updates `levels.json`.
+
+---
+
+## K. Before real participant data 🏛 🤖 · when: before J
 
 | Item | Why | How |
 |---|---|---|
-| Independent penetration test | An outside check finds what the builders miss | A security firm or SRM's information-security team tests the hosted system; fix findings |
-| Android Keystore for the on-phone key | Today the key that encrypts the local profile sits in the app's private storage | Small Godot Android plugin (about a day of work) |
-| Admin two-factor on | Already the production default (`REQUIRE_ADMIN_2FA=1`) | Check it is set in `.env` |
-| Rate limit at the load balancer | The app's limit is per server | Provider's WAF or load-balancer rule |
-| Off-site backups and a restore test | A backup on the same disk dies with it | Weekly copy, monthly restore test (E8) |
-| Monitoring | Know when something breaks | A free uptime monitor on `https://api.<domain>/readyz` |
+| Penetration test | An outside check finds what builders miss | A security firm or SRM's information-security team. **Paid item** |
+| Android Keystore for the on-phone key | The local key sits in app storage | Small Godot Android plugin (about a day) |
+| Admin two-factor on | Production default | Check `REQUIRE_ADMIN_2FA=1` in `.env` |
+| Rate limit at the load balancer | The app's limit is per server | Provider's WAF rule |
+| Monitoring that reaches a person | Breach clocks | Uptime monitor on `https://api.<domain>/readyz` with phone alerts |
 
 ---
 
-## L. Release notes for v0.3.1 (paste into the GitHub release)
+## L. Release notes for v0.3.2 (paste into the GitHub release)
 
 ```
-Thelivu 0.3.1 (demo)
+Thelivu 0.3.2 (demo)
 
-- All 21 client tasks (1.A–7.C) with block adaptation, strategy prompts, everyday practice and a readiness check, in Tamil, Hindi and English.
-- Clinic portal: enrolment with hand-over card, progress, three outcomes, difficulty control, consent, patient accounts, safety-alert follow-up, staff, clinics, audit trail, two-factor sign-in.
-- API 2.4.0 (32 endpoints): row-level security per clinic, revocable sign-ins, consent-gated pseudonymised research export, patient data export.
-- Android: Back never closes the app mid-training; calls pause the task; no wrong-language voice.
-- Production hosting kit verified in CI; calibration-pilot report tool.
+- Owner and clinics: the platform owner sees every clinic's patients (clinic column and filter) and each patient's full activity timeline.
+- Notices and agreements: the owner drafts, fills in and publishes the clinic agreement, data processing agreement, staff terms, the patient notice (Tamil, Hindi, English) and the study consent form; clinic staff must accept the current versions before using the portal; every acceptance is kept.
+- Patients see the notice in their language after sign-in and on each new version, can listen to it, and choose research, app improvement and model training (all off by default); Settings > Your data changes them.
+- Consent records who signed (patient or legal representative) and any impartial witness.
+- Erasure of withdrawn patients (name and details only, or everything), final and audited; a retention command with a one-year floor; deletes limited to clinic admins and the owner.
+- Fixes: emotion faces' open mouth could fail to draw; timers could fire into closed screens; sign-in now goes through the notice and the comfort check.
+- API 2.6.0 (45 endpoints), migrations 0006-0007.
 
 Demo APK: offline; sign in with THL-DEMO-01 / 2468. Signed with the demo key: not for the Play Store or the study.
-SHA-256: 113f232dafe5a54e0eeee85a5c4c6812cfb6c55958c8b4a21217ea31e4411c8e
+SHA-256: f19a81f9918eb92dbbb790c74a4ad0a33d2f636e0fdd00b34a20a34d3c2450c5
 Synthetic data only. Training prototypes; not a validated assessment.
 ```
 
@@ -212,11 +211,12 @@ Synthetic data only. Training prototypes; not a validated assessment.
 
 | Thing | Where |
 |---|---|
-| Source code, docs, history | Private GitHub repo `RaktimChandra/thelivu` (also `Thelivu-Source-0.3.1.zip`) |
+| Source code, docs, history | Private GitHub repo `RaktimChandra/thelivu` (also `Thelivu-Source-0.3.2.zip`) |
 | Week-by-week log | `docs/PROGRESS.md` |
 | How to run, test, deploy | `README.md`, `docs/operations/DEPLOYMENT.md` |
-| Security and data protection | `docs/security/DATA-PROTECTION.md` |
+| Security and data protection | `docs/security/DATA-PROTECTION.md`, `DPIA.md`, `BREACH-RESPONSE.md` |
+| Legal templates | `services/api/internal/legal/templates/` (also in the portal) |
 | Requirements and status | `docs/requirements/REQUIREMENTS.md` |
 | Task specifications | `docs/design/THL-SPEC-D1…D7` |
-| Demo signing key | `thelivu-demo.keystore` (sent separately; password in the message, keep both private). Needed only to build more demo APKs that install over this one. |
+| Demo signing key | `thelivu-demo.keystore` (sent earlier; keep it and its password private). Needed only to build more demo APKs that install over this one |
 | Automated checks | GitHub → Actions (six jobs on every push) |

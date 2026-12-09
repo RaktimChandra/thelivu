@@ -74,11 +74,16 @@ func Templates() ([]Template, error) {
 }
 
 // Placeholders lists the {{NAME}} markers still to be filled in.
+// automatic blanks are filled by Thelivu, not by the owner: the version and date at
+// publishing, and the patient's own clinic each time the notice is shown (one notice
+// serves every clinic).
+var automatic = map[string]bool{"{{VERSION}}": true, "{{DATE}}": true, "{{CLINIC_NAME}}": true}
+
 func Placeholders(body string) []string {
 	seen := map[string]bool{}
 	var out []string
 	for _, m := range placeholderRe.FindAllString(body, -1) {
-		if !seen[m] && m != "{{VERSION}}" && m != "{{DATE}}" {
+		if !seen[m] && !automatic[m] {
 			seen[m] = true
 			out = append(out, m)
 		}
@@ -318,6 +323,11 @@ func ForPatient(ctx context.Context, tx pgx.Tx, patientID, language string) (Pat
 	}
 	st.Notice = n
 	if n != nil {
+		var clinic string
+		if err := tx.QueryRow(ctx, `select c.name from clinics c join patients p on p.clinic_id = c.id where p.id = $1`, patientID).Scan(&clinic); err != nil {
+			return st, err
+		}
+		n.Body = strings.ReplaceAll(n.Body, "{{CLINIC_NAME}}", clinic)
 		if err := tx.QueryRow(ctx, `select exists (select 1 from legal_acceptances where document_id = $1 and party = 'patient' and party_id = $2::uuid)`,
 			n.ID, patientID).Scan(&st.Acknowledged); err != nil {
 			return st, err

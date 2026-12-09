@@ -68,7 +68,7 @@ Every read of a patient's data (progress, outcomes, consents, roster) and every 
 
 ## 5a. Notices, agreements and the patient's choices
 
-The owner drafts each document in the portal (*Notices & agreements*) from a shipped template, fills in the highlighted blanks and publishes it. Publishing is refused while any `{{BLANK}}` remains, retires the previous version, and freezes the text. The templates were written against DPDP Rules 2025 rule 3 (itemised data, each purpose and what it enables, how to withdraw as easily as consenting, the rights, the grievance contact and the Data Protection Board), ICMR 2017 consent requirements and MHCA 2017 s.23 confidentiality. They are drafts for counsel and the ethics committee, not legal advice.
+The owner drafts each document in the portal (*Notices & agreements*) from a shipped template, fills in the highlighted blanks and publishes it. One patient notice per language serves every clinic: the patient's own clinic name is filled in each time it is shown. Publishing is refused while any `{{BLANK}}` remains, retires the previous version, and freezes the text. The templates were written against DPDP Rules 2025 rule 3 (itemised data, each purpose and what it enables, how to withdraw as easily as consenting, the rights, the grievance contact and the Data Protection Board), ICMR 2017 consent requirements and MHCA 2017 s.23 confidentiality. They are drafts for counsel and the ethics committee, not legal advice.
 
 | Document | Who accepts | Where | Effect |
 |---|---|---|---|

@@ -60,7 +60,7 @@ OWNER=$(curl -fs "$API/v1/auth/staff/login" -H 'Content-Type: application/json' 
   -d '{"email":"admin@dev.thelivu.in","password":"thelivu-dev"}' | jq -r .access_token)
 BODY=$(curl -fs "$API/v1/legal/templates" -H "Authorization: Bearer $OWNER" \
   | jq -r '.templates[] | select(.kind == "patient_notice" and .language == "ta") | .body' \
-  | sed -E 's/\{\{(CLINIC_NAME|OWNER_NAME|RETENTION|HOSTING_REGION|GRIEVANCE_CONTACT|GRIEVANCE_DAYS)\}\}/E2E/g')
+  | sed -E 's/\{\{(OWNER_NAME|RETENTION|HOSTING_REGION|GRIEVANCE_CONTACT|GRIEVANCE_DAYS)\}\}/E2E/g')
 DOC=$(jq -n --arg b "$BODY" '{kind:"patient_notice",language:"ta",version:"e2e-1",title:"Notice",body:$b}' \
   | curl -fs "$API/v1/legal/documents" -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' -d @- | jq -r .id)
 [ -n "$DOC" ] && [ "$DOC" != null ] || fail "create notice"

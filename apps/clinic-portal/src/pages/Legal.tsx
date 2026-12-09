@@ -144,7 +144,7 @@ export default function Legal({ session }: { session: Session }) {
                 {owner && doc.status === "draft" && ph.length > 0 && (
                   <div className="msg err" style={{ margin: "12px 0" }}>
                     Still to fill in before publishing: {ph.map((p) => <mark key={p} className="ph" style={{ marginRight: 4 }}>{p}</mark>)}
-                    <div className="sub" style={{ marginTop: 6 }}>{"{{VERSION}}"} and {"{{DATE}}"} are filled in automatically when you publish.</div>
+                    <div className="sub" style={{ marginTop: 6 }}>{"{{VERSION}}"} and {"{{DATE}}"} are filled in when you publish; {"{{CLINIC_NAME}}"} is filled with each patient's own clinic when the notice is shown.</div>
                   </div>
                 )}
                 {edit ? (

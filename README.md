@@ -19,9 +19,9 @@
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Patient app 0.3.1 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, readiness check, strategy and transfer, block adaptation, clinic sync |
-| API 2.4.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 32 routes: auth with two-factor, telemetry, events, outcomes, consent, accounts, alerts, audit, patient export, research export |
-| Clinic portal | `apps/clinic-portal` | ✅ Roster, enrolment, progress, three outcomes, overrides, consent, accounts, alerts, staff, clinics, audit trail, two-factor |
+| Patient app 0.3.2 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, privacy notice and choices (Tamil, Hindi, English), readiness check, strategy and transfer, block adaptation, clinic sync |
+| API 2.6.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 45 routes: auth with two-factor, telemetry, events, outcomes, activity timeline, consent, notices and agreements, erasure and retention, accounts, alerts, audit, patient export, research export |
+| Clinic portal | `apps/clinic-portal` | ✅ Roster (owner: every clinic), enrolment, progress, three outcomes, activity timeline, overrides, consent with representative and witness, erasure, accounts, alerts, staff, clinics, audit trail, two-factor, notices and agreements with acceptance gate |
 | Production hosting kit | `infra/production` | ✅ Caddy HTTPS + API + PostgreSQL + backups, verified in CI; needs a cloud account and domain |
 | Real human faces and voices | `tools/media` | ⏳ Faces drawn in-app until licensed photos are approved (CLIENT?-3) |
 
