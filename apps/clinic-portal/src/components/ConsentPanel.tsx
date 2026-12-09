@@ -1,0 +1,64 @@
+// Consent per purpose (append-only, audited). "Care" is use by the patient's own
+// clinic; research, product improvement and model training decide whether
+// de-identified rows may leave the clinic. Withdrawal takes effect at once.
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
+import type { Consent, ConsentPurpose, Session } from "../api/types";
+
+const PURPOSES: { id: ConsentPurpose; name: string; what: string }[] = [
+  { id: "care", name: "Care", what: "This clinic uses the data to plan and review the patient's training." },
+  { id: "research", name: "Research", what: "De-identified data may be used in the approved study analysis." },
+  { id: "product_improvement", name: "Product improvement", what: "De-identified data may be used to improve the app." },
+  { id: "model_training", name: "Model training", what: "De-identified data may be used to train models, under the data-sharing agreement." },
+];
+
+export function ConsentPanel({ session, patientId }: { session: Session; patientId: string }) {
+  const [rows, setRows] = useState<Consent[] | null>(null);
+  const [version, setVersion] = useState("SCARF-ICF-v1");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = () => api.consents(session, patientId).then(setRows).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
+  useEffect(() => { load(); }, [session, patientId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const current = (p: ConsentPurpose) => rows?.find((r) => r.purpose === p);
+  const record = async (purpose: ConsentPurpose, granted: boolean) => {
+    if (!granted && !window.confirm("Record that the patient has withdrawn this consent? It applies from now on.")) return;
+    try {
+      await api.recordConsent(session, patientId, { purpose, granted, version });
+      setMsg({ ok: true, text: `${granted ? "Consent recorded" : "Withdrawal recorded"}: ${PURPOSES.find((x) => x.id === purpose)?.name}.` });
+      load();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  return (
+    <section className="card" style={{ marginTop: 16 }} aria-labelledby="consent-h">
+      <h2 id="consent-h">Consent</h2>
+      <p className="sub">Record what the patient agreed to on the signed form. Every change is kept and audited; the latest entry for each purpose is in force.</p>
+      <label className="inline">Consent form version
+        <input value={version} onChange={(e) => setVersion(e.target.value)} pattern="[A-Za-z0-9._\-]{1,32}" maxLength={32} style={{ width: 180, marginLeft: 8 }} />
+      </label>
+      <table className="tbl" style={{ marginTop: 12 }}>
+        <thead><tr><th>Purpose</th><th>Status</th><th>Since</th><th /></tr></thead>
+        <tbody>
+          {PURPOSES.map((p) => {
+            const c = current(p.id);
+            return (
+              <tr key={p.id}>
+                <td><b>{p.name}</b><div className="sub">{p.what}</div></td>
+                <td>{!c ? <span className="pill no">not recorded</span> : c.granted ? <span className="pill ok">granted</span> : <span className="pill warn">withdrawn</span>}</td>
+                <td className="sub">{c ? `${new Date(c.recorded_at).toLocaleDateString("en-IN")} · ${c.version}` : "—"}</td>
+                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  {c?.granted
+                    ? <button type="button" className="btn ghost sm" onClick={() => record(p.id, false)}>Record withdrawal</button>
+                    : <button type="button" className="btn sm" onClick={() => record(p.id, true)}>Record consent</button>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </section>
+  );
+}

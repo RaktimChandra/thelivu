@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { MODULES, MODULE_IDS, type Override, type PatientSummary, type Progress, type Session } from "../api/types";
 import { Stat } from "../components/Stat";
 import { OutcomesPanel } from "../components/OutcomesPanel";
+import { ConsentPanel } from "../components/ConsentPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
 const C = { teal: "#1e7568", turmeric: "#d49a33", slate: "#4f6585", night: "#152f45", line: "#d2deda" };
@@ -118,6 +119,7 @@ export default function PatientDetail({ session }: { session: Session }) {
       </div>
       <OutcomesPanel session={session} patientId={id} />
       <OverrideForm session={session} patientId={id} />
+      <ConsentPanel session={session} patientId={id} />
     </>
   );
 }

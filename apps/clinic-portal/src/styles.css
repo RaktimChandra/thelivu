@@ -87,3 +87,6 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
 .stackbar span { color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; min-width: 18px; }
 .pill.warn { margin-left: 8px; background: #fbe9c8; color: #7a4f0b; border-radius: 99px; padding: 1px 8px; font-size: 12px; }
 .task { color: #1e7568; margin-right: 4px; }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.inline { font-size: 13px; color: var(--muted, #5b6b70); }
+.form select, .form input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; height: 40px; }

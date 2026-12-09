@@ -118,4 +118,18 @@ export interface Outcomes {
   break_offers: number;
 }
 
+export type ConsentPurpose = "care" | "research" | "product_improvement" | "model_training";
+
+export interface ConsentIn {
+  purpose: ConsentPurpose;
+  granted: boolean;
+  version: string;
+}
+
+/** Append-only consent record; the newest row per purpose is in force. */
+export interface Consent extends ConsentIn {
+  recorded_by: string | null;
+  recorded_at: string;
+}
+
 export { MODULES, MODULE_IDS } from "./modules.generated";

@@ -1,6 +1,6 @@
 // Deterministic synthetic data for demos and tests. Never real participants.
 import { MODULES, MODULE_IDS } from "./modules.generated";
-import type { Alert, DayPoint, ModuleGame, ModuleStrategy, ModuleTransfer, ModulePoint, Outcomes, PatientSummary, Progress } from "./types";
+import type { Alert, Consent, DayPoint, ModuleGame, ModuleStrategy, ModuleTransfer, ModulePoint, Outcomes, PatientSummary, Progress } from "./types";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -119,4 +119,16 @@ export function mockOutcomes(patientId: string, today = new Date()): Outcomes {
     readiness_at: new Date(today.getTime() - 20 * 86400e3).toISOString(),
     hints: Math.floor(r() * 6), break_offers: Math.floor(r() * 3),
   };
+}
+
+/** Synthetic consent history: care and research granted at enrolment. */
+export function mockConsents(patientId: string, today = new Date()): Consent[] {
+  const at = new Date(today.getTime() - 20 * 86400000).toISOString();
+  const seed = parseInt(patientId.slice(-4), 10) || 1;
+  const rows: Consent[] = [
+    { purpose: "care", granted: true, version: "SCARF-ICF-v1", recorded_by: null, recorded_at: at },
+    { purpose: "research", granted: true, version: "SCARF-ICF-v1", recorded_by: null, recorded_at: at },
+  ];
+  if (seed % 2) rows.unshift({ purpose: "model_training", granted: false, version: "SCARF-ICF-v1", recorded_by: null, recorded_at: at });
+  return rows;
 }

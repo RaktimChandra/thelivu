@@ -1,7 +1,7 @@
 // API client. In demo mode it serves synthetic data so the portal can be shown
 // without a backend; otherwise it calls the Thelivu API (contracts/openapi.yaml).
-import { mockAlerts, mockOutcomes, mockPatients, mockProgress } from "./mock";
-import type { Alert, Outcomes, Override, PatientSummary, Progress, Session } from "./types";
+import { mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
+import type { Alert, Consent, ConsentIn, Outcomes, Override, PatientSummary, Progress, Session } from "./types";
 
 const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
 const KEY = "thelivu.portal.session";
@@ -44,7 +44,8 @@ async function call<T>(s: Session, method: string, path: string, body?: unknown)
     } catch { /* not JSON */ }
     throw new ApiError(res.status, detail);
   }
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+  const text = await res.text(); // 201/204 replies may have no body
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export async function login(email: string, password: string): Promise<Session> {
@@ -63,6 +64,7 @@ export function demoSession(): Session {
 }
 
 const demoOverrides = new Map<string, Override>();
+const demoConsents = new Map<string, Consent[]>();
 
 export const api = {
   patients: async (s: Session): Promise<PatientSummary[]> =>
@@ -73,6 +75,16 @@ export const api = {
     s.demo ? mockOutcomes(id) : call<Outcomes>(s, "GET", `/v1/patients/${id}/outcomes`),
   alerts: async (s: Session): Promise<Alert[]> =>
     s.demo ? mockAlerts() : (await call<{ alerts: Alert[] | null }>(s, "GET", "/v1/alerts")).alerts ?? [],
+  consents: async (s: Session, id: string): Promise<Consent[]> =>
+    s.demo ? demoConsents.get(id) ?? mockConsents(id) : (await call<{ consents: Consent[] }>(s, "GET", `/v1/patients/${id}/consents`)).consents,
+  recordConsent: async (s: Session, id: string, c: ConsentIn): Promise<void> => {
+    if (s.demo) {
+      const row: Consent = { ...c, recorded_by: null, recorded_at: new Date().toISOString() };
+      demoConsents.set(id, [row, ...(demoConsents.get(id) ?? mockConsents(id))]);
+      return;
+    }
+    return call<void>(s, "POST", `/v1/patients/${id}/consents`, c);
+  },
   putOverride: async (s: Session, id: string, module: string, o: Override): Promise<void> => {
     if (s.demo) {
       demoOverrides.set(`${id}/${module}`, o);

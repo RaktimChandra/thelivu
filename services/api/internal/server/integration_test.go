@@ -244,8 +244,16 @@ func TestIntegration(t *testing.T) {
 	if code != 200 || ex["count"].(float64) != 0 {
 		t.Fatalf("export without consent must be empty: %d %v", code, ex)
 	}
-	_, err = owner.Exec(ctx, `insert into consents (clinic_id, patient_id, purpose, granted, version) values ($1, $2, 'model_training', true, 'v1')`, clinicA, pid)
-	must(t, err)
+	// Consent goes through the API: validated, clinic-scoped, audited.
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "model_training", "granted": true, "version": "v1; drop"}); code != 422 {
+		t.Fatalf("bad consent version must be rejected: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokB, map[string]any{"purpose": "model_training", "granted": true, "version": "v1"}); code != 404 {
+		t.Fatalf("another clinic must not record consent: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "model_training", "granted": true, "version": "SCARF-ICF-v1"}); code != 201 {
+		t.Fatalf("record consent: %d", code)
+	}
 	code, ex = call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil)
 	if code != 200 || ex["count"].(float64) != 2 {
 		t.Fatalf("export with consent: %d %v", code, ex)
@@ -254,8 +262,13 @@ func TestIntegration(t *testing.T) {
 	if !strings.HasPrefix(row["pseudonym"].(string), "P-") || row["display_name"] != nil || row["patient_id"] != nil {
 		t.Fatalf("export is not de-identified: %v", row)
 	}
-	_, err = owner.Exec(ctx, `insert into consents (clinic_id, patient_id, purpose, granted, version) values ($1, $2, 'model_training', false, 'v1')`, clinicA, pid)
-	must(t, err)
+	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "model_training", "granted": false, "version": "SCARF-ICF-v1"}); code != 201 {
+		t.Fatalf("withdraw consent: %d", code)
+	}
+	if code, hist := call("GET", "/v1/patients/"+pid+"/consents", tokA, nil); code != 200 || len(hist["consents"].([]any)) != 2 ||
+		hist["consents"].([]any)[0].(map[string]any)["granted"] != false {
+		t.Fatalf("consent history (newest first): %d %v", code, hist)
+	}
 	if _, ex = call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil); ex["count"].(float64) != 0 {
 		t.Fatalf("withdrawn consent must stop export: %v", ex)
 	}

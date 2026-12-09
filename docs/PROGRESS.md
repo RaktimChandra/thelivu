@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P11 CI really runs; consent recorded through the API and portal
+
+- **CI had never run:** `hashFiles()` in a job-level `if` made GitHub reject the whole workflow, so every run since November failed in 0 s. Fixed, linted with actionlint, and the app job now runs the same gate as local commits. First green run: app tests, API + PostgreSQL RLS integration, contracts, portal, and the new end-to-end job.
+- **Consent gap closed:** research export depended on consent rows, but nothing could record them except SQL. New `GET/POST /v1/patients/{id}/consents` (append-only, clinic-scoped by RLS, validated, audited as `consent_granted:<purpose>` / `consent_withdrawn:<purpose>`), OpenAPI 2.1.0, integration test now grants and withdraws through the API (bad version → 422, other clinic → 404, history newest first, export follows the latest row).
+- Portal: *Consent* panel per purpose (care, research, product improvement, model training) with form version, confirmation before a withdrawal, demo data, component test (8 portal tests pass).
+- Portal verified against the live API in a browser: sign-in, roster, progress charts, three outcomes, override, consent; database rows and audit entries checked. Fixes from that pass: outcomes timestamps now ISO-8601 UTC; whole-number ticks on the errors chart; override form fields no longer overlap; portal no longer fails on empty 201 replies.
+
 ## 2026-12-10 · P10 App ↔ server: sign-in, sync, alerts, overrides, end-to-end test
 
 - New `Api` service in the app (`core/services/api.gd`): signs in against `POST /v1/auth/patient/login` (wrong PIN and lockout give the same answer, so the server never reveals which IDs exist), keeps the token in private storage, and every two minutes and at the end of each session uploads queued trials and events, sends pending "not feeling well" alerts and fetches clinician difficulty overrides. Offline-first is unchanged: with no clinic address the app is the offline demo build.

@@ -68,6 +68,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/patients/{id}/outcomes", req(staffRoles, s.outcomes))
 	mux.HandleFunc("GET /v1/research/trials", req([]string{auth.RolePlatformAdmin}, s.researchTrials))
 	mux.HandleFunc("PUT /v1/patients/{id}/modules/{module}/override", req(clinicRoles, s.putOverride))
+	mux.HandleFunc("GET /v1/patients/{id}/consents", req(staffRoles, s.consents))
+	mux.HandleFunc("POST /v1/patients/{id}/consents", req(clinicRoles, s.recordConsent))
 	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
 
 	var h http.Handler = mux
@@ -499,6 +501,55 @@ func (s *Server) putOverride(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// recordConsent appends a grant or withdrawal; the latest row per purpose is in force.
+func (s *Server) recordConsent(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in patients.ConsentIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid consent", msg)
+		return
+	}
+	pid := r.PathValue("id")
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := patients.RecordConsent(r.Context(), tx, p.ClinicID, pid, p.Subject, in); err != nil {
+			return err
+		}
+		action := "consent_withdrawn:" + in.Purpose
+		if *in.Granted {
+			action = "consent_granted:" + in.Purpose
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, action, "patient", pid)
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}
+
+func (s *Server) consents(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var out []patients.Consent
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		var err error
+		if out, err = patients.ConsentHistory(r.Context(), tx, r.PathValue("id")); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "read", "patient_consents", r.PathValue("id"))
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if out == nil {
+		out = []patients.Consent{}
+	}
+	httpx.JSON(w, 200, map[string]any{"consents": out})
 }
 
 func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {

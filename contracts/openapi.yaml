@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.0.0
+  version: 2.1.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -255,6 +255,36 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Outcomes'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/consents:
+    get:
+      tags: [clinic]
+      summary: Consent history for the patient, newest first; the first row per purpose is in force (audited)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Consent history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consents]
+                properties:
+                  consents: {type: array, items: {$ref: '#/components/schemas/Consent'}}
+    post:
+      tags: [clinic]
+      summary: Record a grant or withdrawal (append-only, audited). Withdrawal stops research export at once.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConsentIn'}
+      responses:
+        '201': {description: Recorded}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/research/trials:
     get:
       tags: [research]
@@ -329,6 +359,23 @@ components:
               detail: {type: string}
               request_id: {type: string}
   schemas:
+    ConsentIn:
+      type: object
+      additionalProperties: false
+      required: [purpose, granted, version]
+      properties:
+        purpose: {type: string, enum: [care, research, product_improvement, model_training]}
+        granted: {type: boolean}
+        version: {type: string, pattern: '^[A-Za-z0-9._-]{1,32}$', description: Version of the consent form the patient read}
+    Consent:
+      type: object
+      required: [purpose, granted, version, recorded_at]
+      properties:
+        purpose: {type: string, enum: [care, research, product_improvement, model_training]}
+        granted: {type: boolean}
+        version: {type: string}
+        recorded_by: {type: [string, 'null'], format: uuid}
+        recorded_at: {type: string, format: date-time}
     Outcomes:
       type: object
       properties:
