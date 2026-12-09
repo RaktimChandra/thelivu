@@ -1,0 +1,25 @@
+{
+  "name": "Pack From Memory",
+  "goal": "Look at what is packed in the bag. Then pick the same things from a larger set.",
+  "tip": "Look at each thing once, in order, and notice its colour and shape.",
+  "voice": [
+    "Look at the bag packed for a day out.",
+    "When you are ready, tap I've got it. The bag closes.",
+    "Pick everything that was in the bag, then tap Done.",
+    "You will see the same bag twice."
+  ],
+  "study": "What is packed in the bag?",
+  "study_again": "The same bag again: look once more",
+  "got_it": "I've got it",
+  "picture_bag": "Picture the bag",
+  "break_first": "A short break first",
+  "which_packed": "Which things were in the bag?",
+  "fb_hits": "You found {n} of {total}. Green shows the bag.",
+  "strategy": "Did looking at each thing in order, and noticing its colour, help you?",
+  "transfer_title": "Pack from a picture",
+  "transfer_steps": [
+    "Take a photo of a bag packed with a few things for an outing.",
+    "Unpack it. Later, pack it again from memory.",
+    "Check against the photo: what was missed, what was extra?"
+  ]
+}

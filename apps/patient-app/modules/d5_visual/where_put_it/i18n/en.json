@@ -1,0 +1,24 @@
+{
+  "name": "Where Did I Put It?",
+  "goal": "Look where each thing is kept. Then put everything back in its place.",
+  "tip": "Link each thing to its place: 'keys, top left, next to the glasses'.",
+  "voice": [
+    "Look at the cupboard. Notice where each thing is kept.",
+    "When you are ready, tap I've got it. The cupboard empties.",
+    "Tap a thing, then tap its place. You can move things again.",
+    "Later, after a short break, you put them back once more."
+  ],
+  "study": "Where is each thing kept?",
+  "got_it": "I've got it",
+  "keep_in_mind": "Picture the cupboard",
+  "put_back": "Put each thing back: tap it, then its place",
+  "break_first": "A short break first",
+  "fb_placed": "{n} of {total} in the right place. Green shows where they were.",
+  "strategy": "Did linking each thing to something next to it help you?",
+  "transfer_title": "A place for everyday things",
+  "transfer_steps": [
+    "Choose fixed places for three things you often look for, such as keys, glasses and wallet.",
+    "Put them there every day for a week.",
+    "Each evening, say where each one is before you look, then check."
+  ]
+}

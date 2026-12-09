@@ -1,0 +1,25 @@
+{
+  "name": {
+    "en": "Hospital corridors",
+    "ta": "மருத்துவமனை நடைபாதைகள்",
+    "hi": "अस्पताल के गलियारे"
+  },
+  "landmarks": [
+    "plant",
+    "water",
+    "stairs",
+    "notice",
+    "clock",
+    "bench",
+    "lift",
+    "fire",
+    "wheelchair",
+    "bed",
+    "toilet",
+    "pharmacy",
+    "phone",
+    "flowers",
+    "cafe",
+    "doctor"
+  ]
+}

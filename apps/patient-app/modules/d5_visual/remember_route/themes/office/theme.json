@@ -1,0 +1,25 @@
+{
+  "name": {
+    "en": "Office building",
+    "ta": "அலுவலகக் கட்டடம்",
+    "hi": "दफ़्तर की इमारत"
+  },
+  "landmarks": [
+    "plant",
+    "water",
+    "printer",
+    "notice",
+    "clock",
+    "sofa",
+    "lift",
+    "fire",
+    "computer",
+    "fax",
+    "cafe",
+    "toilet",
+    "phone",
+    "flowers",
+    "cabinet",
+    "books"
+  ]
+}

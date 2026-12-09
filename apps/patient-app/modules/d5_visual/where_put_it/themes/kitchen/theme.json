@@ -1,0 +1,22 @@
+{
+  "name": {
+    "en": "Kitchen shelf",
+    "ta": "சமையலறை அலமாரி",
+    "hi": "रसोई की शेल्फ़"
+  },
+  "wood": "#6d7f6a",
+  "objects": [
+    "cup",
+    "spoon",
+    "salt",
+    "rice",
+    "honey",
+    "jar",
+    "teapot",
+    "bowl",
+    "plate",
+    "bread",
+    "milk",
+    "egg"
+  ]
+}

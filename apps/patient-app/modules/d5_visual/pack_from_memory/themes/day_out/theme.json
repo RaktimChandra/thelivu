@@ -1,0 +1,27 @@
+{
+  "name": {
+    "en": "Bag for a day out",
+    "ta": "வெளியே செல்லும் பை",
+    "hi": "घूमने का थैला"
+  },
+  "items": [
+    "umbrella",
+    "cap",
+    "sunglasses",
+    "banana",
+    "apple",
+    "camera",
+    "book",
+    "phone",
+    "wallet",
+    "keys",
+    "tiffin",
+    "biscuits",
+    "pen",
+    "watch",
+    "slippers",
+    "bottle",
+    "hat",
+    "ball"
+  ]
+}

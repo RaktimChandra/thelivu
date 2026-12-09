@@ -1,0 +1,50 @@
+{
+  "id": "d5_where_put_it",
+  "domain": "visual",
+  "client_task": "5.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "where_put_it.gd",
+  "levels": "levels.json",
+  "themes": [
+    "cupboard",
+    "kitchen"
+  ],
+  "default_theme": "cupboard",
+  "trials": {
+    "practice": 2,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Remembering where things were put in a cupboard, then putting them back.",
+  "primary_target": "object-location learning",
+  "secondary_demands": [
+    "recognising pictured objects",
+    "two-tap placement (object, then place)"
+  ],
+  "measures": [
+    "immediate_accuracy",
+    "delayed_accuracy",
+    "retention (delayed minus immediate)",
+    "location_swaps"
+  ],
+  "difficulty_variable_order": [
+    "objects",
+    "delay_s",
+    "locations"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Pictures only. Large compartments (176 x 150 px). Study is self-paced (at least 3 s). Objects can be moved again before Done."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D5-visual.md#5a",
+  "credits": "Object pictures and icon: Twemoji, CC-BY 4.0"
+}

@@ -1,0 +1,45 @@
+{
+  "_doc": "steps = junction-to-junction moves in the route; delay_s = seconds between the demonstration and the walk (filler activity when 10 s or more); landmarks = each junction has its own landmark, or all look the same. One field per step (client 5.B, rule C5). Each route: demonstrate, delay, walk; twice.",
+  "levels": [
+    {
+      "steps": 3,
+      "delay_s": 2,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 4,
+      "delay_s": 2,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 5,
+      "delay_s": 2,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 6,
+      "delay_s": 2,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 7,
+      "delay_s": 2,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 7,
+      "delay_s": 20,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 7,
+      "delay_s": 45,
+      "landmarks": "distinct"
+    },
+    {
+      "steps": 7,
+      "delay_s": 45,
+      "landmarks": "similar"
+    }
+  ]
+}

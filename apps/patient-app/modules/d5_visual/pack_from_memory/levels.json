@@ -1,0 +1,40 @@
+{
+  "_doc": "items = things packed in the bag; delay_s = filler seconds before the second pick; alternatives = lures are other things, or the packed things in another colour. One field per step (client 5.C, rule C5). Each bag: study, pick, study again, filler, pick.",
+  "levels": [
+    {
+      "items": 3,
+      "delay_s": 10,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 4,
+      "delay_s": 10,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 6,
+      "delay_s": 10,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 8,
+      "delay_s": 10,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 8,
+      "delay_s": 30,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 8,
+      "delay_s": 60,
+      "alternatives": "distinct"
+    },
+    {
+      "items": 8,
+      "delay_s": 60,
+      "alternatives": "similar"
+    }
+  ]
+}

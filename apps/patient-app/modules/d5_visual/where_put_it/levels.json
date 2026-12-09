@@ -1,0 +1,40 @@
+{
+  "_doc": "objects = objects to place in a 3x3 cupboard; delay_s = filler seconds before the second (delayed) placement; locations = compartments with their own colour and mark, or all alike. One field per step (client 5.A, rule C5). Each arrangement: study, immediate placement, filler, delayed placement.",
+  "levels": [
+    {
+      "objects": 3,
+      "delay_s": 10,
+      "locations": "distinct"
+    },
+    {
+      "objects": 4,
+      "delay_s": 10,
+      "locations": "distinct"
+    },
+    {
+      "objects": 5,
+      "delay_s": 10,
+      "locations": "distinct"
+    },
+    {
+      "objects": 6,
+      "delay_s": 10,
+      "locations": "distinct"
+    },
+    {
+      "objects": 6,
+      "delay_s": 30,
+      "locations": "distinct"
+    },
+    {
+      "objects": 6,
+      "delay_s": 60,
+      "locations": "distinct"
+    },
+    {
+      "objects": 6,
+      "delay_s": 60,
+      "locations": "similar"
+    }
+  ]
+}

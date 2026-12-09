@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P6 Domain 5 Visual learning: three new tasks
+
+- 5.A Where Did I Put It? (`d5_where_put_it`): cupboard compartments, immediate and delayed placement. Variables: objects → delay → similar-looking compartments. Measures swaps and retention.
+- 5.B Remember the Route (`d5_remember_route`): guide dot demonstrates a route on a 4 x 4 building plan; walk it by tapping neighbouring junctions only (no planning). Variables: steps → delay → similar junctions. 16 distinct landmarks per theme.
+- 5.C Pack From Memory (`d5_pack_from_memory`): study a packed bag twice; pick from a larger set. Variables: items → delay → recoloured look-alike lures.
+- Specs: `docs/design/THL-SPEC-D5-visual.md`. Tests: 44 pass (new `tests/test_visual.gd`).
+
 ## 2026-12-09 · P5 Domain 4 Verbal learning: three new tasks
 
 - 4.A Remember the Shopping List (`d4_shopping_list`): spoken lists from two categories, two learning trials, filler, delayed recognition. Variables: list length → delay → related lures.

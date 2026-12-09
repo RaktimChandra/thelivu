@@ -1,0 +1,25 @@
+{
+  "name": "Remember the Route",
+  "goal": "Watch the route through the building. Then walk it yourself, one junction at a time.",
+  "tip": "Name the turns and landmarks as you watch: 'right at the plant, then straight to the lift'.",
+  "voice": [
+    "A guide will show you a route through the building, starting at the door.",
+    "Watch where it turns. Then the route disappears.",
+    "Walk it yourself: tap each next junction.",
+    "You will see the same route twice."
+  ],
+  "watch_route": "Watch the route",
+  "watch_again": "Watch the same route again",
+  "show_route": "Show me the way",
+  "picture_route": "Picture the route",
+  "walk_it": "Your turn: tap the next junction",
+  "break_first": "A short break first",
+  "fb_steps": "{n} of {total} steps right.",
+  "strategy": "Did naming the turns and landmarks help you remember the route?",
+  "transfer_title": "Learn a short route",
+  "transfer_steps": [
+    "With someone you trust, walk a short route in a building you know, such as from the entrance to the pharmacy.",
+    "Notice two or three landmarks on the way.",
+    "Later, say the route and its landmarks from memory, then walk it together to check."
+  ]
+}

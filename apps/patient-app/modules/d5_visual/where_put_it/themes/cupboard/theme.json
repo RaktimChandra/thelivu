@@ -1,0 +1,22 @@
+{
+  "name": {
+    "en": "Bedroom cupboard",
+    "ta": "படுக்கையறை அலமாரி",
+    "hi": "कमरे की अलमारी"
+  },
+  "wood": "#8d6240",
+  "objects": [
+    "keys",
+    "glasses",
+    "wallet",
+    "phone",
+    "medicine",
+    "watch",
+    "umbrella",
+    "torch",
+    "pen",
+    "comb",
+    "ring",
+    "book"
+  ]
+}

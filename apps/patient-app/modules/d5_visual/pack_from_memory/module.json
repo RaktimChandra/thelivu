@@ -1,0 +1,47 @@
+{
+  "id": "d5_pack_from_memory",
+  "domain": "visual",
+  "client_task": "5.C",
+  "status": "official",
+  "order": 3,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "pack_from_memory.gd",
+  "levels": "levels.json",
+  "themes": [
+    "day_out"
+  ],
+  "default_theme": "day_out",
+  "trials": {
+    "practice": 2,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Remembering what was packed in a bag for a day out.",
+  "primary_target": "visual item learning and recognition",
+  "secondary_demands": [
+    "telling apart similar pictures (top level)"
+  ],
+  "measures": [
+    "hits_first_presentation, hits_second_presentation, learning_gain (learning across repeated presentations)",
+    "false_recognitions",
+    "omissions"
+  ],
+  "difficulty_variable_order": [
+    "items",
+    "delay_s",
+    "alternatives"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Pictures only, no written labels. Study is self-paced (at least 3 s). Similar alternatives differ by colour, so the colour-vision check in readiness matters here."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D5-visual.md#5c",
+  "credits": "Item pictures and icon: Twemoji, CC-BY 4.0"
+}

@@ -1,0 +1,49 @@
+{
+  "id": "d5_remember_route",
+  "domain": "visual",
+  "client_task": "5.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "remember_route.gd",
+  "levels": "levels.json",
+  "themes": [
+    "hospital",
+    "office"
+  ],
+  "default_theme": "hospital",
+  "trials": {
+    "practice": 2,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Being shown the way through a hospital or office building, then finding it again.",
+  "primary_target": "visual-spatial sequence learning",
+  "secondary_demands": [
+    "recognising landmark pictures",
+    "tapping neighbouring junctions"
+  ],
+  "measures": [
+    "first_walk_segments, second_walk_segments (correct route segments)",
+    "learning_gain (gain with repeated learning)",
+    "sequence_errors"
+  ],
+  "difficulty_variable_order": [
+    "steps",
+    "delay_s",
+    "landmarks"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "Only neighbouring junctions can be tapped, so there is no route planning. Junction buttons are 96 px. No time limit on the walk."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D5-visual.md#5b",
+  "credits": "Landmark pictures and icon: Twemoji, CC-BY 4.0"
+}
