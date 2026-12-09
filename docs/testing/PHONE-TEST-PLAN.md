@@ -1,8 +1,8 @@
-# THL-TEST-001 · Phone test plan (Android, release 0.3.1)
+# THL-TEST-001 · Phone test plan (Android, release 0.3.2)
 
 | | |
 |---|---|
-| Build | `thelivu-demo-0.3.1.apk` (versionCode 4), SHA-256 `113f232d…e4411c8e` |
+| Build | `thelivu-demo-0.3.2.apk` (versionCode 5), SHA-256 `f19a81f9…3c2450c5` |
 | Phones | At least one low-end Android 9–11 phone (2–3 GB RAM) and one recent phone; both screen sizes if possible |
 | Data | Synthetic only. Use `THL-DEMO-01` and any 4-digit PIN such as `2468` |
 | Time | About 60–75 minutes for a full pass; the quick pass (sections 1–4 and 8) takes 20 minutes |
@@ -14,7 +14,7 @@ Mark each line ☑ (as expected) or write what happened. A photo or screen recor
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1.1 | Copy the APK to the phone and open it. Allow "install unknown apps" for the file manager if asked. | Android installs **Thelivu**. A Play Protect warning about an unknown developer may appear (demo key); choose *Install anyway*. | ☐ |
-| 1.2 | If 0.2.0 or 0.3.0 is installed, install over it. | Installs as an update (same key). | ☐ |
+| 1.2 | If 0.2.0, 0.3.0 or 0.3.1 is installed, install over it. | Installs as an update (same key); the privacy notice is shown once after the next sign-in or start. | ☐ |
 | 1.3 | Open the app. | Splash, then the language screen within about 5 s on a low-end phone. | ☐ |
 
 ## 2. First run
@@ -22,7 +22,10 @@ Mark each line ☑ (as expected) or write what happened. A photo or screen recor
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 2.1 | Choose தமிழ். | All text switches to Tamil; Tamil letters render cleanly (no boxes). | ☐ |
-| 2.2 | Sign in with `THL-DEMO-01` and `2468`. | Home screen greets "Meena" with a two-week demo history. | ☐ |
+| 2.2 | Sign in with `THL-DEMO-01` and `2468`. | **Your information** opens: the privacy notice in Tamil, marked as a demo version. | ☐ |
+| 2.2a | Read the notice; tap *Read it aloud* if shown. | The notice scrolls smoothly; text is readable at the chosen size; the phone reads it in Tamil (only if a Tamil voice is installed). | ☐ |
+| 2.2b | Under *Your choices*: the care line, then Research, Improving the app, Training computer models. | All three are **No** at first; each tap switches Yes/No and the colour changes. | ☐ |
+| 2.2c | Set Research to Yes and tap *I have read this. Continue*. | The comfort check starts (2.4); after it, home greets "Meena" with a two-week demo history. | ☐ |
 | 2.3 | Try `AB` and PIN `12`. | Gentle message that the ID or PIN is not right; no crash. | ☐ |
 | 2.4 | Readiness check (first sign-in, or Settings → *Check my comfort settings again*): text size, voice test, tap-speed test, reading comfort, familiar places. | Each step is one question with large buttons; the tap test measures and moves on; finishing returns home. | ☐ |
 | 2.4b | On a phone without a Tamil voice, reach the hearing step of the readiness check in Tamil. | A note says the phone has no Tamil voice, words will be shown, and how to add one. | ☐ |
@@ -100,7 +103,8 @@ Also try one task at a high level (e.g. 2.A at level 8): it should be harder in 
 |---|---|---|---|
 | 7.1 | Progress tab. | Minutes per day over the last 14 days and the domains practised this week, in the chosen language. | ☐ |
 | 7.2 | Settings → Clinic connection. | Shows "Not connected. Everything is kept on this phone." in the demo build. | ☐ |
-| 7.3 | Settings → Sign out, then sign in again with the same ID. | Same history and levels. | ☐ |
+| 7.3 | Settings → Sign out, then sign in again with the same ID. | Same history and levels; the notice is not shown again. | ☐ |
+| 7.4 | Settings → *Your data*. | The notice opens with Research on Yes (from 2.2c) and a Back button. Set it to No, tap *Save my choices*: "Saved" appears. Back returns to Settings. | ☐ |
 
 ## 8. Performance (low-end phone)
 
@@ -122,6 +126,8 @@ Use a build or phone with the clinic address set (DEPLOYMENT.md §5) and a patie
 | 9.3 | Tap *I'm not feeling well*. | Alert appears in the portal's Safety alerts. | ☐ |
 | 9.4 | In the portal, set a task's level for this patient; wait 2 minutes or end the session. | The app uses the new level. | ☐ |
 | 9.5 | In the portal, *Sign out all devices*. | At its next sync the app asks the patient to sign in again; nothing played is lost. | ☐ |
+| 9.6 | Owner publishes the patient notice in the patient's language; the patient opens the app (or waits 2 minutes on home). | The notice with the clinic's name appears before training; after *Continue*, the portal's Activity shows "Read the privacy notice" and the choices; a Yes appears on the Consent panel as "patient's choice in the app". | ☐ |
+| 9.7 | Owner publishes the staff terms; a clinician opens the portal. | "Before you continue" asks the clinician to read and accept; until the clinic admin accepts the clinic agreement and DPA, the clinician is told to wait for them. | ☐ |
 
 ## Reporting
 

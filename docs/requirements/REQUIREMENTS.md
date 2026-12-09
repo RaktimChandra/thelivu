@@ -53,15 +53,17 @@ From the 9–10 Dec 2026 brief: subscription clinics, platform admin, data for u
 
 | ID | Requirement | Implementation | Status |
 | --- | --- | --- | --- |
-| P1 | Clinics subscribe; platform admin sees all clinics | Clinics page, suspend/reactivate, RLS per clinic | ✅ |
+| P1 | Clinics subscribe; platform admin sees every clinic's every patient | Clinics page, suspend/reactivate, RLS per clinic; owner roster with clinic column and filter; per-patient activity timeline | ✅ |
 | P2 | Clinic staff management | Staff page: add, disable; clinic admin vs clinician | ✅ |
 | P3 | Patient enrolment and account care | Enrol with hand-over card; pause, withdraw, PIN reset, sign out devices | ✅ |
 | P4 | Data for upgrades and model training under legal procedures | Consent per purpose, pseudonymised consent-gated export, audit (DATA-PROTECTION.md §6) | ✅ |
-| P5 | Security | RLS, revocable sessions, lockout, rate limit, weak-PIN refusal, CSP/HSTS, audit, dependency scans | ✅ (2FA and pen test planned) |
+| P5 | Security | RLS (deletes only by clinic admin or owner), revocable sessions, lockout, rate limit, weak-PIN refusal, two-factor for admins, CSP/HSTS, audit, dependency scans | ✅ (pen test planned) |
 | P6 | Authentication and authorisation | Roles, per-request account check, password change | ✅ |
-| P7 | Database migration | Embedded, locked, reversible migrations 0001–0004 | ✅ |
+| P7 | Database migration | Embedded, locked, reversible migrations 0001–0007 | ✅ |
 | P8 | Scalability | Stateless API, load-balanced; managed PostgreSQL path (DEPLOYMENT.md §7) | ✅ |
 | P9 | Hosting | Production kit verified in CI; live hosting needs the operator's cloud account and domain (paid) | ✅ kit · ⏳ account |
 | P10 | Safety alerts followed up | Alerts with follow-up notes, audited | ✅ |
 | P11 | AI | Adaptive difficulty is rule-based by design (the client's spec). Data pipeline for model training is ready; no model is trained until consented data exists | ✅ pipeline · ⏳ data |
+| P13 | Owner drafts legal notices and agreements; parties agree by ticking | Notices & agreements page: templates, blanks to fill, publish, versioning; clinic agreement, DPA and staff terms gate the portal; patient notice in three languages with choices in the app; every acceptance kept (DATA-PROTECTION.md §5a) | ✅ · ⏳ counsel review |
+| P14 | Data protection | Notice and choices (DPDP rule 3), consent with representative and witness (ICMR), erasure, retention command, access export, breach procedure, DPIA (§5b, BREACH-RESPONSE.md, DPIA.md) | ✅ · ⏳ approvals |
 | P12 | Blockchain | Not applicable; append-only audit is proportionate (DEPLOYMENT.md §10) | n/a |

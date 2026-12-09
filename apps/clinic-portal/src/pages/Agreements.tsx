@@ -42,7 +42,7 @@ export default function Agreements({ session, onDone, onSignOut }: { session: Se
         <section key={d.id} className="card" style={{ marginBottom: 16 }} aria-labelledby={`h-${d.id}`}>
           <h2 id={`h-${d.id}`} style={{ marginTop: 0 }}>{d.title}</h2>
           <div className="sub" style={{ marginBottom: 8 }}>Version {d.version} · {d.party === "clinic" ? "You are accepting this on behalf of your clinic." : "You are accepting this for yourself."}</div>
-          <div className="doc-box"><Markdown text={d.body ?? ""} /></div>
+          <div className="doc-box" tabIndex={0} role="region" aria-label={`${d.title}, text`}><Markdown text={d.body ?? ""} /></div>
           <label className="inline" style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
             <input type="checkbox" checked={!!ticked[d.id]} onChange={(e) => setTicked({ ...ticked, [d.id]: e.target.checked })} />
             I have read and agree to the {KIND_NAMES[d.kind].name.toLowerCase()}{d.party === "clinic" ? ", and I am authorised to accept it for my clinic" : ""}.

@@ -72,7 +72,7 @@ export function ActivityPanel({ session, patientId }: { session: Session; patien
       {err && <div className="msg err">{err}</div>}
       {!rows && !err && <div className="sub">Loading…</div>}
       {rows && shown.length === 0 && <div className="sub">Nothing recorded in this period.</div>}
-      <ul className="timeline" style={{ maxHeight: 460, overflow: "auto" }}>
+      <ul className="timeline" style={{ maxHeight: 460, overflow: "auto" }} tabIndex={0} aria-label="Activity, newest first">
         {shown.map((a, i) => (
           <li key={i}>
             <span className="t">{new Date(a.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>

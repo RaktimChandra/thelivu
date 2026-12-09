@@ -3,6 +3,17 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P24 Owner-managed notices and agreements, patient choices, erasure, monitoring; release 0.3.2
+
+- **Notices and agreements** (migration 0006, OpenAPI 2.5.0): the owner drafts from seven shipped templates (patient notice in Tamil, Hindi, English; clinic agreement; data processing agreement; staff terms; study consent form), fills the blanks and publishes; publishing is refused while a blank remains and freezes the text. Clinic staff cannot use the portal until they and their clinic admin accept the current versions; clinicians cannot accept for the clinic. Every acceptance is kept.
+- **Patient side:** the notice after sign-in and on each new version, read aloud if a voice exists, with research, app improvement and model training choices (off by default) that become consent records (`method = app`); *Settings → Your data*; offline queue; bundled demo notice. Consent records now carry representative and impartial witness (ICMR 2017). The patient's own clinic name is filled in when the notice is shown.
+- **Erasure and retention** (migration 0007, OpenAPI 2.6.0): erase a withdrawn patient (identifiers only, or everything), final and audited; `api retention` with a one-year floor; deletes limited to clinic admins and the owner; consents insert-only.
+- **Monitoring:** owner roster with clinic column and filter; per-patient activity timeline (API and portal).
+- **Docs:** BREACH-RESPONSE.md (CERT-In 6 h; DPDP rule 7), DPIA.md, DATA-PROTECTION.md for 2.6.0, deployment steps to publish documents and schedule retention, HANDOVER for 0.3.2 with who/why/how/when.
+- **Review passes found and fixed:** an erased patient's sign-in returned 500 and revealed the ID existed; *Your data* said "no notice" after acknowledgement; timers firing into closed screens; the emotion faces' open mouth failing to draw; translator notes shown to patients; awkward Tamil and Hindi grievance lines; the owner seeing consent buttons the API refuses; a patient language without a published notice getting none; scrollable regions not keyboard-reachable (axe).
+- **Evidence:** app suite 55 passing (privacy tests added), Go unit + integration (legal gate, publish refusal, patient choices, representative consent, cross-clinic activity, clinician delete refused by RLS, erasure, erased-ID sign-in 401, export contents), 21 portal tests, end-to-end now including the owner publishing the Tamil notice and the patient's choice reaching the database, axe WCAG 2.1 AA on the new pages. Main portal script 694 kB → 265 kB by loading charts and the document editor on demand.
+- `thelivu-demo-0.3.2.apk` (versionCode 5), demo key, v2 + v3 signatures verified, SHA-256 `f19a81f9918eb92dbbb790c74a4ad0a33d2f636e0fdd00b34a20a34d3c2450c5`.
+
 ## 2026-12-10 · P23 Two upload bugs that would have hidden patient activity from clinics
 
 - **Session minutes never reached the server.** The app tracked sessions only on the phone, so the portal's "minutes trained" and session completion (R3, R4) would stay at zero for every patient. The app now keeps a session record (start, end, minutes, games, completed), updates it after every block, and uploads it with the rest; end-to-end test checks the minutes in the database.

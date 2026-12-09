@@ -160,7 +160,7 @@ export default function Legal({ session }: { session: Session }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="doc-box" style={{ marginTop: 12 }}><Markdown text={doc.body ?? ""} /></div>
+                  <div className="doc-box" style={{ marginTop: 12 }} tabIndex={0} role="region" aria-label={`${doc.title}, text`}><Markdown text={doc.body ?? ""} /></div>
                 )}
               </>
             )}
