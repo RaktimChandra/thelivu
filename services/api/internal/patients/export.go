@@ -19,10 +19,12 @@ func ExportPatient(ctx context.Context, tx pgx.Tx, patientID string) (json.RawMe
 	select json_build_object(
 	  'exported_at', now(),
 	  'patient', (select row_to_json(p) from (
-	      select id, thelivu_id, display_name, birth_year, sex, language, study_arm, status, created_at
+	      select id, thelivu_id, display_name, birth_year, sex, language, study_arm, status, created_at, erased_at, erase_mode
 	      from patients where id = $1) p),
 	  'consents', coalesce((select json_agg(c order by c.recorded_at) from (
-	      select purpose, granted, version, recorded_at from consents where patient_id = $1) c), '[]'),
+	      select purpose, granted, version, given_by, representative, witness, method, recorded_at from consents where patient_id = $1) c), '[]'),
+	  'notices_acknowledged', coalesce((select json_agg(l order by l.accepted_at) from (
+	      select kind, version, language, choices, accepted_at from legal_acceptances where party = 'patient' and party_id = $1) l), '[]'),
 	  'sessions', coalesce((select json_agg(s order by s.started_at) from (
 	      select id, started_at, ended_at, minutes, games, complete, focus_domain from sessions where patient_id = $1) s), '[]'),
 	  'trials', coalesce((select json_agg(t order by t.recorded_at) from (

@@ -651,6 +651,10 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("consent history with representative: %d %v", code, h)
 	}
 
+	if code, exp := call("GET", "/v1/patients/"+pid+"/export", tokA, nil); code != 200 || len(exp["notices_acknowledged"].([]any)) != 2 {
+		t.Fatalf("access-request export must include the notice acknowledgements: %d %v", code, exp["notices_acknowledged"])
+	}
+
 	// ---------------------------------------------------------------- monitoring and erasure (0007)
 	code, roster := call("GET", "/v1/patients", tokRoot, nil)
 	if code != 200 || roster["patients"].([]any)[0].(map[string]any)["clinic_name"] == "" {

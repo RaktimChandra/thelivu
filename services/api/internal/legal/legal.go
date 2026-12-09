@@ -200,12 +200,13 @@ func Publish(ctx context.Context, tx pgx.Tx, id string, now time.Time) error {
 	return err
 }
 
-// Current returns the published document of a kind in a language, falling back to
-// English; nil when none is published.
+// Current returns the published document of a kind in the requested language, else
+// English, else any published language (a notice in another language is better than
+// none); nil when none is published.
 func Current(ctx context.Context, tx pgx.Tx, kind, language string) (*Document, error) {
 	d, err := scanDoc(tx.QueryRow(ctx, `select `+docCols+` from legal_documents
-		where kind = $1 and status = 'published' and language in ($2, 'en')
-		order by (language = $2) desc limit 1`, kind, language), true)
+		where kind = $1 and status = 'published'
+		order by (language = $2) desc, (language = 'en') desc, language limit 1`, kind, language), true)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

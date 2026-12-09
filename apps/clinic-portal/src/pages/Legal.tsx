@@ -45,6 +45,8 @@ export default function Legal({ session }: { session: Session }) {
     api.legalDocument(session, sel).then((r) => { setDoc(r.document); setPh(r.placeholders); }).catch(fail);
   }, [sel, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const missing = useMemo(() => (["clinic_agreement", "data_processing_agreement", "staff_terms", "patient_notice"] as LegalKind[])
+    .filter((k) => docs !== null && !docs.some((d) => d.kind === k && d.status === "published")), [docs]);
   const byKind = useMemo(() => KINDS.map((k) => ({ k, rows: (docs ?? []).filter((d) => d.kind === k) })), [docs]);
 
   const newFromTemplate = async (t: LegalTemplate) => {
@@ -94,6 +96,11 @@ export default function Legal({ session }: { session: Session }) {
         </div>
       )}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status" style={{ marginBottom: 12 }}>{msg.text}</div>}
+      {owner && tab === "documents" && missing.length > 0 && (
+        <div className="msg err" style={{ marginBottom: 12 }}>
+          Not published yet: {missing.map((k) => KIND_NAMES[k].name).join(", ")}. Publish these before real clinics and patients start; until then nobody is asked to accept them.
+        </div>
+      )}
 
       {tab === "acceptances" ? <Acceptances rows={acc} /> : (
         <div className="legal-grid">
