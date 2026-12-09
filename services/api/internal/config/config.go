@@ -36,7 +36,8 @@ func Load() (Config, error) {
 		RequireAdmin2FA: os.Getenv("THELIVU_REQUIRE_ADMIN_2FA") == "1",
 		DataKey:         []byte(os.Getenv("THELIVU_DATA_KEY")),
 	}
-	if len(c.DataKey) == 0 {
+	explicitKey := len(c.DataKey) > 0
+	if !explicitKey {
 		c.DataKey = c.TokenSecret
 	}
 	if o := os.Getenv("THELIVU_ALLOWED_ORIGINS"); o != "" {
@@ -47,6 +48,16 @@ func Load() (Config, error) {
 	}
 	if len(c.TokenSecret) < 32 {
 		return c, errors.New("THELIVU_TOKEN_SECRET must be at least 32 bytes")
+	}
+	if c.Env == "prod" {
+		// In production the secrets must be separate, so a leaked token key does not
+		// also open the encrypted two-factor secrets, and the portal origin must be set.
+		if !explicitKey || len(c.DataKey) < 32 || string(c.DataKey) == string(c.TokenSecret) {
+			return c, errors.New("in prod, THELIVU_DATA_KEY must be set, at least 32 bytes, and differ from THELIVU_TOKEN_SECRET")
+		}
+		if len(c.AllowedOrigins) == 0 {
+			return c, errors.New("in prod, THELIVU_ALLOWED_ORIGINS must name the portal")
+		}
 	}
 	return c, nil
 }

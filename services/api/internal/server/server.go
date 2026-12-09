@@ -116,6 +116,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "42501":
 		httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "row-level security denied this change")
+	case errors.As(err, &pg) && pg.Code == "22P02":
+		// Not a valid ID (for example not a UUID): nothing by that name exists.
+		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "55000":
 		httpx.Problem(w, r, http.StatusConflict, "Erased", "this patient's data was erased and cannot be changed")
 	case errors.As(err, &pg) && pg.Code == "23505":

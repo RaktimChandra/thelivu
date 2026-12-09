@@ -102,6 +102,8 @@ jobs:
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
           godot --headless --path apps/patient-app --import || true
       - run: tools/e2e/run.sh
+      - name: Black-box API test (every route x role, attacks, headers, rate limit)
+        run: tools/blackbox/run.sh
 
   production-stack:
     name: Production stack (Docker images, Caddy HTTPS, migrations, backup)

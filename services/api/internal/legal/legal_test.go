@@ -54,3 +54,22 @@ func TestPlaceholders(t *testing.T) {
 		t.Fatal("agreements are English only")
 	}
 }
+
+func TestDocumentValidate(t *testing.T) {
+	body := "A body that is long enough to be a document."
+	if m := (DocumentIn{Kind: "patient_notice", Language: "hi", Version: "2026-12", Title: "Notice", Body: body}).Validate(); m != "" {
+		t.Fatal(m)
+	}
+	for name, d := range map[string]DocumentIn{
+		"bad kind":     {Kind: "nda", Language: "en", Version: "v1", Title: "Title", Body: body},
+		"bad language": {Kind: "staff_terms", Language: "fr", Version: "v1", Title: "Title", Body: body},
+		"bad version":  {Kind: "staff_terms", Language: "en", Version: "v 1", Title: "Title", Body: body},
+		"short title":  {Kind: "staff_terms", Language: "en", Version: "v1", Title: "T", Body: body},
+		"short body":   {Kind: "staff_terms", Language: "en", Version: "v1", Title: "Title", Body: "short"},
+		"huge body":    {Kind: "staff_terms", Language: "en", Version: "v1", Title: "Title", Body: strings.Repeat("x", 100001)},
+	} {
+		if d.Validate() == "" {
+			t.Errorf("%s should be refused", name)
+		}
+	}
+}

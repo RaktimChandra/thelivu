@@ -76,6 +76,9 @@ func RecordConsent(ctx context.Context, tx pgx.Tx, clinicID, patientID, actor st
 // ConsentHistory returns every consent row for the patient, newest first; the
 // first row seen for each purpose is the one in force.
 func ConsentHistory(ctx context.Context, tx pgx.Tx, patientID string) ([]Consent, error) {
+	if err := mustSee(ctx, tx, patientID); err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `select purpose, granted, version, recorded_by::text,
 		to_char(recorded_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), given_by, representative, witness, method
 		from consents where patient_id = $1 order by recorded_at desc, id desc limit 200`, patientID)

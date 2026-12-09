@@ -21,12 +21,8 @@ type ActivityItem struct {
 // comfort checks, "not feeling well" presses, consent changes, difficulty overrides
 // and, for admins, staff actions on the patient (RLS hides the audit from clinicians).
 func Activity(ctx context.Context, tx pgx.Tx, patientID string, days, limit int) ([]ActivityItem, error) {
-	var ok bool
-	if err := tx.QueryRow(ctx, `select exists (select 1 from patients where id = $1)`, patientID).Scan(&ok); err != nil {
+	if err := mustSee(ctx, tx, patientID); err != nil {
 		return nil, err
-	}
-	if !ok {
-		return nil, ErrNotFound
 	}
 	rows, err := tx.Query(ctx, `
 	with since as (select now() - make_interval(days => $2) t)

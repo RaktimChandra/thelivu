@@ -573,6 +573,15 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("edit draft: %d", code)
 	}
 	terms := mk("staff_terms", "en", fill("staff_terms", "en"))
+	if code, g := call("GET", "/v1/legal/documents/"+raw, tokRoot, nil); code != 200 || len(g["placeholders"].([]any)) != 0 || g["document"].(map[string]any)["status"] != "draft" {
+		t.Fatalf("owner reads a filled draft: %d %v", code, g["placeholders"])
+	}
+	if code, _ := call("GET", "/v1/legal/documents/"+raw, tokA, nil); code != 404 {
+		t.Fatalf("staff must not read drafts: %d", code)
+	}
+	if code, _ := call("GET", "/readyz", "", nil); code != 200 {
+		t.Fatalf("readyz: %d", code)
+	}
 	if code, _ := call("GET", "/v1/patients", tokA, nil); code != 200 {
 		t.Fatalf("drafts must not gate anyone: %d", code)
 	}
@@ -603,6 +612,9 @@ func TestIntegration(t *testing.T) {
 	}
 	if code, _ := call("GET", "/v1/patients", tokA, nil); code != 200 {
 		t.Fatalf("after accepting, work continues: %d", code)
+	}
+	if code, g := call("GET", "/v1/legal/documents/"+terms, tokA, nil); code != 200 || !strings.Contains(g["document"].(map[string]any)["body"].(string), "2026-12") {
+		t.Fatalf("staff read published terms with version filled: %d", code)
 	}
 	if code, acc := call("GET", "/v1/legal/acceptances", tokRoot, nil); code != 200 || len(acc["acceptances"].([]any)) != 2 {
 		t.Fatalf("acceptances: %d %v", code, acc)

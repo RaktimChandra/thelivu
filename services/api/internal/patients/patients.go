@@ -220,3 +220,16 @@ func Audit(ctx context.Context, tx pgx.Tx, actorID, role, clinicID, action, enti
 		actorID, role, clinic, action, entity, entityID)
 	return err
 }
+
+// mustSee returns ErrNotFound unless the caller can see the patient under RLS, so
+// a list for another clinic's patient is a 404, not an empty list.
+func mustSee(ctx context.Context, tx pgx.Tx, patientID string) error {
+	var ok bool
+	if err := tx.QueryRow(ctx, `select exists (select 1 from patients where id = $1)`, patientID).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotFound
+	}
+	return nil
+}
