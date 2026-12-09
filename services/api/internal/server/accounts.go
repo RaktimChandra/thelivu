@@ -1,0 +1,290 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/RaktimChandra/thelivu/services/api/internal/accounts"
+	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
+	"github.com/RaktimChandra/thelivu/services/api/internal/httpx"
+	"github.com/RaktimChandra/thelivu/services/api/internal/patients"
+)
+
+// Account management: clinic onboarding (platform admin), staff (clinic admin for
+// their own clinic, platform admin for any), patient status / PIN reset / sign out
+// of devices (clinic staff). Row-level security enforces the clinic boundary; the
+// checks here give clear errors and keep roles from escalating.
+
+func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
+	platform := []string{auth.RolePlatformAdmin}
+	admins := []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
+	mux.HandleFunc("GET /v1/clinics", req(platform, s.listClinics))
+	mux.HandleFunc("POST /v1/clinics", req(platform, s.createClinic))
+	mux.HandleFunc("PUT /v1/clinics/{id}/status", req(platform, s.setClinicStatus))
+	mux.HandleFunc("GET /v1/staff", req(admins, s.listStaff))
+	mux.HandleFunc("POST /v1/staff", req(admins, s.createStaff))
+	mux.HandleFunc("POST /v1/staff/{id}/disable", req(admins, s.disableStaff))
+	mux.HandleFunc("POST /v1/auth/staff/password", req(staffRoles, s.changePassword))
+	mux.HandleFunc("PATCH /v1/patients/{id}", req(clinicRoles, s.patchPatient))
+	mux.HandleFunc("POST /v1/patients/{id}/sign-out-devices", req(clinicRoles, s.signOutDevices))
+}
+
+func (s *Server) accountsFail(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, accounts.ErrNotFound) {
+		err = patients.ErrNotFound
+	}
+	s.fail(w, r, err)
+}
+
+func (s *Server) listClinics(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var out []accounts.Clinic
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) { out, err = accounts.ListClinics(r.Context(), tx); return })
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"clinics": nonNil(out)})
+}
+
+func (s *Server) createClinic(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in accounts.ClinicIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid clinic", msg)
+		return
+	}
+	var id string
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if id, err = accounts.CreateClinic(r.Context(), tx, in); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, "", "create", "clinic", id)
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]string{"id": id})
+}
+
+func (s *Server) setClinicStatus(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		Status string `json:"status"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.Status != "active" && in.Status != "suspended" && in.Status != "closed" {
+		httpx.Problem(w, r, 422, "Invalid status", "status is active, suspended or closed")
+		return
+	}
+	id := r.PathValue("id")
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := accounts.SetClinicStatus(r.Context(), tx, id, in.Status); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, id, "status:"+in.Status, "clinic", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) listStaff(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var out []accounts.Staff
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = accounts.ListStaff(r.Context(), tx); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "list", "staff", "*")
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"staff": nonNil(out)})
+}
+
+func (s *Server) createStaff(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in accounts.StaffIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid staff member", msg)
+		return
+	}
+	clinic := p.ClinicID
+	if p.Role == auth.RolePlatformAdmin {
+		if in.ClinicID == "" {
+			httpx.Problem(w, r, 422, "Invalid staff member", "clinic_id is required")
+			return
+		}
+		clinic = in.ClinicID
+	} else if in.ClinicID != "" && in.ClinicID != p.ClinicID {
+		httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "clinic admins add staff to their own clinic only")
+		return
+	}
+	hash, err := auth.HashSecret(in.Password)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var id string
+	err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if id, err = accounts.CreateStaff(r.Context(), tx, clinic, in, hash); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, clinic, "create:"+in.Role, "staff", id)
+	})
+	if err != nil {
+		s.fail(w, r, err) // 23505 -> 409 when the email is taken
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]string{"id": id})
+}
+
+func (s *Server) disableStaff(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	if id == p.Subject {
+		httpx.Problem(w, r, 422, "Not allowed", "you cannot disable your own account")
+		return
+	}
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := accounts.DisableStaff(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "disable", "staff", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// changePassword: the current password is required; other sessions end, and a
+// fresh token is returned so this one carries on.
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := accounts.PasswordProblem(in.New); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid password", msg)
+		return
+	}
+	hash, err := auth.HashSecret(in.New)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	wrong := false
+	err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		old, err := accounts.OwnPasswordHash(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		if !auth.CheckSecret(old, in.Current) {
+			wrong = true
+			return nil
+		}
+		if err := accounts.ChangePassword(r.Context(), tx, hash); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "change_password", "staff", p.Subject)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	if wrong {
+		httpx.Problem(w, r, http.StatusUnauthorized, "Password not changed", "the current password is not right")
+		return
+	}
+	tok, err := auth.Issue(s.cfg.TokenSecret, p, s.cfg.TokenTTL, s.now())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]string{"access_token": tok})
+}
+
+func (s *Server) patchPatient(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in accounts.PatientPatch
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid change", msg)
+		return
+	}
+	var pinHash *string
+	if in.PIN != nil {
+		h, err := auth.HashSecret(*in.PIN)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		pinHash = &h
+	}
+	id := r.PathValue("id")
+	action := "update"
+	switch {
+	case in.PIN != nil:
+		action = "reset_pin"
+	case in.Status != nil:
+		action = "status:" + *in.Status
+	}
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := accounts.UpdatePatient(r.Context(), tx, id, in, pinHash); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, action, "patient", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) signOutDevices(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := accounts.SignOutDevices(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "sign_out_devices", "patient", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func nonNil[T any](xs []T) []T {
+	if xs == nil {
+		return []T{}
+	}
+	return xs
+}

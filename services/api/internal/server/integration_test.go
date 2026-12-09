@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -275,7 +275,9 @@ func TestIntegration(t *testing.T) {
 
 	// Belt and braces: even raw SQL as the app role with clinic B's context sees nothing.
 	var n int
-	err = (&db.DB{Pool: pool}).Tx(ctx, auth.Principal{Role: auth.RoleClinicAdmin, ClinicID: clinicB, Subject: "probe"}, func(tx pgx.Tx) error {
+	var staffB string
+	must(t, owner.QueryRow(ctx, `select id from staff where email = 'b@other.test'`).Scan(&staffB))
+	err = (&db.DB{Pool: pool}).Tx(ctx, auth.Principal{Role: auth.RoleClinicAdmin, ClinicID: clinicB, Subject: staffB, IssuedAt: time.Now().Unix()}, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `select (select count(*) from trials) + (select count(*) from app_events)`).Scan(&n)
 	})
 	if err != nil || n != 0 {
@@ -286,6 +288,129 @@ func TestIntegration(t *testing.T) {
 	if audits < 3 {
 		t.Fatalf("expected audit entries, got %d", audits)
 	}
+
+	// ---------------------------------------------------------------- accounts (0003)
+	// Revocation: the clinic signs out the patient's devices; the old token stops at once.
+	if code, _ := call("GET", "/v1/me/overrides", tokP, nil); code != 200 {
+		t.Fatalf("patient token before sign-out: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/sign-out-devices", tokB, nil); code != 404 {
+		t.Fatalf("other clinic must not sign out our patient: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/sign-out-devices", tokA, nil); code != 204 {
+		t.Fatalf("sign out devices: %d", code)
+	}
+	if code, _ := call("GET", "/v1/me/overrides", tokP, nil); code != 401 {
+		t.Fatalf("revoked patient token still works: %d", code)
+	}
+	time.Sleep(1100 * time.Millisecond) // new sign-ins are valid from the next second
+	// PIN reset by the clinic: old PIN fails, new PIN works; paused patient cannot sign in.
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"pin": "12a4"}); code != 422 {
+		t.Fatalf("bad PIN must be rejected: %d", code)
+	}
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"pin": "9753"}); code != 204 {
+		t.Fatalf("reset PIN: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "2468"}); code != 401 {
+		t.Fatalf("old PIN still works: %d", code)
+	}
+	code, pl = call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"})
+	if code != 200 {
+		t.Fatalf("new PIN: %d %v", code, pl)
+	}
+	tokP2 := pl["access_token"].(string)
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"status": "paused"}); code != 204 {
+		t.Fatalf("pause patient: %d", code)
+	}
+	if code, _ := call("GET", "/v1/me/overrides", tokP2, nil); code != 401 {
+		t.Fatalf("paused patient token still works: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"}); code != 401 {
+		t.Fatalf("paused patient can still sign in: %d", code)
+	}
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]any{"status": "active"}); code != 204 {
+		t.Fatalf("reactivate patient: %d", code)
+	}
+
+	// Staff: clinic admin adds a clinician to their own clinic only; weak passwords rejected.
+	if code, _ := call("POST", "/v1/staff", tokA, map[string]any{"email": "c@srm.test", "name": "Clin", "role": "clinician", "password": "short"}); code != 422 {
+		t.Fatalf("weak password accepted: %d", code)
+	}
+	if code, _ := call("POST", "/v1/staff", tokA, map[string]any{"email": "x@srm.test", "name": "X", "role": "platform_admin", "password": "long enough password"}); code != 422 {
+		t.Fatalf("clinic admin must not create a platform admin: %d", code)
+	}
+	if code, _ := call("POST", "/v1/staff", tokA, map[string]any{"clinic_id": clinicB, "email": "x@srm.test", "name": "Xavier", "role": "clinician", "password": "long enough password"}); code != 403 {
+		t.Fatalf("clinic admin must not add staff to another clinic: %d", code)
+	}
+	code, st := call("POST", "/v1/staff", tokA, map[string]any{"email": "c@srm.test", "name": "Clin", "role": "clinician", "password": "first password 1"})
+	if code != 201 {
+		t.Fatalf("create clinician: %d %v", code, st)
+	}
+	cid := st["id"].(string)
+	if code, _ := call("POST", "/v1/staff", tokA, map[string]any{"email": "c@srm.test", "name": "Again", "role": "clinician", "password": "first password 1"}); code != 409 {
+		t.Fatalf("duplicate email: %d", code)
+	}
+	if code, list := call("GET", "/v1/staff", tokB, nil); code != 200 || len(list["staff"].([]any)) != 1 {
+		t.Fatalf("clinic B sees only its own staff: %d %v", code, list)
+	}
+	code, cl := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "c@srm.test", "password": "first password 1"})
+	if code != 200 {
+		t.Fatalf("clinician login: %d", code)
+	}
+	tokC := cl["access_token"].(string)
+	if code, _ := call("GET", "/v1/staff", tokC, nil); code != 403 {
+		t.Fatalf("clinicians do not manage staff: %d", code)
+	}
+	// A clinician changes their own password (RLS would not let them update staff rows).
+	if code, _ := call("POST", "/v1/auth/staff/password", tokC, map[string]string{"current_password": "wrong one here", "new_password": "second password 2"}); code != 401 {
+		t.Fatalf("password change with wrong current: %d", code)
+	}
+	code, np := call("POST", "/v1/auth/staff/password", tokC, map[string]string{"current_password": "first password 1", "new_password": "second password 2"})
+	if code != 200 {
+		t.Fatalf("change password: %d %v", code, np)
+	}
+	tokC2 := np["access_token"].(string)
+	if code, _ := call("GET", "/v1/patients", tokC2, nil); code != 200 {
+		t.Fatalf("fresh token after password change: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "c@srm.test", "password": "second password 2"}); code != 200 {
+		t.Fatalf("login with new password: %d", code)
+	}
+	// Disable: immediate, and the person cannot sign in again.
+	if code, _ := call("POST", "/v1/staff/"+cid+"/disable", tokB, nil); code != 404 {
+		t.Fatalf("other clinic must not disable our staff: %d", code)
+	}
+	if code, _ := call("POST", "/v1/staff/"+cid+"/disable", tokA, nil); code != 204 {
+		t.Fatalf("disable clinician: %d", code)
+	}
+	if code, _ := call("GET", "/v1/patients", tokC2, nil); code != 401 {
+		t.Fatalf("disabled clinician's token still works: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "c@srm.test", "password": "second password 2"}); code != 401 {
+		t.Fatalf("disabled clinician can still sign in: %d", code)
+	}
+
+	// Clinics: platform admin onboards a subscriber and can suspend one (everyone in it is cut off).
+	if code, _ := call("POST", "/v1/clinics", tokA, map[string]any{"name": "New Clinic", "city": "Salem", "plan": "trial"}); code != 403 {
+		t.Fatalf("clinic admin must not create clinics: %d", code)
+	}
+	code, nc := call("POST", "/v1/clinics", tokRoot, map[string]any{"name": "New Clinic", "city": "Salem", "plan": "trial"})
+	if code != 201 {
+		t.Fatalf("create clinic: %d %v", code, nc)
+	}
+	if code, cs := call("GET", "/v1/clinics", tokRoot, nil); code != 200 || len(cs["clinics"].([]any)) != 3 {
+		t.Fatalf("list clinics: %d %v", code, cs)
+	}
+	if code, _ := call("PUT", "/v1/clinics/"+clinicB+"/status", tokRoot, map[string]string{"status": "suspended"}); code != 204 {
+		t.Fatalf("suspend clinic: %d", code)
+	}
+	if code, _ := call("GET", "/v1/patients", tokB, nil); code != 401 {
+		t.Fatalf("suspended clinic's staff still have access: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "b@other.test", "password": "correct horse battery"}); code != 401 {
+		t.Fatalf("suspended clinic's staff can still sign in: %d", code)
+	}
+
 	fmt.Printf("integration ok: patient %s, %d audit entries\n", tid, audits)
 }
 

@@ -20,7 +20,7 @@ GODOT="${GODOT:-godot}"
 fail() { echo "E2E FAIL: $*"; exit 1; }
 
 echo "== database"
-psql "$PG/postgres" -qtAc "drop database if exists $DB" -c "create database $DB" >/dev/null
+psql "$PG/postgres" -qtAc "drop database if exists $DB with (force)" -c "create database $DB" >/dev/null
 ( cd "$ROOT/services/api" && GOTOOLCHAIN=local GOPROXY=direct GOSUMDB=off go build -o /tmp/thelivu-api ./cmd/api )
 THELIVU_MIGRATE_URL="$PG/$DB" /tmp/thelivu-api migrate
 psql "$PG/$DB" -q -f "$ROOT/infra/dev-seed.sql" >/dev/null
@@ -55,6 +55,26 @@ for want in "wrong_pin true" "login true token=true" "queues_empty true" "alert_
   echo "$OUT" | grep -q "RESULT $want" || fail "app: expected '$want'"
 done
 
+echo "== clinic signs out the phone; the app's next sync drops its token"
+curl -fs -X POST "$API/v1/patients/$PID/sign-out-devices" -H "Authorization: Bearer $STAFF" || fail "sign-out-devices"
+OUT2=$(cd "$ROOT/apps/patient-app" && E2E_MODE=after_revoke E2E_API="$API" XDG_DATA_HOME="$APPDATA" \
+  timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
+echo "$OUT2" | sed 's/^/   /'
+for want in "token_before true" "token_cleared true"; do
+  echo "$OUT2" | grep -q "RESULT $want" || fail "revocation: expected '$want'"
+done
+
+echo "== shared phone: patient 2 signs in where patient 1 left an unsent row"
+NEW2=$(curl -fs "$API/v1/patients" -H "Authorization: Bearer $STAFF" -H 'Content-Type: application/json' \
+  -d '{"display_name":"E2E Second","date_of_birth":"1985-02-11","sex":"male","language":"en","study_arm":"control","pin":"1357"}')
+PID2=$(echo "$NEW2" | jq -r .id); TID2=$(echo "$NEW2" | jq -r .thelivu_id)
+OUT3=$(cd "$ROOT/apps/patient-app" && E2E_MODE=switch E2E_API="$API" E2E_ID2="$TID2" XDG_DATA_HOME="$APPDATA" \
+  timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
+echo "$OUT3" | sed 's/^/   /'
+echo "$OUT3" | grep -Eq "RESULT switch_login true queued_after=0 set_aside=[12]$" || fail "patient switch: rows not set aside"
+N2=$(psql "$PG/$DB" -qtAc "select count(*) from trials where patient_id = '$PID2'")
+[ "$N2" = 0 ] || fail "patient 1's row was uploaded under patient 2 ($N2 rows)"
+
 echo "== clinician sees it"
 OUTC=$(curl -fs "$API/v1/patients/$PID/outcomes" -H "Authorization: Bearer $STAFF")
 echo "$OUTC" | jq -e '.game | length >= 1' >/dev/null || fail "outcomes: $OUTC"
@@ -67,4 +87,4 @@ E=$(psql "$PG/$DB" -qtAc "select count(*) from app_events where patient_id = '$P
 A=$(psql "$PG/$DB" -qtAc "select count(*) from audit_log where entity = 'patient_outcomes' and entity_id = '$PID'")
 [ "$A" -ge 1 ] || fail "outcomes read was not audited"
 rm -rf "$APPDATA"
-echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials, events, alert, override, outcomes, audit"
+echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials, events, alert, override, device sign-out, shared-phone switch, outcomes, audit"

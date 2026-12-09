@@ -12,6 +12,29 @@ func _run() -> void:
 	var store: Node = root.get_node("Store")
 	var tel: Node = root.get_node("Telemetry")
 	store.set_value("settings.api_base", OS.get_environment("E2E_API"))
+	if OS.get_environment("E2E_MODE") == "switch":
+		# Patient 1's phone holds an unsent row; patient 2 signs in on the same phone.
+		tel.new_session()
+		tel.record({"module_id": "d2_sort_deliveries", "module_version": "1.0.0", "theme_id": "post", "level": 2,
+			"index": 9, "practice": false, "outcome": "correct", "correct": true, "rt_ms": 800, "t_onset_ms": 0,
+			"soft_goal_ms": 2500, "stair_success": true, "scored": true, "n": 1, "n_correct": 1, "stimulus": {}, "response": {}})
+		print("RESULT queued_before ", tel.pending_count())
+		api.login(OS.get_environment("E2E_ID2"), "1357")
+		var r2: Array = await api.login_finished
+		await create_timer(4.0).timeout
+		var aside: int = Array(DirAccess.get_files_at("user://")).filter(func(f): return str(f).contains("_set_aside_")).size()
+		print("RESULT switch_login ", r2[0], " queued_after=", tel.pending_count(), " set_aside=", aside)
+		quit(0)
+		return
+	if OS.get_environment("E2E_MODE") == "after_revoke":
+		# Second run on the same phone storage, after the clinic signed out its devices.
+		print("RESULT token_before ", api.token() != "")
+		api._busy = false
+		api.sync_now()
+		await create_timer(5.0).timeout
+		print("RESULT token_cleared ", api.token() == "")
+		quit(0)
+		return
 	# 1. wrong PIN must fail
 	api.login(OS.get_environment("E2E_ID"), "0000")
 	var r: Array = await api.login_finished

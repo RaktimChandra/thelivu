@@ -8,6 +8,19 @@ C = ROOT / "contracts"
 errors = 0
 validate(yaml.safe_load((C / "openapi.yaml").read_text()), base_uri=(C / "openapi.yaml").as_uri())
 print("openapi.yaml: valid OpenAPI 3.1")
+# Every route the API serves is documented, and every documented operation is served.
+import re
+spec = yaml.safe_load((C / "openapi.yaml").read_text())
+documented = {(m.upper(), path) for path, ops in spec["paths"].items() for m in ops if m in ("get", "post", "put", "patch", "delete")}
+served = set()
+for go in (ROOT / "services/api/internal/server").glob("*.go"):
+    for m, path in re.findall(r'HandleFunc\("(GET|POST|PUT|PATCH|DELETE) (/v1/[^"]+)"', go.read_text()):
+        served.add((m, path))
+for missing in sorted(served - documented):
+    errors += 1; print("ERR route not in openapi.yaml:", *missing)
+for extra in sorted(documented - served):
+    errors += 1; print("ERR openapi.yaml documents a route the API does not serve:", *extra)
+if served == documented: print(f"ok  routes: {len(served)} served, all documented")
 mod_schema = json.loads((C / "schemas/module.schema.json").read_text())
 for m in sorted((ROOT / "apps/patient-app/modules").rglob("module.json")):
     try:

@@ -72,6 +72,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/patients/{id}/consents", req(clinicRoles, s.recordConsent))
 	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
 
+	s.accountRoutes(mux, req)
+
 	var h http.Handler = mux
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
@@ -91,6 +93,8 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var pg *pgconn.PgError
 	switch {
+	case errors.Is(err, db.ErrRevoked):
+		httpx.Problem(w, r, http.StatusUnauthorized, "Signed out", "this sign-in is no longer valid; please sign in again")
 	case errors.Is(err, patients.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "42501":

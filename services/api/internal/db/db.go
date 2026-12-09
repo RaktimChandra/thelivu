@@ -5,6 +5,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -32,7 +33,13 @@ func Open(ctx context.Context, url string) (*DB, error) {
 	return &DB{Pool: pool}, nil
 }
 
-// Tx runs fn in a transaction whose RLS context is the principal.
+// ErrRevoked: the token is genuine but the account no longer allows it (signed out
+// by the clinic, patient paused or withdrawn, staff disabled, clinic suspended).
+var ErrRevoked = errors.New("session no longer valid")
+
+// Tx runs fn in a transaction whose RLS context is the principal. For a signed-in
+// principal it first checks the account is still allowed (migration 0003), so a
+// token stops working as soon as the clinic revokes it, not when it expires.
 func (d *DB) Tx(ctx context.Context, p auth.Principal, fn func(pgx.Tx) error) error {
 	tx, err := d.Pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -44,6 +51,15 @@ func (d *DB) Tx(ctx context.Context, p auth.Principal, fn func(pgx.Tx) error) er
 		        set_config('app.patient_id', $3, true), set_config('app.user_id', $4, true)`,
 		p.Role, p.ClinicID, p.PatientID, p.Subject); err != nil {
 		return err
+	}
+	if p.Role != System.Role {
+		var ok bool
+		if err := tx.QueryRow(ctx, `select auth_session_ok($1, $2, $3)`, p.Role, p.Subject, p.IssuedAt).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return ErrRevoked
+		}
 	}
 	if err := fn(tx); err != nil {
 		return err

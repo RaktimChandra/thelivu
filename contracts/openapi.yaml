@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.1.0
+  version: 2.2.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -16,6 +16,7 @@ tags:
   - {name: device, description: Patient app}
   - {name: clinic, description: Clinic portal}
   - {name: research, description: "Platform admin only: de-identified and consent-gated"}
+  - {name: accounts, description: "Clinics (platform admin), staff (clinic admin for their own clinic), patient account state. Any change that ends access takes effect on the next request."}
 paths:
   /v1/auth/patient/login:
     post:
@@ -285,6 +286,129 @@ paths:
         '201': {description: Recorded}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/clinics:
+    get:
+      tags: [accounts]
+      summary: All subscribing clinics with patient and active-staff counts (platform admin)
+      responses:
+        '200':
+          description: Clinics
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [clinics]
+                properties:
+                  clinics: {type: array, items: {$ref: '#/components/schemas/Clinic'}}
+    post:
+      tags: [accounts]
+      summary: Onboard a subscribing clinic (platform admin, audited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClinicIn'}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Created'}}}}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/clinics/{id}/status:
+    put:
+      tags: [accounts]
+      summary: Suspend, close or reactivate a clinic; its staff and patients are refused at once while not active
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [status], properties: {status: {type: string, enum: [active, suspended, closed]}}}
+      responses:
+        '204': {description: Changed}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/staff:
+    get:
+      tags: [accounts]
+      summary: Staff the caller may manage (clinic admin - own clinic; platform admin - all), audited
+      responses:
+        '200':
+          description: Staff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [staff]
+                properties:
+                  staff: {type: array, items: {$ref: '#/components/schemas/Staff'}}
+    post:
+      tags: [accounts]
+      summary: Add a clinic admin or clinician with a first password (audited). Duplicate email gives 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StaffIn'}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Created'}}}}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/staff/{id}/disable:
+    post:
+      tags: [accounts]
+      summary: Disable a staff account; access ends at once, history stays (audited)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Disabled}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/auth/staff/password:
+    post:
+      tags: [auth]
+      summary: Change your own password; other sessions end and a fresh token is returned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string}
+                new_password: {type: string, minLength: 12, maxLength: 128}
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema: {type: object, required: [access_token], properties: {access_token: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}:
+    patch:
+      tags: [accounts]
+      summary: Change status, language or reset the PIN. A new PIN or a status other than active ends the patient's sign-ins.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientPatch'}
+      responses:
+        '204': {description: Changed}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/sign-out-devices:
+    post:
+      tags: [accounts]
+      summary: End every current sign-in of the patient, e.g. a lost or shared phone (audited)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Signed out}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/research/trials:
     get:
       tags: [research]
@@ -359,6 +483,59 @@ components:
               detail: {type: string}
               request_id: {type: string}
   schemas:
+    Created:
+      type: object
+      required: [id]
+      properties: {id: {type: string, format: uuid}}
+    ClinicIn:
+      type: object
+      additionalProperties: false
+      required: [name, city, plan]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 120}
+        city: {type: string, minLength: 2, maxLength: 80}
+        plan: {type: string, enum: [trial, standard, research]}
+    Clinic:
+      type: object
+      required: [id, name, city, plan, status, patients, staff, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        city: {type: string}
+        plan: {type: string, enum: [trial, standard, research]}
+        status: {type: string, enum: [active, suspended, closed]}
+        patients: {type: integer}
+        staff: {type: integer}
+        created_at: {type: string, format: date-time}
+    StaffIn:
+      type: object
+      additionalProperties: false
+      required: [email, name, role, password]
+      properties:
+        clinic_id: {type: string, format: uuid, description: Platform admin only; clinic admins always add to their own clinic}
+        email: {type: string, format: email, maxLength: 200}
+        name: {type: string, minLength: 2, maxLength: 120}
+        role: {type: string, enum: [clinic_admin, clinician]}
+        password: {type: string, minLength: 12, maxLength: 128, description: First password; the person should change it after first sign-in}
+    Staff:
+      type: object
+      required: [id, email, name, role, disabled, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        clinic_id: {type: [string, 'null'], format: uuid}
+        email: {type: string}
+        name: {type: string}
+        role: {type: string, enum: [platform_admin, clinic_admin, clinician]}
+        disabled: {type: boolean}
+        created_at: {type: string, format: date-time}
+    PatientPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        status: {type: string, enum: [active, paused, withdrawn]}
+        language: {type: string, enum: [en, ta, hi]}
+        pin: {type: string, pattern: '^[0-9]{4,6}$'}
     ConsentIn:
       type: object
       additionalProperties: false

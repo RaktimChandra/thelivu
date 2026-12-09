@@ -69,9 +69,11 @@ func login(thelivu_id: String, pin: String) -> void:
 			if typeof(j) != TYPE_DICTIONARY or str(j.get("access_token", "")) == "":
 				login_finished.emit(false, "server")
 				return
+			var new_id := str(j.get("patient_id", ""))
+			if str(Store.get_value("profile.server_patient_id", "")) != new_id:
+				_start_fresh_for(new_id)
 			Store.set_value("auth.token", str(j.access_token), false)
 			Store.set_value("auth.expires_at", int(Time.get_unix_time_from_system()) + 29 * 86400, false)
-			Store.set_value("profile.server_patient_id", str(j.get("patient_id", "")), false)
 			if str(j.get("display_name", "")) != "":
 				Store.set_value("profile.display_name", str(j.display_name), false)
 			if str(j.get("language", "")) in ["en", "ta", "hi"]:
@@ -90,6 +92,27 @@ func login(thelivu_id: String, pin: String) -> void:
 	if err != OK:
 		req.queue_free()
 		login_finished.emit(false, "offline")
+
+
+## A different person is signing in on this phone (shared phones are common), or the
+## phone was used in demo mode before. Their unsent rows must never be uploaded under
+## the new account, so they are set aside on the phone (not sent, not deleted) and the
+## local profile starts fresh. The clinic address and device id are kept.
+func _start_fresh_for(new_id: String) -> void:
+	var stamp := str(int(Time.get_unix_time_from_system()))
+	for path in [Telemetry.QUEUE_PATH, Telemetry.EVENTS_PATH]:
+		if not FileAccess.file_exists(path):
+			continue
+		if FileAccess.get_file_as_string(path).strip_edges() == "":
+			DirAccess.remove_absolute(path)
+		else:
+			DirAccess.rename_absolute(path, path.replace(".jsonl", "_set_aside_%s.jsonl" % stamp))
+	var keep := {"settings.api_base": Store.get_value("settings.api_base", ""), "auth.device_id": device_id()}
+	Store.reset()
+	for k in keep:
+		Store.set_value(k, keep[k], false)
+	Store.set_value("profile.server_patient_id", new_id, false)
+	Store.save()
 
 
 func sign_out() -> void:

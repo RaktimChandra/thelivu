@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P12 Accounts: revocable sign-ins, staff and clinic management, shared phones
+
+- **Revocation (migration 0003):** tokens were valid until expiry (30 days for a patient) whatever happened. Every authenticated transaction now checks the account (`auth_session_ok`): patient active, staff not disabled, clinic active, token issued after `tokens_valid_after`. A revoked token gets 401 on its next request; the app then drops it.
+- **New endpoints** (OpenAPI 2.2.0, 25 routes): clinic onboarding / suspension (platform admin), staff list / add / disable (clinic admin for own clinic), change own password (self-only, enforced by a security-definer function because clinicians cannot update staff rows under RLS), patient status / language / PIN reset, sign out a patient's devices. All audited. Password policy: 12–128 characters, not only digits.
+- **Shared phones:** if a different patient signs in on a phone, the previous person's unsent rows are set aside on the phone (never uploaded under the new account) and the local profile starts fresh.
+- Contracts check now fails if a served route is missing from `openapi.yaml` or the other way round.
+- Tests: integration test covers revocation, PIN reset, pause, staff lifecycle, cross-clinic refusals, duplicate email, password change, clinic suspension; unit tests for validators; E2E adds device sign-out and the shared-phone switch. All pass.
+
 ## 2026-12-10 · P11 CI really runs; consent recorded through the API and portal
 
 - **CI had never run:** `hashFiles()` in a job-level `if` made GitHub reject the whole workflow, so every run since November failed in 0 s. Fixed, linted with actionlint, and the app job now runs the same gate as local commits. First green run: app tests, API + PostgreSQL RLS integration, contracts, portal, and the new end-to-end job.
