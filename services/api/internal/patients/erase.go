@@ -65,7 +65,7 @@ func Erase(ctx context.Context, tx pgx.Tx, patientID, mode string) (Erased, erro
 		for _, d := range []struct {
 			table string
 			n     *int64
-		}{{"trials", &out.Trials}, {"app_events", &out.Events}, {"sessions", &out.Sessions}, {"alerts", &out.Alerts}, {"module_overrides", &out.Overrides}} {
+		}{{"trials", &out.Trials}, {"app_events", &out.Events}, {"sessions", &out.Sessions}, {"alerts", &out.Alerts}, {"module_overrides", &out.Overrides}, {"patient_days", new(int64)}} {
 			tag, err := tx.Exec(ctx, `delete from `+d.table+` where patient_id = $1`, patientID)
 			if err != nil {
 				return out, err

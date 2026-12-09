@@ -33,10 +33,10 @@ func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
 	rows, err := tx.Query(ctx, `
 		with today as (select (now() at time zone 'Asia/Kolkata')::date d)
 		select p.id, p.thelivu_id, p.display_name, p.language, p.status, p.study_arm,
-		       (select max(recorded_at) from trials t where t.patient_id = p.id),
-		       (select count(*) from daily_activity a, today where a.patient_id = p.id and a.day > today.d - 7)::int,
-		       coalesce((select a.trials from daily_activity a, today where a.patient_id = p.id and a.day = today.d), 0)::int,
-		       exists (select 1 from daily_activity a, today where a.patient_id = p.id and a.day = today.d),
+		       (select max(pd.last_at) from patient_days pd where pd.patient_id = p.id),
+		       (select count(*) from patient_days pd, today where pd.patient_id = p.id and pd.day > today.d - 7)::int,
+		       coalesce((select pd.trials from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d), 0)::int,
+		       exists (select 1 from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
 		       p.clinic_id::text, c.name
 		from patients p join clinics c on c.id = p.clinic_id order by c.name, p.display_name`)
