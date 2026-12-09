@@ -42,7 +42,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: {go-version: '1.24', cache-dependency-path: services/api/go.sum}
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
+      - name: Known vulnerabilities in Go dependencies
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - run: go test ./...
       - name: Integration (migrations, RLS isolation, full HTTP flow)
         env: {THELIVU_TEST_DATABASE_URL: "postgres://postgres:ci@localhost:5432/postgres"}
@@ -67,6 +71,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm, cache-dependency-path: apps/clinic-portal/package-lock.json}
       - run: npm ci
+      - name: Known vulnerabilities in npm dependencies
+        run: npm audit --audit-level=high
       - name: Task list matches the app's module manifests
         run: python3 scripts/gen_modules.py && git diff --exit-code src/api/modules.generated.ts
       - run: npm run typecheck

@@ -22,7 +22,7 @@ const (
 
 // Principal is who is calling. ClinicID is empty only for platform admins.
 type Principal struct {
-	Subject   string `json:"sub"`           // user id or patient id
+	Subject   string `json:"sub"` // user id or patient id
 	Role      string `json:"role"`
 	ClinicID  string `json:"clinic_id,omitempty"`
 	PatientID string `json:"patient_id,omitempty"`

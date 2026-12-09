@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadSession, saveSession, SIGNED_OUT_EVENT } from "./api/client";
 import type { Session } from "./api/types";
 import Login from "./pages/Login";

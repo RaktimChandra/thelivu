@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,8 +15,10 @@ type Config struct {
 	TokenSecret    []byte        // HMAC key for access tokens (>= 32 bytes)
 	TokenTTL       time.Duration // staff token lifetime
 	PatientTTL     time.Duration // patient token lifetime (devices stay signed in)
-	AllowedOrigins []string       // CORS origins for the clinic portal
+	AllowedOrigins []string      // CORS origins for the clinic portal
 	Env            string        // dev | staging | prod
+	TrustProxy     bool          // behind our load balancer: client IP is the last X-Forwarded-For hop
+	AuthPerMin     int           // sign-in attempts per client address per minute (0 = off)
 }
 
 func Load() (Config, error) {
@@ -26,6 +29,8 @@ func Load() (Config, error) {
 		TokenTTL:    durationEnv("THELIVU_TOKEN_TTL", 8*time.Hour),
 		PatientTTL:  durationEnv("THELIVU_PATIENT_TOKEN_TTL", 30*24*time.Hour),
 		Env:         env("THELIVU_ENV", "dev"),
+		TrustProxy:  os.Getenv("THELIVU_TRUST_PROXY") == "1",
+		AuthPerMin:  intEnv("THELIVU_AUTH_PER_MINUTE", 10),
 	}
 	if o := os.Getenv("THELIVU_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")
@@ -51,6 +56,13 @@ func durationEnv(k string, def time.Duration) time.Duration {
 		if d, err := time.ParseDuration(v); err == nil {
 			return d
 		}
+	}
+	return def
+}
+
+func intEnv(k string, def int) int {
+	if v, err := strconv.Atoi(os.Getenv(k)); err == nil && v >= 0 {
+		return v
 	}
 	return def
 }

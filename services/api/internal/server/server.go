@@ -75,6 +75,10 @@ func (s *Server) Handler() http.Handler {
 	s.accountRoutes(mux, req)
 
 	var h http.Handler = mux
+	if s.cfg.AuthPerMin > 0 {
+		h = httpx.NewRateLimit(s.cfg.AuthPerMin, time.Minute/time.Duration(s.cfg.AuthPerMin), s.cfg.TrustProxy).
+			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login"}, h)
+	}
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
 	return httpx.Logging(s.log, h)

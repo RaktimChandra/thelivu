@@ -18,10 +18,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
-	"github.com/RaktimChandra/thelivu/services/api/internal/migrate"
-	"github.com/RaktimChandra/thelivu/services/api/migrations"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
+	"github.com/RaktimChandra/thelivu/services/api/internal/migrate"
 	"github.com/RaktimChandra/thelivu/services/api/internal/server"
+	"github.com/RaktimChandra/thelivu/services/api/migrations"
 )
 
 func main() {

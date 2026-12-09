@@ -16,18 +16,18 @@ import (
 // the operator's responsibility (docs/security/DATA-PROTECTION.md).
 
 type ResearchTrial struct {
-	Pseudonym  string          `json:"pseudonym"`
-	ModuleID   string          `json:"module_id"`
-	Level      int             `json:"level"`
-	Practice   bool            `json:"practice"`
-	Outcome    string          `json:"outcome"`
-	Correct    bool            `json:"correct"`
-	Scored     bool            `json:"scored"`
-	RTms       *int            `json:"rt_ms"`
-	Stimulus   json.RawMessage `json:"stimulus"`
-	Response   json.RawMessage `json:"response"`
-	DayOffset  int             `json:"day_offset"`
-	StudyArm   string          `json:"study_arm"`
+	Pseudonym string          `json:"pseudonym"`
+	ModuleID  string          `json:"module_id"`
+	Level     int             `json:"level"`
+	Practice  bool            `json:"practice"`
+	Outcome   string          `json:"outcome"`
+	Correct   bool            `json:"correct"`
+	Scored    bool            `json:"scored"`
+	RTms      *int            `json:"rt_ms"`
+	Stimulus  json.RawMessage `json:"stimulus"`
+	Response  json.RawMessage `json:"response"`
+	DayOffset int             `json:"day_offset"`
+	StudyArm  string          `json:"study_arm"`
 }
 
 var ResearchPurposes = map[string]bool{"research": true, "model_training": true, "product_improvement": true}

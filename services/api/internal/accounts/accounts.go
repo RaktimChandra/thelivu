@@ -87,13 +87,13 @@ func SetClinicStatus(ctx context.Context, tx pgx.Tx, id, status string) error {
 // ---------------------------------------------------------------- staff
 
 type Staff struct {
-	ID         string  `json:"id"`
-	ClinicID   *string `json:"clinic_id"`
-	Email      string  `json:"email"`
-	Name       string  `json:"name"`
-	Role       string  `json:"role"`
-	Disabled   bool    `json:"disabled"`
-	CreatedAt  string  `json:"created_at"`
+	ID        string  `json:"id"`
+	ClinicID  *string `json:"clinic_id"`
+	Email     string  `json:"email"`
+	Name      string  `json:"name"`
+	Role      string  `json:"role"`
+	Disabled  bool    `json:"disabled"`
+	CreatedAt string  `json:"created_at"`
 }
 
 type StaffIn struct {
