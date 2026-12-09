@@ -55,11 +55,11 @@ const tasks = JSON.parse(fs.readFileSync(__dirname + "/tasks.json", "utf8"));
 const body = [
   new Paragraph({ spacing: { after: 60 }, children: [t("THELIVU (தெளிவு) · COGNITIVE REMEDIATION PLATFORM", { size: 18, bold: true, color: TEAL })] }),
   new Paragraph({ spacing: { after: 80 }, children: [t("Status report", { size: 52, bold: true, color: NIGHT })] }),
-  p([t("Period 21 November – 10 December 2026 · Release 0.3.0 · Prepared by Raktim Chandra (engineering) for the SRM MCH&RC / SCARF study team and CINTEL", { size: 20, color: MUTED })], { after: 240 }),
+  p([t("Period 21 November – 10 December 2026 · Release 0.3.1 · Prepared by Raktim Chandra (engineering) for the SRM MCH&RC / SCARF study team and CINTEL", { size: 20, color: MUTED })], { after: 240 }),
 
   h1("1. Summary"),
   p("All 21 training tasks in the client's design document of 1 December are built to that specification and tested, and the platform around them is complete: the patient app syncs with a clinic server, the clinic portal covers enrolment through follow-up, and a production hosting kit is ready and verified automatically. What remains before real participants use it is outside the code: a cloud account and domain, a release signing key, the client's answers to five design questions, and the ethics and data-protection paperwork."),
-  figures([["21 / 21", "client tasks built (1.A–7.C)"], ["26", "API endpoints, all documented"], ["9", "clinic portal screens"], ["6 / 6", "automated checks green on GitHub"]]),
+  figures([["21 / 21", "client tasks built (1.A–7.C)"], ["32", "API endpoints, all documented"], ["8", "clinic portal pages"], ["6 / 6", "automated checks green on GitHub"]]),
   gap(),
   p("This version replaces the earlier set of 10 games shown on 21 November. Four of those were reworked to the client's tasks, six were archived, and seventeen tasks are new.", { after: 160 }),
 
@@ -73,7 +73,9 @@ const body = [
     ["Clinic portal", "Roster; enrolment with a printable ID-and-PIN card; progress graphs; three outcomes; difficulty control; consent per purpose; pause, withdraw, PIN reset, sign out of a lost phone; safety-alert follow-up notes; staff and clinic management."],
     ["Multi-clinic platform", "Clinics subscribe and are isolated from each other inside the database; the platform admin onboards and suspends clinics and sees all of them."],
     ["Data for research and models", "Consent recorded per purpose (care, research, product improvement, model training). Export for research or model training is pseudonymised and includes only patients whose latest consent allows it."],
-    ["Security", "Database-level clinic isolation, revocable sign-ins, lockout and rate limiting, weak-PIN refusal, HTTPS with strict browser policies, full audit trail, dependency vulnerability scanning."],
+    ["Security", "Database-level clinic isolation, two-factor sign-in for staff (required for admins), revocable sign-ins, lockout and rate limiting, weak-PIN refusal, HTTPS with strict browser policies, full audit trail with a viewer for admins, per-patient data download for access requests, dependency vulnerability scanning, accessibility checks (WCAG 2.1 AA)."],
+    ["Android", "Back button and incoming calls handled safely: the app never closes mid-training, and time away is not counted as response time. Works without a Tamil or Hindi phone voice by showing the words."],
+    ["Calibration pilot", "A report tool turns pilot data into per-level advice on time goals and difficulty, and how often participants sit near the 75–80% target."],
     ["Hosting", "Production kit: automatic HTTPS, API, PostgreSQL, nightly backups, load balancing. Verified on every change by an automated test that boots the real stack."],
     ["Documentation", "Per-domain task specifications, architecture, requirements traceability, security and data protection, deployment guide, phone test plan, 3D architecture model, progress log."],
   ], { zebra: true }),
@@ -112,6 +114,8 @@ const body = [
     ["Safety alerts could not be closed", "Alerts piled up. Clinicians now record a follow-up note."],
     ["Shared phones", "A second patient on the same phone could have uploaded the first patient's unsent results under their own account. Prevented and tested."],
     ["Portal dependency advisories", "A high-severity redirect advisory in the routing library. Upgraded; zero known vulnerabilities."],
+    ["Android Back closed the app", "The engine's default would have ended a game or a session with one press. Fixed and tested."],
+    ["Calls during a task", "Time spent on a call would have counted as response time. The task now pauses."],
   ], { zebra: true }),
   gap(),
 
@@ -121,13 +125,14 @@ const body = [
 
   h1("7. Deliverables"),
   table([3400, 6238], ["Item", "Notes"], [
-    ["thelivu-demo-0.3.0.apk", "Android demo, offline; sign in with THL-DEMO-01 and PIN 2468. Signed with a demo key: not for store or study distribution."],
+    ["thelivu-demo-0.3.1.apk", "Android demo, offline; sign in with THL-DEMO-01 and PIN 2468. Signed with a demo key: not for store or study distribution."],
     ["Clinic portal preview (link)", "Synthetic data; explore as clinic admin or platform admin."],
     ["Source code (private GitHub repository)", "Patient app, API, portal, contracts, hosting kit, tests, documentation."],
-    ["Phone test plan (THL-TEST-001)", "61 checks with expected results, including all 21 tasks."],
+    ["Phone test plan (THL-TEST-001)", "63 checks with expected results, including all 21 tasks."],
     ["Security and data protection (THL-SEC-001)", "Data inventory, access rules, consent and research export, DPDP Rules timeline, known gaps."],
     ["Deployment guide (THL-OPS-001)", "Host options, step-by-step first deployment, backups, scaling, monitoring."],
     ["Architecture, requirements, task specifications", "Including a 3D architecture model (interactive page and .glb file)."],
+    ["Handover list", "Every remaining step, who does it, why and how."],
   ], { zebra: true }),
   gap(),
 
@@ -149,7 +154,7 @@ const body = [
   bullet("Deploy to the chosen host and run the clinic-server checks end to end."),
   bullet("Calibration pilot with the clinical team to confirm time goals and thresholds (needs participants)."),
   bullet("Recorded voices and licensed face photographs once the decisions above are made."),
-  bullet("Two-factor sign-in for clinic and platform admins; independent penetration test before real participant data."),
+  bullet("Independent penetration test before real participant data."),
 
   h1("10. Known limitations"),
   bullet("The app's on-phone encryption key is stored in the app's private storage, not yet in the Android Keystore."),

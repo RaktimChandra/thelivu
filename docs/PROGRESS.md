@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P22 Release 0.3.1 and handover
+
+- `thelivu-demo-0.3.1.apk` (versionCode 4), demo key, v2 + v3 signatures verified, SHA-256 `113f232dafe5a54e0eeee85a5c4c6812cfb6c55958c8b4a21217ea31e4411c8e`. Contains the Android Back, background-pause and voice fixes.
+- Portal: all eight pages pass automated WCAG 2.1 AA checks (axe-core); the private demo link was refreshed with two-factor, audit trail and data download.
+- `docs/HANDOVER.md` (and Word copy): every remaining step with who, why and how: client demo, GitHub tag and release (sessions cannot create them), private Netlify deploy (Free plan: visibility only in the dashboard), clinical decisions, hosting, voices and faces, release signing key, data-protection approvals, phone testing, calibration pilot, pre-production security items, release notes.
+- Phone test plan updated to 63 checks for 0.3.1; status report refreshed (32 endpoints, eight portal pages, two-factor, Android fixes, calibration tool).
+- `tools/md2docx.py` makes the Word copies from the Markdown sources.
+
 ## 2026-12-10 · P21 Calibration-pilot report; web demo package
 
 - `tools/analysis/calibration.py` (standard library only): from the pseudonymised research export, per task and level: participants, scored trials, accuracy, median and 75th-percentile correct response time, the time goal in force and the share of answers within it; flags levels that look too easy or hard, goals that look too tight or loose, and too little data; and reports how often participants sit near the 75–80% band. Unit-tested on synthetic data with known answers; part of the local gate.

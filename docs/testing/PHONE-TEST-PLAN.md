@@ -1,8 +1,8 @@
-# THL-TEST-001 · Phone test plan (Android, release 0.3.0)
+# THL-TEST-001 · Phone test plan (Android, release 0.3.1)
 
 | | |
 |---|---|
-| Build | `thelivu-demo-0.3.0.apk` (versionCode 3), SHA-256 `5b7e3664…138b364c` |
+| Build | `thelivu-demo-0.3.1.apk` (versionCode 4), SHA-256 `113f232d…e4411c8e` |
 | Phones | At least one low-end Android 9–11 phone (2–3 GB RAM) and one recent phone; both screen sizes if possible |
 | Data | Synthetic only. Use `THL-DEMO-01` and any 4-digit PIN such as `2468` |
 | Time | About 60–75 minutes for a full pass; the quick pass (sections 1–4 and 8) takes 20 minutes |
@@ -14,7 +14,7 @@ Mark each line ☑ (as expected) or write what happened. A photo or screen recor
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1.1 | Copy the APK to the phone and open it. Allow "install unknown apps" for the file manager if asked. | Android installs **Thelivu**. A Play Protect warning about an unknown developer may appear (demo key); choose *Install anyway*. | ☐ |
-| 1.2 | If 0.2.0 is installed, install over it. | Installs as an update (same key). | ☐ |
+| 1.2 | If 0.2.0 or 0.3.0 is installed, install over it. | Installs as an update (same key). | ☐ |
 | 1.3 | Open the app. | Splash, then the language screen within about 5 s on a low-end phone. | ☐ |
 
 ## 2. First run
@@ -25,6 +25,7 @@ Mark each line ☑ (as expected) or write what happened. A photo or screen recor
 | 2.2 | Sign in with `THL-DEMO-01` and `2468`. | Home screen greets "Meena" with a two-week demo history. | ☐ |
 | 2.3 | Try `AB` and PIN `12`. | Gentle message that the ID or PIN is not right; no crash. | ☐ |
 | 2.4 | Readiness check (first sign-in, or Settings → *Check my comfort settings again*): text size, voice test, tap-speed test, reading comfort, familiar places. | Each step is one question with large buttons; the tap test measures and moves on; finishing returns home. | ☐ |
+| 2.4b | On a phone without a Tamil voice, reach the hearing step of the readiness check in Tamil. | A note says the phone has no Tamil voice, words will be shown, and how to add one. | ☐ |
 | 2.5 | Repeat 2.1–2.2 in हिन्दी and English (Settings → Language). | Every screen switches language without restarting. | ☐ |
 
 ## 3. Daily training flow
@@ -47,7 +48,8 @@ Mark each line ☑ (as expected) or write what happened. A photo or screen recor
 |---|---|---|---|
 | 4.1 | Tap *I'm not feeling well* on home, and during a game (pause first). | Calm screen with a breathing guide and the Tele-MANAS number 14416; *Call* opens the phone dialler with 14416 (do not place the call). | ☐ |
 | 4.2 | Pause during a game, wait 30 s, resume. | Timer does not count the pause; the task continues where it stopped. | ☐ |
-| 4.3 | Press Android Back inside a game. | Pauses or asks before leaving; never loses the session silently. | ☐ |
+| 4.3 | Press Android Back inside a game. | The game pauses; the app does not close. | ☐ |
+| 4.3b | On the home screen press Back once, then again within 2 seconds. | First press shows "Press Back again to close Thelivu"; the second closes the app. | ☐ |
 | 4.4 | Settings → Text size A++. | Text grows everywhere; nothing overlaps or is cut off on the small phone. | ☐ |
 | 4.5 | Settings → Voice off. | Instructions are shown without speech; demos still play. | ☐ |
 | 4.6 | Settings → Sound off. | No sounds. | ☐ |
@@ -87,7 +89,7 @@ Also try one task at a high level (e.g. 2.A at level 8): it should be harder in 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 6.1 | Turn on airplane mode and do a full session. | Everything works; nothing asks for internet. | ☐ |
-| 6.2 | During a game, take a phone call or switch apps for a minute, then return. | Game is paused, resumes cleanly. | ☐ |
+| 6.2 | During a game, take a phone call or switch apps for a minute, then return. | The game is paused with the pause screen showing; it resumes cleanly and the time away is not counted. | ☐ |
 | 6.3 | Swipe the app away mid-session and reopen. | Still signed in; progress up to the last finished block is kept. | ☐ |
 | 6.4 | Restart the phone and reopen. | Still signed in; history and levels kept. | ☐ |
 | 6.5 | Rotate the phone. | Stays in portrait. | ☐ |

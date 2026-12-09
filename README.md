@@ -19,13 +19,13 @@
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Patient app 0.3.0 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, readiness check, strategy and transfer, block adaptation, clinic sync |
-| API 2.3.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 26 routes: auth, telemetry, events, outcomes, consent, accounts, alerts, research export |
-| Clinic portal | `apps/clinic-portal` | ✅ Roster, enrolment, progress, three outcomes, overrides, consent, accounts, alerts, staff, clinics |
+| Patient app 0.3.1 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, readiness check, strategy and transfer, block adaptation, clinic sync |
+| API 2.4.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 32 routes: auth with two-factor, telemetry, events, outcomes, consent, accounts, alerts, audit, patient export, research export |
+| Clinic portal | `apps/clinic-portal` | ✅ Roster, enrolment, progress, three outcomes, overrides, consent, accounts, alerts, staff, clinics, audit trail, two-factor |
 | Production hosting kit | `infra/production` | ✅ Caddy HTTPS + API + PostgreSQL + backups, verified in CI; needs a cloud account and domain |
 | Real human faces and voices | `tools/media` | ⏳ Faces drawn in-app until licensed photos are approved (CLIENT?-3) |
 
-Week-by-week history: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Week-by-week history: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is left and who does it: [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ## Repository map
 
