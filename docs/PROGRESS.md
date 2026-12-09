@@ -3,6 +3,12 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P18 Portal demo hosted (private link); in-page confirmations
+
+- Confirmations (withdraw consent, pause/withdraw patient, sign out devices, disable staff, suspend clinic) now use an in-page dialog instead of the browser's `confirm()`, which some hosts block and which reads like a system warning.
+- `VITE_DEMO_ONLY=1` builds a preview with only the synthetic-data entries (no login form that cannot reach a server).
+- The demo build is published as a private Claude artifact the owner can share: "Thelivu · Clinic portal (demo)". Checked in the real viewer: sign-in to roster works. Printing the hand-over card is blocked inside that viewer (works on the real hosted portal).
+
 ## 2026-12-10 · P17 Release 0.3.0 (demo APK)
 
 - `thelivu-demo-0.3.0.apk` (versionCode 3), signed with the demo key (v2 + v3 signatures verified), 57 MB, arm64 and armv7. SHA-256 `5b7e3664a7a206b9ebbe5750eaa8285a9d5a9b5b25c47bbdc02e1066138b364c`.

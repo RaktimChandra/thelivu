@@ -27,8 +27,7 @@ describe("Enrol patient", () => {
 
 describe("Staff", () => {
   it("adds a clinician and disables them, never offering to disable yourself", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<Staff session={demoSession()} />);
+        render(<Staff session={demoSession()} />);
     expect(await screen.findByText("Dr. Demo")).toBeTruthy();
     expect(screen.getAllByText("Disable").length).toBe(2); // two colleagues, not yourself
     type(/^Name/, "Kavya S.");
@@ -40,6 +39,7 @@ describe("Staff", () => {
     fireEvent.click(screen.getByText("Add"));
     expect(await screen.findByText("Kavya S.")).toBeTruthy();
     fireEvent.click(screen.getAllByText("Disable")[2]);
+    fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Kavya S. is disabled"));
   });
 });

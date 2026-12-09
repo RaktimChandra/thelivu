@@ -3,6 +3,7 @@
 // the server at once (API migration 0003); every change is audited.
 import { useState } from "react";
 import { api } from "../api/client";
+import { confirmAction } from "../lib/confirm";
 import type { PatientPatch, PatientSummary, Session } from "../api/types";
 
 const STATUS_TEXT = {
@@ -17,7 +18,7 @@ export function AccountPanel({ session, patient, onChanged }: { session: Session
   const editable = session.role === "clinic_admin" || session.role === "clinician";
 
   const run = async (what: string, f: () => Promise<void>, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await confirmAction(confirmText))) return;
     try {
       await f();
       setMsg({ ok: true, text: what });

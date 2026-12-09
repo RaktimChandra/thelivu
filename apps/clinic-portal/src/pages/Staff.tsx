@@ -2,6 +2,7 @@
 // disabled, never deleted, so the audit trail keeps who did what.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { confirmAction } from "../lib/confirm";
 import type { Clinic, Session, Staff as StaffRow, StaffIn } from "../api/types";
 
 const ROLE = { platform_admin: "Platform admin", clinic_admin: "Clinic admin", clinician: "Clinician" } as const;
@@ -32,7 +33,7 @@ export default function Staff({ session }: { session: Session }) {
     }
   };
   const disable = async (s: StaffRow) => {
-    if (!window.confirm(`Disable ${s.name}? They are signed out at once and cannot sign in again. Their past actions stay in the audit trail.`)) return;
+    if (!(await confirmAction(`Disable ${s.name}? They are signed out at once and cannot sign in again. Their past actions stay in the audit trail.`, "Disable"))) return;
     try {
       await api.disableStaff(session, s.id);
       setMsg({ ok: true, text: `${s.name} is disabled.` });

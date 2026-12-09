@@ -2,6 +2,7 @@
 // patients at once and stops sign-in until it is reactivated; no data is deleted.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { confirmAction } from "../lib/confirm";
 import type { Clinic, ClinicIn, Session } from "../api/types";
 
 const EMPTY: ClinicIn = { name: "", city: "", plan: "trial" };
@@ -26,7 +27,7 @@ export default function Clinics({ session }: { session: Session }) {
   };
   const setStatus = async (c: Clinic, status: Clinic["status"]) => {
     const text = status === "active" ? `Reactivate ${c.name}?` : `Suspend ${c.name}? Its staff and patients are signed out now and cannot sign in until you reactivate it. No data is deleted.`;
-    if (!window.confirm(text)) return;
+    if (!(await confirmAction(text, status === "active" ? "Reactivate" : "Suspend"))) return;
     try {
       await api.setClinicStatus(session, c.id, status);
       setMsg({ ok: true, text: `${c.name} is ${status}.` });

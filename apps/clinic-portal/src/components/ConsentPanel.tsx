@@ -3,6 +3,7 @@
 // de-identified rows may leave the clinic. Withdrawal takes effect at once.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { confirmAction } from "../lib/confirm";
 import type { Consent, ConsentPurpose, Session } from "../api/types";
 
 const PURPOSES: { id: ConsentPurpose; name: string; what: string }[] = [
@@ -21,7 +22,7 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
 
   const current = (p: ConsentPurpose) => rows?.find((r) => r.purpose === p);
   const record = async (purpose: ConsentPurpose, granted: boolean) => {
-    if (!granted && !window.confirm("Record that the patient has withdrawn this consent? It applies from now on.")) return;
+    if (!granted && !(await confirmAction("Record that the patient has withdrawn this consent? It applies from now on.", "Record withdrawal"))) return;
     try {
       await api.recordConsent(session, patientId, { purpose, granted, version });
       setMsg({ ok: true, text: `${granted ? "Consent recorded" : "Withdrawal recorded"}: ${PURPOSES.find((x) => x.id === purpose)?.name}.` });
