@@ -1,7 +1,7 @@
 // API client. In demo mode it serves synthetic data so the portal can be shown
 // without a backend; otherwise it calls the Thelivu API (contracts/openapi.yaml).
-import { mockAlerts, mockPatients, mockProgress } from "./mock";
-import type { Alert, Override, PatientSummary, Progress, Session } from "./types";
+import { mockAlerts, mockOutcomes, mockPatients, mockProgress } from "./mock";
+import type { Alert, Outcomes, Override, PatientSummary, Progress, Session } from "./types";
 
 const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
 const KEY = "thelivu.portal.session";
@@ -69,6 +69,8 @@ export const api = {
     s.demo ? mockPatients() : (await call<{ patients: PatientSummary[] }>(s, "GET", "/v1/patients")).patients,
   progress: async (s: Session, id: string, days = 30): Promise<Progress> =>
     s.demo ? mockProgress(id, days) : call<Progress>(s, "GET", `/v1/patients/${id}/progress?days=${days}`),
+  outcomes: async (s: Session, id: string): Promise<Outcomes> =>
+    s.demo ? mockOutcomes(id) : call<Outcomes>(s, "GET", `/v1/patients/${id}/outcomes`),
   alerts: async (s: Session): Promise<Alert[]> =>
     s.demo ? mockAlerts() : (await call<{ alerts: Alert[] | null }>(s, "GET", "/v1/alerts")).alerts ?? [],
   putOverride: async (s: Session, id: string, module: string, o: Override): Promise<void> => {

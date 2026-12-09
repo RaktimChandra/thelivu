@@ -77,3 +77,13 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
   .side .who, .brand small { display: none; } .grid2 { grid-template-columns: 1fr; } .main { padding: 20px 16px; }
   .form { grid-template-columns: 1fr 1fr; } .form .wide { grid-column: span 2; }
 }
+
+/* Outcomes panel */
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-weight: 600; color: #4f625d; padding: 8px 10px; border-bottom: 2px solid #d2deda; }
+.tbl td { padding: 8px 10px; border-bottom: 1px solid #e6eeec; vertical-align: middle; }
+.tbl tr.group td { background: #f3f7f6; font-weight: 700; color: #152f45; padding-top: 12px; }
+.stackbar { display: flex; min-width: 160px; max-width: 320px; height: 22px; border-radius: 6px; overflow: hidden; }
+.stackbar span { color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; min-width: 18px; }
+.pill.warn { margin-left: 8px; background: #fbe9c8; color: #7a4f0b; border-radius: 99px; padding: 1px 8px; font-size: 12px; }
+.task { color: #1e7568; margin-right: 4px; }

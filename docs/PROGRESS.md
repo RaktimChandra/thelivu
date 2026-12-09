@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P9b Clinic portal: 21 tasks and the three outcomes
+
+- Task list generated from the app's manifests (`apps/clinic-portal/scripts/gen_modules.py` → `src/api/modules.generated.ts`): names, client task numbers, domains, level counts and primary targets can never drift from the app.
+- New *Three outcomes* panel on the patient page: Game (per task, grouped by domain: level, blocks, last block, accuracy trend against the 75–80% band, next step and its reason), Strategy use, Daily life, Readiness (with hints and break offers kept apart from scores).
+- Override form covers all 21 tasks with each task's own level range; text explains block adaptation instead of the old 79% staircase.
+- Synthetic demo data covers the 21 tasks. Portal tests: 7 pass (new `OutcomesPanel.test.tsx`); production build passes.
+
 ## 2026-12-10 · P9a API v2: events, three outcomes, research export, migrations
 
 - Migration `0002_v2_events`: SDK 1.1 trial fields (`scored`, `n`, `n_correct`), `app_events` table with the same tenancy and RLS model as trials, `research_pseudonyms`.

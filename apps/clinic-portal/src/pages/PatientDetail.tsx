@@ -2,8 +2,9 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/client";
-import { MODULES, type Override, type PatientSummary, type Progress, type Session } from "../api/types";
+import { MODULES, MODULE_IDS, type Override, type PatientSummary, type Progress, type Session } from "../api/types";
 import { Stat } from "../components/Stat";
+import { OutcomesPanel } from "../components/OutcomesPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
 const C = { teal: "#1e7568", turmeric: "#d49a33", slate: "#4f6585", night: "#152f45", line: "#d2deda" };
@@ -14,7 +15,7 @@ export default function PatientDetail({ session }: { session: Session }) {
   const [days, setDays] = useState(30);
   const [prog, setProg] = useState<Progress | null>(null);
   const [who, setWho] = useState<PatientSummary | null>(null);
-  const [mod, setMod] = useState("d1_clerical_scan");
+  const [mod, setMod] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     setProg(null);
@@ -26,7 +27,7 @@ export default function PatientDetail({ session }: { session: Session }) {
     ...d, label: shortDay(d.day), acc: d.accuracy == null ? null : Math.round(d.accuracy * 100),
     rt: d.rt_median_ms == null ? null : +(d.rt_median_ms / 1000).toFixed(2),
   })), [prog]);
-  const perMod = useMemo(() => (prog?.modules ?? []).filter((m) => m.module_id === mod).map((m) => ({
+  const perMod = useMemo(() => (prog?.modules ?? []).filter((m) => m.module_id === (mod || prog?.modules[0]?.module_id)).map((m) => ({
     label: shortDay(m.day), level: m.level_end, acc: Math.round(m.accuracy * 100),
     rt: m.rt_median_ms == null ? null : +(m.rt_median_ms / 1000).toFixed(2),
   })), [prog, mod]);
@@ -41,7 +42,8 @@ export default function PatientDetail({ session }: { session: Session }) {
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
   const rtFirst = avg(first, (x) => x.rt_median_ms), rtLast = avg(last, (x) => x.rt_median_ms);
-  const modsSeen = Array.from(new Set(prog.modules.map((m) => m.module_id)));
+  const modsSeen = MODULE_IDS.filter((m) => prog.modules.some((x) => x.module_id === m));
+  const shownMod = modsSeen.includes(mod) ? mod : modsSeen[0] ?? "";
 
   return (
     <>
@@ -74,7 +76,7 @@ export default function PatientDetail({ session }: { session: Session }) {
           </ResponsiveContainer>
         </div>
         <div className="card chart-card">
-          <h3>Accuracy and response time</h3><p className="sub">All games, per day (R15). Accuracy should sit near the 75–80% target.</p>
+          <h3>Accuracy and response time</h3><p className="sub">All tasks, per day (R15). Block adaptation keeps accuracy around 70–80%.</p>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={daily} margin={{ left: -18, right: 0 }}>
               <CartesianGrid stroke={C.line} vertical={false} />
@@ -100,25 +102,28 @@ export default function PatientDetail({ session }: { session: Session }) {
           </ResponsiveContainer>
         </div>
         <div className="card chart-card">
-          <h3>Progression by game</h3><p className="sub">Level reached each day (R11).</p>
-          <div className="tabs">{modsSeen.map((m) => <button key={m} className={m === mod ? "on" : ""} onClick={() => setMod(m)}>{MODULES[m]?.name ?? m}</button>)}</div>
+          <h3>Progression by task</h3><p className="sub">Level at the end of each day (R11). Levels change between blocks, after steady performance.</p>
+          <select aria-label="Task" value={shownMod} onChange={(e) => setMod(e.target.value)} style={{ marginBottom: 8 }}>
+            {modsSeen.map((m) => <option key={m} value={m}>{MODULES[m].task} {MODULES[m].name}</option>)}
+          </select>
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={perMod} margin={{ left: -18, right: 8 }}>
               <CartesianGrid stroke={C.line} vertical={false} />
-              <XAxis dataKey="label" tick={AXIS} minTickGap={14} /><YAxis domain={[1, MODULES[mod]?.levels ?? 10]} allowDecimals={false} tick={AXIS} />
+              <XAxis dataKey="label" tick={AXIS} minTickGap={14} /><YAxis domain={[1, MODULES[shownMod]?.levels ?? 10]} allowDecimals={false} tick={AXIS} />
               <Tooltip />
               <Line type="stepAfter" dataKey="level" name="Level" stroke={C.night} strokeWidth={2.5} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
       </div>
+      <OutcomesPanel session={session} patientId={id} />
       <OverrideForm session={session} patientId={id} />
     </>
   );
 }
 
 function OverrideForm({ session, patientId }: { session: Session; patientId: string }) {
-  const [module, setModule] = useState("d1_clerical_scan");
+  const [module, setModule] = useState(MODULE_IDS[0]);
   const [o, setO] = useState<Override>({ level: null, locked: false, floor: null, ceiling: null, goal_scale: 1, reason: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const num = (v: string) => (v === "" ? null : Number(v));
@@ -136,14 +141,14 @@ function OverrideForm({ session, patientId }: { session: Session; patientId: str
   return (
     <form className="card" style={{ marginTop: 16 }} onSubmit={save}>
       <h2>Adjust difficulty</h2>
-      <p className="sub" style={{ marginBottom: 14 }}>The game normally adapts by itself to keep success near 79%. Use this only with a clinical reason (R16); every change is audited.</p>
+      <p className="sub" style={{ marginBottom: 14 }}>Each task adapts by itself between blocks: it steps up after two steady blocks at 80% or more, eases after a hard block, and holds when the patient tires. Use this only with a clinical reason (R16); every change is audited.</p>
       <div className="form">
         <label>Game<select value={module} onChange={(e) => setModule(e.target.value)}>
-          {Object.entries(MODULES).map(([k, m]) => <option key={k} value={k}>{m.name}</option>)}
+          {MODULE_IDS.map((k) => <option key={k} value={k}>{MODULES[k].task} {MODULES[k].name}</option>)}
         </select></label>
-        <label>Set level<input type="number" min={1} max={10} value={o.level ?? ""} onChange={(e) => setO({ ...o, level: num(e.target.value) })} /></label>
-        <label>Lowest level<input type="number" min={1} max={10} value={o.floor ?? ""} onChange={(e) => setO({ ...o, floor: num(e.target.value) })} /></label>
-        <label>Highest level<input type="number" min={1} max={10} value={o.ceiling ?? ""} onChange={(e) => setO({ ...o, ceiling: num(e.target.value) })} /></label>
+        <label>Set level<input type="number" min={1} max={MODULES[module].levels} value={o.level ?? ""} onChange={(e) => setO({ ...o, level: num(e.target.value) })} /></label>
+        <label>Lowest level<input type="number" min={1} max={MODULES[module].levels} value={o.floor ?? ""} onChange={(e) => setO({ ...o, floor: num(e.target.value) })} /></label>
+        <label>Highest level<input type="number" min={1} max={MODULES[module].levels} value={o.ceiling ?? ""} onChange={(e) => setO({ ...o, ceiling: num(e.target.value) })} /></label>
         <label>Time goal scale<select value={o.goal_scale ?? 1} onChange={(e) => setO({ ...o, goal_scale: Number(e.target.value) })}>
           {[0.75, 1, 1.25, 1.5, 2].map((v) => <option key={v} value={v}>{v === 1 ? "Standard" : v < 1 ? `${v}× (stricter)` : `${v}× (more time)`}</option>)}
         </select></label>

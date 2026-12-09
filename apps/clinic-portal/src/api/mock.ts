@@ -1,5 +1,6 @@
 // Deterministic synthetic data for demos and tests. Never real participants.
-import type { Alert, DayPoint, ModulePoint, PatientSummary, Progress } from "./types";
+import { MODULES, MODULE_IDS } from "./modules.generated";
+import type { Alert, DayPoint, ModuleGame, ModuleStrategy, ModuleTransfer, ModulePoint, Outcomes, PatientSummary, Progress } from "./types";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -39,14 +40,15 @@ export function mockPatients(today = new Date()): PatientSummary[] {
   });
 }
 
-const MODS = ["d1_clerical_scan", "d1_velocity_nback", "d1_speeded_sort"];
+// A plausible week-by-week rotation: each training day covers a few of the 21 tasks.
+const MODS = MODULE_IDS;
 
 export function mockProgress(patientId: string, days = 30, today = new Date()): Progress {
   const seed = parseInt(patientId.slice(-4), 10) || 1;
   const r = rng(seed * 31);
   const dayPts: DayPoint[] = [];
   const modPts: ModulePoint[] = [];
-  const level: Record<string, number> = { d1_clerical_scan: 2, d1_velocity_nback: 1, d1_speeded_sort: 2 };
+  const level: Record<string, number> = Object.fromEntries(MODS.map((m) => [m, 1]));
   for (let k = days - 1; k >= 0; k--) {
     const d = isoDay(new Date(today.getTime() - k * 86400e3));
     if (r() < 0.22) continue; // missed day
@@ -62,12 +64,13 @@ export function mockProgress(patientId: string, days = 30, today = new Date()): 
       minutes, complete: minutes >= 30,
     });
     for (const m of MODS) {
-      if (r() < 0.25) continue;
-      level[m] = Math.max(1, Math.min(10, level[m] + (r() < 0.55 + 0.1 * t ? 1 : r() < 0.6 ? 0 : -1)));
+      if (r() < 0.8) continue;
+      const step = r() < 0.3 + 0.1 * t ? 1 : r() < 0.85 ? 0 : -1; // block adaptation moves slowly (ADR-0008)
+      level[m] = Math.max(1, Math.min(MODULES[m].levels, level[m] + step));
       modPts.push({
         day: d, module_id: m, level_end: level[m], level_max: level[m],
         accuracy: Math.min(0.97, 0.7 + 0.12 * t + (r() - 0.5) * 0.1),
-        rt_median_ms: Math.round((m === "d1_clerical_scan" ? 5200 : 1100) * (1 - 0.25 * t) * (0.9 + r() * 0.2)),
+        rt_median_ms: Math.round((m.startsWith("d2_") ? 1600 : 3800) * (1 - 0.2 * t) * (0.9 + r() * 0.2)),
         trials: 12 + Math.round(r() * 20),
       });
     }
@@ -78,6 +81,42 @@ export function mockProgress(patientId: string, days = 30, today = new Date()): 
 export function mockAlerts(today = new Date()): Alert[] {
   return [{
     id: 1, patient_id: "00000000-0000-4000-8000-000000000004", display_name: "Suresh", kind: "not_well",
-    context: "game:d1_velocity_nback", created_at: new Date(today.getTime() - 2.5 * 3600e3).toISOString(),
+    context: "game:d3_update_basket", created_at: new Date(today.getTime() - 2.5 * 3600e3).toISOString(),
   }];
+}
+
+export function mockOutcomes(patientId: string, today = new Date()): Outcomes {
+  const seed = parseInt(patientId.slice(-4), 10) || 1;
+  const r = rng(seed * 97);
+  const game: ModuleGame[] = [];
+  const strategy: ModuleStrategy[] = [];
+  const transfer: ModuleTransfer[] = [];
+  for (const m of MODULE_IDS) {
+    if (r() < 0.15) continue; // not yet played
+    const blocks = 2 + Math.floor(r() * 10);
+    const level = Math.max(1, Math.min(MODULES[m].levels, 1 + Math.floor(blocks / 3)));
+    const recent = Array.from({ length: Math.min(blocks, 6) }, (_, i) => +(0.62 + 0.04 * i + (r() - 0.5) * 0.12).toFixed(2));
+    const last = recent[recent.length - 1];
+    const decision = last >= 0.8 ? (r() < 0.5 ? "up" : "stay") : last < 0.6 ? "down" : "stay";
+    game.push({
+      module_id: m, blocks, level, next_level: decision === "up" ? Math.min(level + 1, MODULES[m].levels) : decision === "down" ? Math.max(1, level - 1) : level,
+      last_decision: decision, last_reason: decision === "up" ? "stable_high_accuracy" : decision === "down" ? "low_accuracy" : "consolidating",
+      last_accuracy: last, recent_accuracy: recent, fatigue_blocks: r() < 0.2 ? 1 : 0,
+      last_at: new Date(today.getTime() - r() * 6 * 86400e3).toISOString(),
+    });
+    const n = 1 + Math.floor(r() * 3);
+    strategy.push({ module_id: m, responses: n, answers: { helped: Math.ceil(n * r()), little: r() < 0.4 ? 1 : 0, not_really: r() < 0.2 ? 1 : 0 } });
+    if (r() < 0.55) {
+      const logs = 1 + Math.floor(r() * 4);
+      transfer.push({ module_id: m, logs, ratings: { easy: Math.floor(logs * r()), ok: Math.ceil(logs / 2), hard: r() < 0.3 ? 1 : 0 },
+        last_at: new Date(today.getTime() - r() * 9 * 86400e3).toISOString() });
+    }
+  }
+  return {
+    patient_id: patientId, game, strategy, transfer,
+    readiness: { text_scale: 1.15, captions: false, reading_support: seed % 3 === 0, motor_factor: 1.2, motor_median_ms: 720,
+      heard_voice: true, reads_comfortably: seed % 3 !== 0, familiar: { bus: "often", shop: "often", clinic: "sometimes" } },
+    readiness_at: new Date(today.getTime() - 20 * 86400e3).toISOString(),
+    hints: Math.floor(r() * 6), break_offers: Math.floor(r() * 3),
+  };
 }

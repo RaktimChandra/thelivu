@@ -69,9 +69,53 @@ export interface Alert {
   created_at: string;
 }
 
-export const MODULES: Record<string, { name: string; domain: string; levels: number }> = {
-  d1_clerical_scan: { name: "Quick Find", domain: "Speed of processing", levels: 10 },
-  d1_velocity_nback: { name: "Same as Before (n-back)", domain: "Speed of processing", levels: 10 },
-  d1_speeded_sort: { name: "Sort It", domain: "Speed of processing", levels: 10 },
-  d1_plate_check: { name: "Number Plate Check (alt.)", domain: "Speed of processing", levels: 10 },
-};
+export interface ModuleGame {
+  module_id: string;
+  blocks: number;
+  level: number;
+  next_level: number;
+  last_decision: "up" | "down" | "stay" | "locked" | "";
+  last_reason: string;
+  last_accuracy: number;
+  recent_accuracy: number[] | null;
+  fatigue_blocks: number;
+  last_at: string;
+}
+
+export interface ModuleStrategy {
+  module_id: string;
+  answers: Partial<Record<"helped" | "little" | "not_really" | "other", number>>;
+  responses: number;
+}
+
+export interface ModuleTransfer {
+  module_id: string;
+  logs: number;
+  ratings: Partial<Record<"easy" | "ok" | "hard", number>>;
+  last_at: string;
+}
+
+export interface Readiness {
+  text_scale?: number;
+  captions?: boolean;
+  reading_support?: boolean;
+  motor_factor?: number;
+  motor_median_ms?: number;
+  heard_voice?: boolean;
+  reads_comfortably?: boolean;
+  familiar?: Record<string, string>;
+}
+
+/** The client's three outcomes, kept apart (C12): game, strategy, transfer. */
+export interface Outcomes {
+  patient_id: string;
+  game: ModuleGame[];
+  strategy: ModuleStrategy[];
+  transfer: ModuleTransfer[];
+  readiness: Readiness | null;
+  readiness_at: string | null;
+  hints: number;
+  break_offers: number;
+}
+
+export { MODULES, MODULE_IDS } from "./modules.generated";
