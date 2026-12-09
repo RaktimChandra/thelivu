@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { PatientSummary, Session } from "../api/types";
 import { Stat } from "../components/Stat";
+import { EnrolPatient } from "../components/EnrolPatient";
 import { ago } from "../lib/format";
 
 const LANG = { en: "English", ta: "Tamil", hi: "Hindi" } as const;
@@ -11,10 +12,13 @@ export default function Patients({ session }: { session: Session }) {
   const [rows, setRows] = useState<PatientSummary[] | null>(null);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
+  const [enrolling, setEnrolling] = useState(false);
+  const [reload, setReload] = useState(0);
+  const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
   useEffect(() => {
     api.patients(session).then(setRows).catch((e) => setError(String(e.message ?? e)));
-  }, [session]);
+  }, [session, reload]);
   const shown = useMemo(
     () => (rows ?? []).filter((p) => (p.display_name + p.thelivu_id).toLowerCase().includes(q.toLowerCase())),
     [rows, q],
@@ -29,8 +33,12 @@ export default function Patients({ session }: { session: Session }) {
     <>
       <div className="head">
         <div><h1>Patients</h1><div className="sub">Today's sign-ins and training at a glance. Select a patient for progress and difficulty.</div></div>
-        <input placeholder="Search name or Thelivu ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search patients" style={{ width: 260 }} />
+        <div style={{ display: "flex", gap: 10 }}>
+          <input placeholder="Search name or Thelivu ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search patients" style={{ width: 260 }} />
+          {canEnrol && !enrolling && <button className="btn" onClick={() => setEnrolling(true)}>Enrol patient</button>}
+        </div>
       </div>
+      {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} />}
       <div className="cards">
         <Stat k="Active patients" v={active.length} n={`${rows.length - active.length} paused or withdrawn`} />
         <Stat k="Signed in today" v={`${signedIn} / ${active.length}`} n="Requirement R2" />

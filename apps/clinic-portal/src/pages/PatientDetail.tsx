@@ -6,6 +6,7 @@ import { MODULES, MODULE_IDS, type Override, type PatientSummary, type Progress,
 import { Stat } from "../components/Stat";
 import { OutcomesPanel } from "../components/OutcomesPanel";
 import { ConsentPanel } from "../components/ConsentPanel";
+import { AccountPanel } from "../components/AccountPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
 const C = { teal: "#1e7568", turmeric: "#d49a33", slate: "#4f6585", night: "#152f45", line: "#d2deda" };
@@ -18,10 +19,13 @@ export default function PatientDetail({ session }: { session: Session }) {
   const [who, setWho] = useState<PatientSummary | null>(null);
   const [mod, setMod] = useState("");
   const [error, setError] = useState("");
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    api.patients(session).then((ps) => setWho(ps.find((p) => p.id === id) ?? null)).catch(() => undefined);
+  }, [session, id, rev]);
   useEffect(() => {
     setProg(null);
     api.progress(session, id, days).then(setProg).catch((e) => setError(String(e.message ?? e)));
-    api.patients(session).then((ps) => setWho(ps.find((p) => p.id === id) ?? null)).catch(() => undefined);
   }, [session, id, days]);
 
   const daily = useMemo(() => (prog?.days ?? []).map((d) => ({
@@ -120,6 +124,7 @@ export default function PatientDetail({ session }: { session: Session }) {
       <OutcomesPanel session={session} patientId={id} />
       <OverrideForm session={session} patientId={id} />
       <ConsentPanel session={session} patientId={id} />
+      {who && <AccountPanel session={session} patient={who} onChanged={() => setRev((n) => n + 1)} />}
     </>
   );
 }

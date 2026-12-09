@@ -1,0 +1,68 @@
+// Patient account: status, app language, PIN reset and "sign out all devices".
+// Pausing, withdrawing or resetting the PIN ends the patient's current sign-ins on
+// the server at once (API migration 0003); every change is audited.
+import { useState } from "react";
+import { api } from "../api/client";
+import type { PatientPatch, PatientSummary, Session } from "../api/types";
+
+const STATUS_TEXT = {
+  active: "Training normally.",
+  paused: "Cannot sign in until reactivated (e.g. admission, illness). Data is kept.",
+  withdrawn: "Left the programme or study. Cannot sign in. Data is kept as the consent allows.",
+} as const;
+
+export function AccountPanel({ session, patient, onChanged }: { session: Session; patient: PatientSummary; onChanged: () => void }) {
+  const [pin, setPin] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const editable = session.role === "clinic_admin" || session.role === "clinician";
+
+  const run = async (what: string, f: () => Promise<void>, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    try {
+      await f();
+      setMsg({ ok: true, text: what });
+      onChanged();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const patch = (p: PatientPatch, what: string, confirmText?: string) => run(what, () => api.patchPatient(session, patient.id, p), confirmText);
+
+  return (
+    <section className="card" style={{ marginTop: 16 }} aria-labelledby="acct-h">
+      <h2 id="acct-h">Account</h2>
+      <p className="sub">Status: <b style={{ textTransform: "capitalize" }}>{patient.status}</b>. {STATUS_TEXT[patient.status as keyof typeof STATUS_TEXT] ?? ""}</p>
+      {editable && (
+        <div className="acct-grid">
+          <div>
+            <div className="lbl">Status</div>
+            <div className="row-btns">
+              {patient.status !== "active" && <button className="btn sm" onClick={() => patch({ status: "active" }, "Reactivated. The patient can sign in again.")}>Reactivate</button>}
+              {patient.status === "active" && <button className="btn ghost sm" onClick={() => patch({ status: "paused" }, "Paused. Current sign-ins have ended.", "Pause this patient? Their app will be signed out.")}>Pause</button>}
+              {patient.status !== "withdrawn" && <button className="btn ghost sm" onClick={() => patch({ status: "withdrawn" }, "Recorded as withdrawn. Current sign-ins have ended.", "Record this patient as withdrawn? Their app will be signed out. Review consent below if they also withdrew consent.")}>Withdraw</button>}
+            </div>
+          </div>
+          <div>
+            <div className="lbl">App language</div>
+            <select value={patient.language} onChange={(e) => patch({ language: e.target.value as PatientPatch["language"] }, "Language changed; the app picks it up at the next sign-in.")} aria-label="App language">
+              <option value="ta">Tamil</option><option value="en">English</option><option value="hi">Hindi</option>
+            </select>
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); if (!/^\d{4,6}$/.test(pin)) { setMsg({ ok: false, text: "The PIN is 4 to 6 digits." }); return; }
+            patch({ pin }, `New PIN set: ${pin}. Give it to the patient; their other sign-ins have ended.`); setPin(""); }}>
+            <div className="lbl">Forgotten PIN</div>
+            <div className="row-btns">
+              <input value={pin} onChange={(e) => setPin(e.target.value)} inputMode="numeric" maxLength={6} placeholder="New 4–6 digit PIN" aria-label="New PIN" style={{ width: 170 }} autoComplete="off" />
+              <button className="btn ghost sm">Reset PIN</button>
+            </div>
+          </form>
+          <div>
+            <div className="lbl">Lost or shared phone</div>
+            <button className="btn ghost sm" onClick={() => run("All devices signed out. The patient signs in again with their ID and PIN.", () => api.signOutDevices(session, patient.id), "Sign this patient out on every phone now?")}>Sign out all devices</button>
+          </div>
+        </div>
+      )}
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </section>
+  );
+}

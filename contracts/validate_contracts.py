@@ -20,6 +20,9 @@ for missing in sorted(served - documented):
     errors += 1; print("ERR route not in openapi.yaml:", *missing)
 for extra in sorted(documented - served):
     errors += 1; print("ERR openapi.yaml documents a route the API does not serve:", *extra)
+cors = re.search(r'Allow-Methods", "([^"]+)"', (ROOT / "services/api/internal/httpx/httpx.go").read_text()).group(1)
+for m in sorted({m for m, _ in served} - {x.strip() for x in cors.split(",")}):
+    errors += 1; print("ERR browsers cannot call", m, "- add it to CORS Allow-Methods in httpx.go")
 if served == documented: print(f"ok  routes: {len(served)} served, all documented")
 mod_schema = json.loads((C / "schemas/module.schema.json").read_text())
 for m in sorted((ROOT / "apps/patient-app/modules").rglob("module.json")):

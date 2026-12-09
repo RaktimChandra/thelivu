@@ -3,6 +3,7 @@ export type Role = "platform_admin" | "clinic_admin" | "clinician";
 
 export interface Session {
   token: string;
+  userId?: string;
   role: Role;
   name: string;
   clinicId: string;
@@ -130,6 +131,52 @@ export interface ConsentIn {
 export interface Consent extends ConsentIn {
   recorded_by: string | null;
   recorded_at: string;
+}
+
+export interface NewPatient {
+  display_name: string;
+  date_of_birth: string; // YYYY-MM-DD; only the year is stored
+  sex: "female" | "male" | "other" | "undisclosed";
+  language: "en" | "ta" | "hi";
+  study_arm: "intervention" | "control" | "none";
+  pin: string;
+}
+
+export interface PatientPatch {
+  status?: "active" | "paused" | "withdrawn";
+  language?: "en" | "ta" | "hi";
+  pin?: string;
+}
+
+export interface Clinic {
+  id: string;
+  name: string;
+  city: string;
+  plan: "trial" | "standard" | "research";
+  status: "active" | "suspended" | "closed";
+  patients: number;
+  staff: number;
+  created_at: string;
+}
+
+export type ClinicIn = Pick<Clinic, "name" | "city" | "plan">;
+
+export interface Staff {
+  id: string;
+  clinic_id: string | null;
+  email: string;
+  name: string;
+  role: Role;
+  disabled: boolean;
+  created_at: string;
+}
+
+export interface StaffIn {
+  clinic_id?: string;
+  email: string;
+  name: string;
+  role: "clinic_admin" | "clinician";
+  password: string;
 }
 
 export { MODULES, MODULE_IDS } from "./modules.generated";

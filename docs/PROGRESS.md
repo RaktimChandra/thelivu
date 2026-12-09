@@ -3,6 +3,16 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P13 Portal: enrolment, patient accounts, alerts follow-up, staff, clinics
+
+- **Enrol a patient** (was missing from the portal): name, date of birth (only the year is stored), sex, language, study arm and a PIN chosen with the patient; trivial PINs (1111, 1234) refused. A printable **hand-over card** shows the new Thelivu ID and PIN once.
+- **Patient account panel:** pause, withdraw, reactivate, change app language, reset a forgotten PIN, sign out all devices. Each ends current sign-ins where it should, with confirmation and audit.
+- **Safety alerts** can now be closed with a short note of what was done (new `POST /v1/alerts/{id}/acknowledge`, migration 0004; once only, own clinic only). Before this, alerts could never leave the list.
+- **Staff** page (clinic and platform admins), **Clinics** page (platform admin), **My account** (change password; stays signed in, other browsers signed out). Navigation follows the role. If the server ends a session, the portal returns to sign-in with a notice.
+- Demo mode covers every screen (as clinic admin or as platform admin) with in-memory synthetic data.
+- **Bug found in the live browser check:** CORS did not allow `PATCH`, so PIN reset and status changes failed from the browser. Fixed, unit-tested, and the contracts check now fails if any served method is missing from CORS.
+- Tests: 11 portal tests; Go unit + integration (alerts acknowledgement added); live browser run as clinician, platform admin and a newly created clinic admin; audit rows checked.
+
 ## 2026-12-10 · P12 Accounts: revocable sign-ins, staff and clinic management, shared phones
 
 - **Revocation (migration 0003):** tokens were valid until expiry (30 days for a patient) whatever happened. Every authenticated transaction now checks the account (`auth_session_ok`): patient active, staff not disabled, clinic active, token issued after `tokens_valid_after`. A revoked token gets 401 on its next request; the app then drops it.

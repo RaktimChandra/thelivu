@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -29,6 +30,7 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("POST /v1/auth/staff/password", req(staffRoles, s.changePassword))
 	mux.HandleFunc("PATCH /v1/patients/{id}", req(clinicRoles, s.patchPatient))
 	mux.HandleFunc("POST /v1/patients/{id}/sign-out-devices", req(clinicRoles, s.signOutDevices))
+	mux.HandleFunc("POST /v1/alerts/{id}/acknowledge", req(clinicRoles, s.ackAlert))
 }
 
 func (s *Server) accountsFail(w http.ResponseWriter, r *http.Request, err error) {
@@ -274,6 +276,42 @@ func (s *Server) signOutDevices(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "sign_out_devices", "patient", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ackAlert records that a clinician has followed up a safety alert, with a short note.
+func (s *Server) ackAlert(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		Note string `json:"note"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if n := len([]rune(in.Note)); n < 3 || n > 300 {
+		httpx.Problem(w, r, 422, "Invalid note", "say briefly what was done, 3 to 300 characters")
+		return
+	}
+	id := r.PathValue("id")
+	if _, err := strconv.ParseInt(id, 10, 64); err != nil {
+		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
+		return
+	}
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `update alerts set acknowledged_by = $2::uuid, acknowledged_at = now(), ack_note = $3
+			where id = $1::bigint and acknowledged_at is null`, id, p.Subject, in.Note)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return accounts.ErrNotFound
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "acknowledge", "alert", id)
 	})
 	if err != nil {
 		s.accountsFail(w, r, err)

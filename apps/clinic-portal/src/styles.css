@@ -90,3 +90,13 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
 .btn.sm { padding: 6px 12px; font-size: 13px; }
 .inline { font-size: 13px; color: var(--muted, #5b6b70); }
 .form select, .form input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; height: 40px; }
+.handover { margin-bottom: 20px; }
+.handover-card { border: 2px dashed var(--line); border-radius: 14px; padding: 18px 20px; max-width: 420px; display: grid; gap: 6px; margin-top: 10px; background: #fff; }
+.handover-card .big { font-size: 26px; font-weight: 700; color: var(--teal-dark); letter-spacing: 1px; }
+@media print {
+  .side, .head, .cards, .demo-banner, .no-print, .main > .card:not(.handover) { display: none !important; }
+  .handover { box-shadow: none; border: 0; }
+}
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
+.acct-grid .lbl { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -287,6 +287,28 @@ func TestIntegration(t *testing.T) {
 	must(t, owner.QueryRow(ctx, `select count(*) from audit_log where clinic_id = $1`, clinicA).Scan(&audits))
 	if audits < 3 {
 		t.Fatalf("expected audit entries, got %d", audits)
+	}
+
+	// Safety alerts: acknowledged with a note, by the patient's clinic only, once.
+	code, ack := call("GET", "/v1/alerts", tokA, nil)
+	if code != 200 || len(ack["alerts"].([]any)) == 0 {
+		t.Fatalf("alerts: %d %v", code, ack)
+	}
+	aid := fmt.Sprint(int64(ack["alerts"].([]any)[0].(map[string]any)["id"].(float64)))
+	if code, _ := call("POST", "/v1/alerts/"+aid+"/acknowledge", tokA, map[string]string{"note": "x"}); code != 422 {
+		t.Fatalf("empty ack note accepted: %d", code)
+	}
+	if code, _ := call("POST", "/v1/alerts/"+aid+"/acknowledge", tokB, map[string]string{"note": "Called the patient"}); code != 404 {
+		t.Fatalf("other clinic acknowledged our alert: %d", code)
+	}
+	if code, _ := call("POST", "/v1/alerts/abc/acknowledge", tokA, map[string]string{"note": "Called the patient"}); code != 404 {
+		t.Fatalf("non-numeric alert id: %d", code)
+	}
+	if code, _ := call("POST", "/v1/alerts/"+aid+"/acknowledge", tokA, map[string]string{"note": "Called the patient; feeling better"}); code != 204 {
+		t.Fatalf("acknowledge alert: %d", code)
+	}
+	if code, _ := call("POST", "/v1/alerts/"+aid+"/acknowledge", tokA, map[string]string{"note": "again"}); code != 404 {
+		t.Fatalf("alert acknowledged twice: %d", code)
 	}
 
 	// ---------------------------------------------------------------- accounts (0003)
