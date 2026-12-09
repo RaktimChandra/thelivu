@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.5.0
+  version: 2.6.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -288,6 +288,67 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Progress'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/activity:
+    get:
+      tags: [clinic]
+      summary: The patient's timeline, newest first - sessions, game blocks, strategy and everyday-practice answers, comfort checks, alerts, consent changes, overrides, notice acknowledgements and (admins) staff actions
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 365, default: 30}}
+      responses:
+        '200':
+          description: Timeline (at most 500 items)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days: {type: integer}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        at: {type: string, format: date-time}
+                        kind: {type: string, enum: [session, block, strategy_response, transfer_log, readiness, break_offer, hint, alert, consent, override, legal, staff_action]}
+                        module_id: {type: [string, 'null']}
+                        detail: {type: object}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/erase:
+    post:
+      tags: [accounts]
+      summary: Erase a withdrawn patient (clinic admin or owner, audited, final). identifiers - removes name, birth year, sex, PIN and free text, keeps de-identified study data; all - also deletes training data. Consent and acceptance records and the audit trail are kept.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode, reason]
+              properties:
+                mode: {type: string, enum: [identifiers, all]}
+                reason: {type: string, minLength: 5, maxLength: 300}
+      responses:
+        '200':
+          description: Erased
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode: {type: string}
+                  erased_at: {type: string, format: date-time}
+                  trials_deleted: {type: integer}
+                  events_deleted: {type: integer}
+                  sessions_deleted: {type: integer}
+                  alerts_deleted: {type: integer}
+                  overrides_deleted: {type: integer}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/patients/{id}/outcomes:
     get:
       tags: [clinic]
@@ -855,13 +916,15 @@ components:
         thelivu_id: {type: string}
         display_name: {type: string}
         language: {type: string}
-        status: {type: string}
+        status: {type: string, enum: [active, paused, withdrawn, erased]}
         study_arm: {type: [string, 'null']}
         last_active: {type: [string, 'null'], format: date-time}
         days_active_7: {type: integer}
         trials_today: {type: integer}
         signed_in_today: {type: boolean}
         open_alerts: {type: integer}
+        clinic_id: {type: string, format: uuid}
+        clinic_name: {type: string}
     Progress:
       type: object
       properties:

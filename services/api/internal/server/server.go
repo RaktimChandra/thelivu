@@ -76,6 +76,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/patients", req(clinicRoles, s.createPatient))
 	mux.HandleFunc("GET /v1/patients/{id}/progress", req(staffRoles, s.progress))
 	mux.HandleFunc("GET /v1/patients/{id}/outcomes", req(staffRoles, s.outcomes))
+	mux.HandleFunc("GET /v1/patients/{id}/activity", req(staffRoles, s.activity))
 	mux.HandleFunc("GET /v1/research/trials", req([]string{auth.RolePlatformAdmin}, s.researchTrials))
 	mux.HandleFunc("PUT /v1/patients/{id}/modules/{module}/override", req(clinicRoles, s.putOverride))
 	mux.HandleFunc("GET /v1/patients/{id}/consents", req(staffRoles, s.consents))
@@ -115,6 +116,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "42501":
 		httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "row-level security denied this change")
+	case errors.As(err, &pg) && pg.Code == "55000":
+		httpx.Problem(w, r, http.StatusConflict, "Erased", "this patient's data was erased and cannot be changed")
 	case errors.As(err, &pg) && pg.Code == "23505":
 		httpx.Problem(w, r, http.StatusConflict, "Conflict", pg.ConstraintName)
 	default:
@@ -559,6 +562,28 @@ func (s *Server) progress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, out)
+}
+
+// activity: the patient's timeline (sessions, games, answers, alerts, consent,
+// overrides, staff actions), newest first. ?days=1..365 (default 30).
+func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	days := 30
+	if v, err := strconv.Atoi(r.URL.Query().Get("days")); err == nil && v >= 1 && v <= 365 {
+		days = v
+	}
+	var out []patients.ActivityItem
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = patients.Activity(r.Context(), tx, r.PathValue("id"), days, 500); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "read", "patient_activity", r.PathValue("id"))
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"days": days, "items": nonNil(out)})
 }
 
 func (s *Server) putOverride(w http.ResponseWriter, r *http.Request) {

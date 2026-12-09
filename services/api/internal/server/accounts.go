@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,7 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("POST /v1/alerts/{id}/acknowledge", req(clinicRoles, s.ackAlert))
 	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
 	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
+	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
 }
 
 func (s *Server) accountsFail(w http.ResponseWriter, r *http.Request, err error) {
@@ -273,6 +275,37 @@ func (s *Server) patchPatient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// erasePatient: DPDP s.12 erasure of a withdrawn patient (clinic admin or owner).
+func (s *Server) erasePatient(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in patients.EraseIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid erasure", msg)
+		return
+	}
+	id := r.PathValue("id")
+	var out patients.Erased
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = patients.Erase(r.Context(), tx, id, in.Mode); err != nil {
+			return err
+		}
+		return patients.AuditErasure(r.Context(), tx, p.Subject, p.Role, id, strings.TrimSpace(in.Reason), out)
+	})
+	if errors.Is(err, patients.ErrNotWithdrawn) {
+		httpx.Problem(w, r, http.StatusConflict, "Not withdrawn", "record the patient as withdrawn first; erasure is only for withdrawn patients")
+		return
+	}
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.log.Info("patient erased", "request_id", httpx.RequestID(r.Context()), "mode", out.Mode)
+	httpx.JSON(w, 200, out)
 }
 
 func (s *Server) signOutDevices(w http.ResponseWriter, r *http.Request) {

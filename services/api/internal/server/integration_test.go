@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -649,6 +649,100 @@ func TestIntegration(t *testing.T) {
 	}
 	if code, h := call("GET", "/v1/patients/"+pid+"/consents", tokA, nil); code != 200 || h["consents"].([]any)[0].(map[string]any)["representative"] != "Lakshmi (mother)" {
 		t.Fatalf("consent history with representative: %d %v", code, h)
+	}
+
+	// ---------------------------------------------------------------- monitoring and erasure (0007)
+	code, roster := call("GET", "/v1/patients", tokRoot, nil)
+	if code != 200 || roster["patients"].([]any)[0].(map[string]any)["clinic_name"] == "" {
+		t.Fatalf("owner roster shows each patient's clinic: %d %v", code, roster)
+	}
+	code, act := call("GET", "/v1/patients/"+pid+"/activity?days=30", tokA, nil)
+	if code != 200 {
+		t.Fatalf("activity: %d %v", code, act)
+	}
+	kinds := map[string]int{}
+	for _, x := range act["items"].([]any) {
+		kinds[x.(map[string]any)["kind"].(string)]++
+	}
+	for _, k := range []string{"block", "strategy_response", "consent", "alert", "override", "staff_action", "legal"} {
+		if kinds[k] == 0 {
+			t.Fatalf("activity lacks %s: %v", k, kinds)
+		}
+	}
+	if code, _ := call("PUT", "/v1/clinics/"+clinicB+"/status", tokRoot, map[string]string{"status": "active"}); code != 204 {
+		t.Fatalf("reactivate clinic: %d", code)
+	}
+	_, lb := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "b@other.test", "password": "correct horse battery"})
+	tokB = lb["access_token"].(string)
+	_, pb := call("GET", "/v1/legal/pending", tokB, nil)
+	for _, x := range pb["pending"].([]any) {
+		if code, _ := call("POST", "/v1/legal/accept", tokB, map[string]string{"document_id": x.(map[string]any)["id"].(string)}); code != 204 {
+			t.Fatalf("clinic B accepts: %d", code)
+		}
+	}
+	if code, _ := call("GET", "/v1/patients/"+pid+"/activity", tokB, nil); code != 404 {
+		t.Fatalf("other clinic's patient activity must be hidden: %d", code)
+	}
+	// A clinician's RLS no longer allows deleting training data, even with raw SQL.
+	var staffC string
+	must(t, owner.QueryRow(ctx, `select id from staff where email = 'c@srm.test'`).Scan(&staffC))
+	var deleted int64
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		// RLS context of a clinician of clinic A (the account check is not the point here).
+		if _, err := tx.Exec(ctx, `select set_config('app.role', 'clinician', true), set_config('app.clinic_id', $1, true), set_config('app.user_id', $2, true)`, clinicA, staffC); err != nil {
+			return err
+		}
+		var visible int
+		if err := tx.QueryRow(ctx, `select count(*) from trials where patient_id = $1`, pid).Scan(&visible); err != nil || visible == 0 {
+			return fmt.Errorf("clinician should see the trials: %d %v", visible, err)
+		}
+		tag, err := tx.Exec(ctx, `delete from trials where patient_id = $1`, pid)
+		deleted = tag.RowsAffected()
+		if err != nil {
+			return err
+		}
+		tag, err = tx.Exec(ctx, `delete from consents where patient_id = $1`, pid)
+		deleted += tag.RowsAffected()
+		return err
+	})
+	if err != nil || deleted != 0 {
+		t.Fatalf("clinician delete must touch nothing: n=%d err=%v", deleted, err)
+	}
+	// Erasure: only a withdrawn patient, only an admin; final.
+	if code, _ := call("POST", "/v1/patients/"+pid+"/erase", tokA, map[string]string{"mode": "all", "reason": "patient asked"}); code != 409 {
+		t.Fatalf("erasing an active patient must be refused: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/erase", tokA, map[string]string{"mode": "everything", "reason": "patient asked"}); code != 422 {
+		t.Fatalf("bad mode: %d", code)
+	}
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]string{"status": "withdrawn"}); code != 204 {
+		t.Fatalf("withdraw: %d", code)
+	}
+	if code, _ := call("POST", "/v1/patients/"+pid+"/erase", tokB, map[string]string{"mode": "all", "reason": "patient asked"}); code != 404 {
+		t.Fatalf("other clinic cannot erase: %d", code)
+	}
+	code, er := call("POST", "/v1/patients/"+pid+"/erase", tokA, map[string]string{"mode": "all", "reason": "patient asked in writing"})
+	if code != 200 || er["trials_deleted"].(float64) < 1 {
+		t.Fatalf("erase: %d %v", code, er)
+	}
+	var left, consentsLeft int
+	var name string
+	must(t, owner.QueryRow(ctx, `select (select count(*) from trials where patient_id = $1) + (select count(*) from app_events where patient_id = $1)
+		+ (select count(*) from sessions where patient_id = $1), (select count(*) from consents where patient_id = $1),
+		(select display_name from patients where id = $1)`, pid).Scan(&left, &consentsLeft, &name))
+	if left != 0 || consentsLeft == 0 || name != "Erased participant" {
+		t.Fatalf("after erasure: data=%d consents=%d name=%q", left, consentsLeft, name)
+	}
+	if code, _ := call("PATCH", "/v1/patients/"+pid, tokA, map[string]string{"status": "active"}); code != 409 {
+		t.Fatalf("an erased patient cannot be reactivated: %d", code)
+	}
+	if code, _ := call("POST", "/v1/auth/patient/login", "", map[string]string{"thelivu_id": tid, "pin": "9753"}); code == 200 {
+		t.Fatal("an erased patient cannot sign in")
+	}
+	var eraseAudit int
+	must(t, owner.QueryRow(ctx, `select count(*) from audit_log where action = 'erase:all' and entity_id = $1 and clinic_id = $2 and detail->>'reason' = 'patient asked in writing'`, pid, clinicA).Scan(&eraseAudit))
+	if eraseAudit != 1 {
+		t.Fatalf("erasure must be audited under the clinic: %d", eraseAudit)
 	}
 
 	fmt.Printf("integration ok: patient %s, %d audit entries\n", tid, audits)
