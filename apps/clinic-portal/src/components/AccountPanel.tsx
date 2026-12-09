@@ -10,12 +10,30 @@ const STATUS_TEXT = {
   active: "Training normally.",
   paused: "Cannot sign in until reactivated (e.g. admission, illness). Data is kept.",
   withdrawn: "Left the programme or study. Cannot sign in. Data is kept as the consent allows.",
+  erased: "This patient's identifying data was erased. The record cannot be changed.",
 } as const;
 
 export function AccountPanel({ session, patient, onChanged }: { session: Session; patient: PatientSummary; onChanged: () => void }) {
   const [pin, setPin] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const editable = session.role === "clinic_admin" || session.role === "clinician";
+  const editable = (session.role === "clinic_admin" || session.role === "clinician") && patient.status !== "erased";
+  const canErase = (session.role === "clinic_admin" || session.role === "platform_admin") && patient.status === "withdrawn";
+  const [mode, setMode] = useState<"identifiers" | "all">("identifiers");
+  const [reason, setReason] = useState("");
+  const [typed, setTyped] = useState("");
+  const erase = async () => {
+    if (reason.trim().length < 5) { setMsg({ ok: false, text: "Say why (for example: patient asked in writing on 3 Jan)." }); return; }
+    if (typed.trim().toUpperCase() !== patient.thelivu_id) { setMsg({ ok: false, text: `Type the Thelivu ID ${patient.thelivu_id} to confirm.` }); return; }
+    const what = mode === "all" ? "their name and details and all their training data" : "their name and details (de-identified study data is kept)";
+    if (!(await confirmAction(`Erase ${what}? This cannot be undone. Consent records and the audit trail are kept.`, "Erase"))) return;
+    try {
+      const r = await api.erase(session, patient.id, mode, reason.trim());
+      setMsg({ ok: true, text: `Erased. ${mode === "all" ? `${r.trials_deleted} trials, ${r.events_deleted} events and ${r.sessions_deleted} sessions deleted.` : "Identifying details removed."}` });
+      onChanged();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   const run = async (what: string, f: () => Promise<void>, confirmText?: string) => {
     if (confirmText && !(await confirmAction(confirmText))) return;
@@ -72,6 +90,21 @@ export function AccountPanel({ session, patient, onChanged }: { session: Session
           <div>
             <div className="lbl">Lost or shared phone</div>
             <button className="btn ghost sm" onClick={() => run("All devices signed out. The patient signs in again with their ID and PIN.", () => api.signOutDevices(session, patient.id), "Sign this patient out on every phone now?")}>Sign out all devices</button>
+          </div>
+        </div>
+      )}
+      {canErase && (
+        <div className="erase-box" style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+          <div className="lbl">Erase this patient's data (right to erasure)</div>
+          <p className="sub">Use when the patient asks for erasure or the retention period has ended. Erasure is final.</p>
+          <div className="row-btns" style={{ flexWrap: "wrap" }}>
+            <select value={mode} onChange={(e) => setMode(e.target.value as "all")} aria-label="What to erase">
+              <option value="identifiers">Name and details only (keep de-identified study data)</option>
+              <option value="all">Everything, including training data</option>
+            </select>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Reason" aria-label="Reason for erasure" style={{ width: 240 }} />
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Type ${patient.thelivu_id}`} aria-label="Type the Thelivu ID to confirm" style={{ width: 170 }} autoComplete="off" />
+            <button className="btn ghost sm danger" onClick={erase}>Erase</button>
           </div>
         </div>
       )}

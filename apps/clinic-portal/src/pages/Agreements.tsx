@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { Markdown } from "../lib/markdown";
 import type { LegalDocument, Session } from "../api/types";
-import { KIND_NAMES } from "./Legal";
+import { KIND_NAMES } from "../lib/legalKinds";
 
 export default function Agreements({ session, onDone, onSignOut }: { session: Session; onDone: () => void; onSignOut: () => void }) {
   const [rows, setRows] = useState<LegalDocument[] | null>(null);

@@ -24,6 +24,25 @@ export interface PatientSummary {
   trials_today: number;
   signed_in_today: boolean;
   open_alerts: number;
+  clinic_id?: string;
+  clinic_name?: string;
+}
+
+export interface ActivityItem {
+  at: string;
+  kind: "session" | "block" | "strategy_response" | "transfer_log" | "readiness" | "break_offer" | "hint" | "alert" | "consent" | "override" | "legal" | "staff_action";
+  module_id: string | null;
+  detail: Record<string, unknown>;
+}
+
+export interface Erased {
+  mode: "identifiers" | "all";
+  erased_at: string;
+  trials_deleted: number;
+  events_deleted: number;
+  sessions_deleted: number;
+  alerts_deleted: number;
+  overrides_deleted: number;
 }
 
 export interface DayPoint {

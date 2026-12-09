@@ -1,17 +1,18 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
 import { AGREEMENTS_EVENT, api, loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
 import type { Session } from "./api/types";
 import Login from "./pages/Login";
 import Patients from "./pages/Patients";
-import PatientDetail from "./pages/PatientDetail";
 import Alerts from "./pages/Alerts";
 import Staff from "./pages/Staff";
 import Clinics from "./pages/Clinics";
 import Account from "./pages/Account";
 import Audit from "./pages/Audit";
-import Legal from "./pages/Legal";
 import Agreements from "./pages/Agreements";
+// Charts and the document editor load on first use, keeping the first page light.
+const PatientDetail = lazy(() => import("./pages/PatientDetail"));
+const Legal = lazy(() => import("./pages/Legal"));
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession());
@@ -68,6 +69,7 @@ export default function App() {
       </aside>
       <main className="main">
         {session.demo && <div className="demo-banner">Demo mode · all names and numbers are synthetic. No real participant data.</div>}
+        <Suspense fallback={<div className="empty">Loading…</div>}>
         <Routes>
           <Route path="/patients" element={<Patients session={session} />} />
           <Route path="/patients/:id" element={<PatientDetail session={session} />} />
@@ -79,6 +81,7 @@ export default function App() {
           <Route path="/legal" element={<Legal session={session} />} />
           <Route path="*" element={<Navigate to="/patients" replace />} />
         </Routes>
+        </Suspense>
       </main>
     </div>
   );

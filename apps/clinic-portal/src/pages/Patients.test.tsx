@@ -13,3 +13,17 @@ describe("Patients page", () => {
     expect(screen.getAllByRole("row").length).toBe(13);
   });
 });
+
+describe("Owner roster", () => {
+  it("shows every clinic's patients with a clinic column and filter", async () => {
+    const { fireEvent, cleanup } = await import("@testing-library/react");
+    cleanup();
+    render(<MemoryRouter><Patients session={demoSession("platform_admin")} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("Revathi")).toBeTruthy());
+    expect(screen.getAllByRole("row").length).toBe(21);
+    expect(screen.getByRole("columnheader", { name: "Clinic" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Clinic"), { target: { value: "demo-2" } });
+    expect(screen.getAllByRole("row").length).toBe(9);
+    expect(screen.queryByText("Meena")).toBeNull();
+  });
+});

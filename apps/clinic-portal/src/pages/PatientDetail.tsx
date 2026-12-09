@@ -7,6 +7,7 @@ import { Stat } from "../components/Stat";
 import { OutcomesPanel } from "../components/OutcomesPanel";
 import { ConsentPanel } from "../components/ConsentPanel";
 import { AccountPanel } from "../components/AccountPanel";
+import { ActivityPanel } from "../components/ActivityPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
 const C = { teal: "#1e7568", turmeric: "#d49a33", slate: "#4f6585", night: "#152f45", line: "#d2deda" };
@@ -54,7 +55,7 @@ export default function PatientDetail({ session }: { session: Session }) {
     <>
       <div className="head">
         <div>
-          <div className="sub" style={{ marginBottom: 6 }}><Link to="/patients">Patients</Link> / {who?.display_name ?? "Patient"}</div>
+          <div className="sub" style={{ marginBottom: 6 }}><Link to="/patients">Patients</Link> / {who?.display_name ?? "Patient"}{session.role === "platform_admin" && who?.clinic_name ? ` · ${who.clinic_name}` : ""}</div>
           <h1>{who?.display_name ?? "Patient"} <span className="mono" style={{ fontSize: 15, color: "#4f625d" }}>{who?.thelivu_id}</span></h1>
         </div>
         <div className="tabs" role="group" aria-label="Period">
@@ -123,6 +124,7 @@ export default function PatientDetail({ session }: { session: Session }) {
       </div>
       <OutcomesPanel session={session} patientId={id} />
       <OverrideForm session={session} patientId={id} />
+      <ActivityPanel session={session} patientId={id} />
       <ConsentPanel session={session} patientId={id} />
       {who && <AccountPanel session={session} patient={who} onChanged={() => setRev((n) => n + 1)} />}
     </>

@@ -115,3 +115,14 @@ mark.ph { background: #fbe9c8; color: #7a4f0b; border-radius: 4px; padding: 0 3p
 .doc-list button:hover, .doc-list button.on { background: var(--teal-soft); }
 .doc-list .k { font-size: 12px; color: var(--muted); font-weight: 600; margin: 12px 0 4px 10px; text-transform: uppercase; letter-spacing: .3px; }
 textarea.doc-edit { width: 100%; min-height: 46vh; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 12px; border-radius: 10px; border: 1px solid var(--line); box-sizing: border-box; }
+.btn.danger { color: #a3342b; border-color: #e3b5b0; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 128px 22px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.timeline li:last-child { border-bottom: 0; }
+.timeline .t { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.timeline .i { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--teal); }
+.timeline .i.alert { background: #c4473b; } .timeline .i.consent, .timeline .i.legal { background: #4f6585; }
+.timeline .i.staff_action, .timeline .i.override { background: #d49a33; } .timeline .i.block, .timeline .i.hint, .timeline .i.break_offer { background: #9cc9bf; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+.chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--teal-soft); border-color: var(--teal); }

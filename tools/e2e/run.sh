@@ -55,6 +55,27 @@ for want in "wrong_pin true" "login true token=true" "queues_empty true" "alert_
   echo "$OUT" | grep -q "RESULT $want" || fail "app: expected '$want'"
 done
 
+echo "== owner publishes the Tamil privacy notice; the app shows it and records the patient's choice"
+OWNER=$(curl -fs "$API/v1/auth/staff/login" -H 'Content-Type: application/json' \
+  -d '{"email":"admin@dev.thelivu.in","password":"thelivu-dev"}' | jq -r .access_token)
+BODY=$(curl -fs "$API/v1/legal/templates" -H "Authorization: Bearer $OWNER" \
+  | jq -r '.templates[] | select(.kind == "patient_notice" and .language == "ta") | .body' \
+  | sed -E 's/\{\{(CLINIC_NAME|OWNER_NAME|RETENTION|HOSTING_REGION|GRIEVANCE_CONTACT|GRIEVANCE_DAYS)\}\}/E2E/g')
+DOC=$(jq -n --arg b "$BODY" '{kind:"patient_notice",language:"ta",version:"e2e-1",title:"Notice",body:$b}' \
+  | curl -fs "$API/v1/legal/documents" -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' -d @- | jq -r .id)
+[ -n "$DOC" ] && [ "$DOC" != null ] || fail "create notice"
+curl -fs -X POST "$API/v1/legal/documents/$DOC/publish" -H "Authorization: Bearer $OWNER" || fail "publish notice"
+OUTP=$(cd "$ROOT/apps/patient-app" && E2E_MODE=privacy E2E_API="$API" XDG_DATA_HOME="$APPDATA" \
+  timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
+echo "$OUTP" | sed 's/^/   /'
+for want in "privacy_notice ta true" "privacy_sent true"; do
+  echo "$OUTP" | grep -q "RESULT $want" || fail "privacy: expected '$want'"
+done
+C=$(psql "$PG/$DB" -qtAc "select count(*) from consents where patient_id = '$PID' and purpose = 'research' and granted and method = 'app'")
+[ "$C" = 1 ] || fail "expected the app's research choice as a consent record, found $C"
+L=$(psql "$PG/$DB" -qtAc "select count(*) from legal_acceptances where party = 'patient' and party_id = '$PID' and version = 'e2e-1'")
+[ "$L" = 1 ] || fail "expected one notice acknowledgement, found $L"
+
 echo "== clinic signs out the phone; the app's next sync drops its token"
 curl -fs -X POST "$API/v1/patients/$PID/sign-out-devices" -H "Authorization: Bearer $STAFF" || fail "sign-out-devices"
 OUT2=$(cd "$ROOT/apps/patient-app" && E2E_MODE=after_revoke E2E_API="$API" XDG_DATA_HOME="$APPDATA" \
@@ -89,4 +110,4 @@ E=$(psql "$PG/$DB" -qtAc "select count(*) from app_events where patient_id = '$P
 A=$(psql "$PG/$DB" -qtAc "select count(*) from audit_log where entity = 'patient_outcomes' and entity_id = '$PID'")
 [ "$A" -ge 1 ] || fail "outcomes read was not audited"
 rm -rf "$APPDATA"
-echo "E2E PASS: sign-in, lockout-safe wrong PIN, trials (with a fresh-launch empty session), session minutes, events, alert, override, device sign-out, shared-phone switch, outcomes, audit"
+echo "E2E PASS: sign-in, lockout-safe wrong PIN, privacy notice and choice, trials (with a fresh-launch empty session), session minutes, events, alert, override, device sign-out, shared-phone switch, outcomes, audit"

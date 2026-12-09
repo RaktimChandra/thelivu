@@ -14,33 +14,45 @@ export default function Patients({ session }: { session: Session }) {
   const [q, setQ] = useState("");
   const [enrolling, setEnrolling] = useState(false);
   const [reload, setReload] = useState(0);
+  const [clinic, setClinic] = useState("");
+  const owner = session.role === "platform_admin";
   const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
   useEffect(() => {
     api.patients(session).then(setRows).catch((e) => setError(String(e.message ?? e)));
   }, [session, reload]);
+  const clinics = useMemo(() => [...new Map((rows ?? []).filter((p) => p.clinic_id).map((p) => [p.clinic_id!, p.clinic_name ?? ""])).entries()], [rows]);
   const shown = useMemo(
-    () => (rows ?? []).filter((p) => (p.display_name + p.thelivu_id).toLowerCase().includes(q.toLowerCase())),
-    [rows, q],
+    () => (rows ?? []).filter((p) => (p.display_name + p.thelivu_id).toLowerCase().includes(q.toLowerCase()) && (!clinic || p.clinic_id === clinic)),
+    [rows, q, clinic],
   );
   if (error) return <div className="card msg err">Could not load patients: {error}</div>;
   if (!rows) return <div className="empty">Loading…</div>;
-  const active = rows.filter((p) => p.status === "active");
+  const scope = clinic ? rows.filter((p) => p.clinic_id === clinic) : rows;
+  const active = scope.filter((p) => p.status === "active");
   const signedIn = active.filter((p) => p.signed_in_today).length;
   const notSeen3 = active.filter((p) => !p.last_active || Date.now() - new Date(p.last_active).getTime() > 3 * 86400e3).length;
-  const alerts = rows.reduce((a, p) => a + p.open_alerts, 0);
+  const alerts = scope.reduce((a, p) => a + p.open_alerts, 0);
   return (
     <>
       <div className="head">
-        <div><h1>Patients</h1><div className="sub">Today's sign-ins and training at a glance. Select a patient for progress and difficulty.</div></div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div><h1>Patients</h1><div className="sub">{owner
+          ? `Every patient of every clinic (${clinics.length} clinics). Select a patient for progress, activity and consent.`
+          : "Today's sign-ins and training at a glance. Select a patient for progress and difficulty."}</div></div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {owner && clinics.length > 1 && (
+            <select value={clinic} onChange={(e) => setClinic(e.target.value)} aria-label="Clinic">
+              <option value="">All clinics</option>
+              {clinics.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          )}
           <input placeholder="Search name or Thelivu ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search patients" style={{ width: 260 }} />
           {canEnrol && !enrolling && <button className="btn" onClick={() => setEnrolling(true)}>Enrol patient</button>}
         </div>
       </div>
       {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} />}
       <div className="cards">
-        <Stat k="Active patients" v={active.length} n={`${rows.length - active.length} paused or withdrawn`} />
+        <Stat k="Active patients" v={active.length} n={`${scope.length - active.length} paused, withdrawn or erased`} />
         <Stat k="Signed in today" v={`${signedIn} / ${active.length}`} n="Requirement R2" />
         <Stat k="Not seen for 3+ days" v={notSeen3} n="Consider a reminder call" warn={notSeen3 > 0} />
         <Stat k="Open safety alerts" v={alerts} n="'I'm not feeling well' presses" warn={alerts > 0} />
@@ -48,12 +60,13 @@ export default function Patients({ session }: { session: Session }) {
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead>
-            <tr><th>Patient</th><th>Thelivu ID</th><th>Today</th><th>Trials today</th><th>Last 7 days</th><th>Last active</th><th>Arm</th><th>Language</th></tr>
+            <tr><th>Patient</th>{owner && <th>Clinic</th>}<th>Thelivu ID</th><th>Today</th><th>Trials today</th><th>Last 7 days</th><th>Last active</th><th>Arm</th><th>Language</th></tr>
           </thead>
           <tbody>
             {shown.map((p) => (
               <tr key={p.id} className="row" tabIndex={0} onClick={() => nav(`/patients/${p.id}`)} onKeyDown={(e) => e.key === "Enter" && nav(`/patients/${p.id}`)}>
                 <td><b>{p.display_name}</b> {p.open_alerts > 0 && <span className="pill alert">alert</span>} {p.status !== "active" && <span className="pill no">{p.status}</span>}</td>
+                {owner && <td>{p.clinic_name}</td>}
                 <td className="mono">{p.thelivu_id}</td>
                 <td>{p.signed_in_today ? <span className="pill ok"><span className="dot" />signed in</span> : <span className="pill no">not yet</span>}</td>
                 <td>{p.trials_today}</td>

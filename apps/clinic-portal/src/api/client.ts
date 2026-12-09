@@ -1,8 +1,8 @@
 // API client. In demo mode it serves synthetic data so the portal can be shown
 // without a backend; otherwise it calls the Thelivu API (contracts/openapi.yaml).
-import { mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
+import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
-  Alert, AuditEntry, Clinic, ClinicIn, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
+  ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
   Session, Staff, StaffIn,
 } from "./types";
 
@@ -100,7 +100,7 @@ export function demoSession(role: Session["role"] = "clinic_admin"): Session {
 // Demo mode keeps changes in memory for the visit, so enrolment, staff and clinic
 // screens behave as they would against the server.
 let demoPatientRows: PatientSummary[] | null = null;
-const demoRows = () => (demoPatientRows ??= mockPatients());
+const demoRows = () => (demoPatientRows ??= [...mockPatients(), ...mockPatients(new Date(), 1)]);
 let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 let demoClinicRows: Clinic[] | null = null;
@@ -131,7 +131,21 @@ const demoConsents = new Map<string, Consent[]>();
 
 export const api = {
   patients: async (s: Session): Promise<PatientSummary[]> =>
-    s.demo ? demoRows().map((r) => ({ ...r })) : (await call<{ patients: PatientSummary[] }>(s, "GET", "/v1/patients")).patients,
+    s.demo
+      ? demoRows().filter((r) => s.role === "platform_admin" || r.clinic_id === "demo").map((r) => ({ ...r }))
+      : (await call<{ patients: PatientSummary[] }>(s, "GET", "/v1/patients")).patients,
+  activity: async (s: Session, id: string, days = 30): Promise<ActivityItem[]> =>
+    s.demo ? mockActivity(id, days) : (await call<{ items: ActivityItem[] }>(s, "GET", `/v1/patients/${id}/activity?days=${days}`)).items,
+  erase: async (s: Session, id: string, mode: "identifiers" | "all", reason: string): Promise<Erased> => {
+    if (s.demo) {
+      const p = demoRows().find((r) => r.id === id);
+      if (!p || p.status !== "withdrawn") throw new ApiError(409, "Record the patient as withdrawn first; erasure is only for withdrawn patients.");
+      Object.assign(p, { display_name: "Erased participant", status: "erased", trials_today: 0, days_active_7: 0, last_active: null, open_alerts: 0 });
+      return { mode, erased_at: new Date().toISOString(), trials_deleted: mode === "all" ? 1240 : 0, events_deleted: mode === "all" ? 310 : 0,
+        sessions_deleted: mode === "all" ? 24 : 0, alerts_deleted: 0, overrides_deleted: 0 };
+    }
+    return call<Erased>(s, "POST", `/v1/patients/${id}/erase`, { mode, reason });
+  },
   progress: async (s: Session, id: string, days = 30): Promise<Progress> =>
     s.demo ? mockProgress(id, days) : call<Progress>(s, "GET", `/v1/patients/${id}/progress?days=${days}`),
   outcomes: async (s: Session, id: string): Promise<Outcomes> =>
@@ -159,6 +173,7 @@ export const api = {
   patchPatient: async (s: Session, id: string, p: PatientPatch): Promise<void> => {
     if (s.demo) {
       const row = demoRows().find((r) => r.id === id);
+      if (row?.status === "erased") throw new ApiError(409, "This patient's data was erased and cannot be changed.");
       if (row && p.status) row.status = p.status;
       if (row && p.language) row.language = p.language;
       return;
@@ -202,7 +217,7 @@ export const api = {
     if (s.demo) {
       return (demoClinicRows ??= [
         { id: "demo", name: "SRM MCH&RC Psychiatry (demo)", city: "Kattankulathur", plan: "research", status: "active", patients: 12, staff: 3, created_at: "2026-11-01T09:00:00Z" },
-        { id: demoId(), name: "SCARF Chennai (demo)", city: "Chennai", plan: "research", status: "active", patients: 8, staff: 2, created_at: "2026-11-10T09:00:00Z" },
+        { id: "demo-2", name: "SCARF Chennai (demo)", city: "Chennai", plan: "research", status: "active", patients: 8, staff: 2, created_at: "2026-11-10T09:00:00Z" },
       ]);
     }
     return (await call<{ clinics: Clinic[] }>(s, "GET", "/v1/clinics")).clinics;

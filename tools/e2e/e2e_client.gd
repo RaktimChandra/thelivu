@@ -26,6 +26,21 @@ func _run() -> void:
 		print("RESULT switch_login ", r2[0], " queued_after=", tel.pending_count(), " set_aside=", aside)
 		quit(0)
 		return
+	if OS.get_environment("E2E_MODE") == "privacy":
+		# The owner has just published the notice: the app must show it, then send the choice.
+		var got: Array = []
+		api.fetch_legal(func(ok: bool, notice: Dictionary): got.append([ok, notice]))
+		while got.is_empty():
+			await create_timer(0.2).timeout
+		var notice: Dictionary = got[0][1]
+		print("RESULT privacy_notice ", notice.get("language", ""), " ", Privacy.needed())
+		Privacy.accept(notice, {"research": true})
+		api._busy = false
+		api.sync_now()
+		await create_timer(5.0).timeout
+		print("RESULT privacy_sent ", (store.get_value("privacy.unsent", {}) as Dictionary).is_empty())
+		quit(0)
+		return
 	if OS.get_environment("E2E_MODE") == "after_revoke":
 		# Second run on the same phone storage, after the clinic signed out its devices.
 		print("RESULT token_before ", api.token() != "")

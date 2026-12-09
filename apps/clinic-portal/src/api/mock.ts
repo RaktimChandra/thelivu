@@ -1,6 +1,6 @@
 // Deterministic synthetic data for demos and tests. Never real participants.
 import { MODULES, MODULE_IDS } from "./modules.generated";
-import type { Alert, Consent, DayPoint, ModuleGame, ModuleStrategy, ModuleTransfer, ModulePoint, Outcomes, PatientSummary, Progress } from "./types";
+import type { ActivityItem, Alert, Consent, DayPoint, ModuleGame, ModuleStrategy, ModuleTransfer, ModulePoint, Outcomes, PatientSummary, Progress } from "./types";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -16,16 +16,23 @@ export function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function mockPatients(today = new Date()): PatientSummary[] {
-  const r = rng(7);
-  return NAMES.map((name, i) => {
+export const DEMO_CLINICS = [
+  { id: "demo", name: "SRM MCH&RC Psychiatry (demo)" },
+  { id: "demo-2", name: "SCARF Chennai (demo)" },
+];
+const NAMES_2 = ["Revathi", "Ganesh", "Fathima", "Vignesh", "Sangeetha", "Manoj", "Bhuvana", "Imran"];
+
+export function mockPatients(today = new Date(), clinic = 0): PatientSummary[] {
+  const r = rng(7 + clinic * 13);
+  const names = clinic === 0 ? NAMES : NAMES_2;
+  return names.map((name, i) => {
     const active = Math.floor(r() * 8);
     const signed = r() > 0.3;
     const last = new Date(today.getTime() - (signed ? r() * 6 : 24 + r() * 120) * 3600e3);
     const dd = String(1 + Math.floor(r() * 28)).padStart(2, "0");
     const mm = String(1 + Math.floor(r() * 12)).padStart(2, "0");
     return {
-      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      id: `00000000-0000-4000-8000-${String(clinic * 100 + i + 1).padStart(12, "0")}`,
       thelivu_id: `${name.slice(0, 3).toUpperCase()}-${dd}${mm}-${"ACDEFGHJKM"[i % 10]}${"2346779"[(i * 3) % 7]}`,
       display_name: name,
       language: (["ta", "ta", "en", "hi"] as const)[i % 4],
@@ -36,6 +43,8 @@ export function mockPatients(today = new Date()): PatientSummary[] {
       trials_today: signed ? 20 + Math.floor(r() * 70) : 0,
       signed_in_today: signed,
       open_alerts: i === 3 ? 1 : 0,
+      clinic_id: DEMO_CLINICS[clinic].id,
+      clinic_name: DEMO_CLINICS[clinic].name,
     };
   });
 }
@@ -131,4 +140,37 @@ export function mockConsents(patientId: string, today = new Date()): Consent[] {
   ];
   if (seed % 2) rows.unshift({ purpose: "model_training", granted: false, version: "SCARF-ICF-v1", recorded_by: null, recorded_at: at });
   return rows;
+}
+
+/** A plausible timeline for one demo patient (newest first). */
+export function mockActivity(patientId: string, days = 30, today = new Date()): ActivityItem[] {
+  const seed = parseInt(patientId.slice(-4), 10) || 1;
+  const r = rng(seed * 17);
+  const out: ActivityItem[] = [];
+  const at = (dayAgo: number, h: number, m: number) => {
+    const d = new Date(today.getTime() - dayAgo * 86400e3);
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  };
+  for (let k = 0; k < days; k++) {
+    if (r() < 0.25) continue;
+    const h = 9 + Math.floor(r() * 9);
+    const minutes = Math.round(20 + r() * 25);
+    out.push({ at: at(k, h, 0), kind: "session", module_id: null, detail: { minutes, games: Math.round(minutes / 7), complete: minutes >= 30 } });
+    for (let g = 0; g < 3; g++) {
+      const mod = MODS[Math.floor(r() * MODS.length)];
+      const lv = 2 + Math.floor(r() * 6);
+      const dec = r() < 0.4 ? "up" : r() < 0.8 ? "stay" : "down";
+      out.push({ at: at(k, h, 6 + g * 8), kind: "block", module_id: mod,
+        detail: { accuracy: Math.round((0.6 + r() * 0.35) * 100) / 100, level_start: lv, level_end: dec === "up" ? lv + 1 : dec === "down" ? lv - 1 : lv, decision: { decision: dec } } });
+      if (r() < 0.25) out.push({ at: at(k, h, 9 + g * 8), kind: "strategy_response", module_id: mod, detail: { answer: ["chunking", "say_it", "look_first", "slow_down"][Math.floor(r() * 4)] } });
+    }
+    if (r() < 0.3) out.push({ at: at(k, 20, 15), kind: "transfer_log", module_id: MODS[Math.floor(r() * MODS.length)], detail: { rating: ["yes", "a_little", "no"][Math.floor(r() * 3)] } });
+  }
+  out.push({ at: at(3, 11, 40), kind: "alert", module_id: null, detail: { alert: "not_well", context: "rest screen", acknowledged_at: at(3, 12, 5) } });
+  out.push({ at: at(Math.min(days - 1, 20), 10, 0), kind: "consent", module_id: null, detail: { purpose: "research", granted: true, version: "SCARF-ICF-v1", method: "portal", given_by: "participant" } });
+  out.push({ at: at(Math.min(days - 1, 20), 10, 20), kind: "legal", module_id: null, detail: { document: "patient_notice", version: "2026-12", choices: { research: true, product_improvement: false, model_training: false } } });
+  out.push({ at: at(6, 15, 0), kind: "override", module_id: MODS[0], detail: { level: 3, locked: true, reason: "Found level 5 stressful" } });
+  out.push({ at: at(6, 15, 0), kind: "staff_action", module_id: null, detail: { action: "override:" + MODS[0], by: "Priya R. (OT)", role: "clinician" } });
+  return out.sort((a, b) => b.at.localeCompare(a.at));
 }
