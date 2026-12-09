@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P16 Documentation and 3D model brought up to date
+
+- `ARCHITECTURE.md` 1.0: current system (21 tasks, SDK 1.1, Api sync, accounts, revocation, 26 routes, portal screens, verification layers).
+- `REQUIREMENTS.md`: every startup (R) and client (C) requirement now built and tested, except the calibration pilot itself, which needs participants; new platform section P1–P12 (clinics, staff, consent-gated model-training data, security, migrations, scaling, hosting, AI, blockchain n/a).
+- `README.md` rewritten for the current system; how to run, test and deploy.
+- 3D architecture explorer and `.glb` regenerated: all 21 tasks, the new core services (block adapter, clinic sync), research export, eight portal screens; guided tour rewritten.
+
 ## 2026-12-10 · P15b Driver vulnerability fixed
 
 - The new `govulncheck` step found **GO-2026-5004** (SQL injection via placeholder confusion with dollar-quoted strings) in pgx 5.7.2, reachable from our code. Upgraded to pgx 5.9.2, which needs Go 1.25: Go 1.25.7 for CI, the Docker build and development; golang.org/x modules moved to the newest releases that support Go 1.25. All unit, integration and end-to-end tests pass.

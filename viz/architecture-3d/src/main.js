@@ -128,7 +128,7 @@ function rowOf(items, y, z, info) {
   });
 }
 rowOf(CORE, FLOOR.core, H.z + H.d / 2 - 1.2, { layer: "Core services" });
-rowOf(SDK, FLOOR.sdk, H.z + H.d / 2 - 1.2, { layer: "Game Module SDK 1.0" });
+rowOf(SDK, FLOOR.sdk, H.z + H.d / 2 - 1.2, { layer: "Game Module SDK 1.1" });
 anchors["floor:core"] = new THREE.Vector3(H.x, FLOOR.core + 1, H.z);
 anchors["floor:sdk"] = new THREE.Vector3(H.x, FLOOR.sdk + 1, H.z);
 label("Core services", "floor", new THREE.Vector3(H.x - H.w / 2 - 0.2, FLOOR.core + 0.9, H.z + H.d / 2));
@@ -208,8 +208,9 @@ const P = { x: 6.5, z: 8.5 };
 slab(7, 3.6, 0, P.x, P.z, "Portal base");
 label("CLINIC PORTAL · clinicians and admins", "bld", new THREE.Vector3(P.x, 3.4, P.z));
 PORTAL.forEach((p, i) => {
-  const x = P.x - 2.4 + i * 1.6;
-  block(p[0], p[1], [1.35, 1.6, 0.12], [x, 0.22, P.z + 0.6], { path: p[2], what: p[3], layer: "Clinic portal" }, root, 0.05);
+  const x = P.x - 2.4 + (i % 4) * 1.6;
+  const z = P.z + 0.9 - Math.floor(i / 4) * 1.3;
+  block(p[0], p[1], [1.35, 1.6, 0.12], [x, 0.22, z], { path: p[2], what: p[3], layer: "Clinic portal" }, root, 0.05);
 });
 anchors["building:portal"] = new THREE.Vector3(P.x, 1.0, P.z);
 
@@ -232,7 +233,7 @@ function flow(a, b, color, lift = 3.5, speed = 0.16, count = 7) {
   }
   flows.push({ curve, dots, speed, tube });
 }
-const telemetryPos = pickables.find((m) => m.name === "Telemetry queue").position.clone();
+const telemetryPos = pickables.find((m) => m.name === "Telemetry queues").position.clone();
 const storePos = pickables.find((m) => m.name === "Encrypted store").position.clone();
 flow(telemetryPos, api.position.clone(), 0x1e7568, 4.5);
 flow(api.position.clone(), dbm.position.clone().setY(2.2), 0x1e7568, 1.2, 0.3, 4);

@@ -1,77 +1,89 @@
 # Thelivu (தெளிவு)
 
-**Cognitive remediation training for people living with schizophrenia.** Built for the SRM Medical College Hospital & Research Centre / SCARF randomised trial (with CINTEL, SRMIST), and designed to grow into a multi-clinic platform.
+**Cognitive remediation training for people living with schizophrenia.** Built for the SRM Medical College Hospital & Research Centre / SCARF study (with CINTEL, SRMIST), as a multi-clinic platform: clinics subscribe, each sees only its own patients, and the platform admin sees all clinics.
 
 *Thelivu* means "clarity" in Tamil.
 
-> Research software. Not a medical device. It does not diagnose or treat any condition and does not replace clinical care.
+> Research software and training prototypes. Not a medical device, not a validated assessment. It does not diagnose or treat any condition and does not replace clinical care.
 
 ---
 
 ## What it does
 
-- **Patients** train daily on short, adaptive games across the seven MATRICS cognitive domains: speed of processing, attention, working memory, verbal learning, visual learning, reasoning, and social cognition. The app is available in Tamil, Hindi and English. Instructions are shown by animated demos and voice, not walls of text.
-- **Every game adapts.** A 3-down/1-up staircase keeps each person near 79% success, which is hard enough to learn from and easy enough to stay motivated.
-- **Clinics** see every one of their own patients: daily sign-ins, session completion, time on task, accuracy, response time, errors and progression graphs. Clinicians can adjust difficulty at any time.
-- **The platform admin** sees anonymised data across all clinics for quality, research and product improvement, within consent and DPDP Act 2023 rules.
+- **Patients** train daily on 21 short everyday-life tasks, three in each of seven cognitive domains (attention, speed of processing, working memory, verbal learning, visual learning, reasoning and problem solving, social cognition), in Tamil, Hindi or English. Instructions come from self-playing demos and voice. The app works offline and uploads when a network is available.
+- **Every task adapts between blocks,** following the client's design: accuracy first, then speed, steady across blocks, with a rest when the person tires. Each level step changes exactly one thing. Each task has a strategy prompt and an everyday practice activity.
+- **Clinics** enrol patients (with a printable ID-and-PIN card), see sign-ins, session completion, accuracy, response time, errors, progression, and the three outcomes kept apart (game, strategy use, daily life). Clinicians adjust difficulty, record consent, manage accounts and follow up safety alerts.
+- **The platform admin** onboards clinics and their admins and can export pseudonymised data for research and model training, only for patients whose consent allows it.
 
-## Status (week of 21 Nov 2026)
+## Status (10 Dec 2026)
 
 | Part | Path | Status |
 | --- | --- | --- |
-| Patient app (Godot 4.5, Android + web) | `apps/patient-app` | ✅ Skeleton complete: shell, session engine, SDK, offline store, telemetry, i18n, voice, safety |
-| Domain 1 games: Quick Find, Same as Before, Sort It, plus Number Plate Check (swap-in) | `apps/patient-app/modules/d1_speed` | ✅ Playable, 10 levels each, 3 themes each, en/ta/hi, self-playing demos |
-| Real human faces and hands pipeline | `tools/media`, `docs/research/THL-RES-002…` | ✅ Pipeline and policy ready; images await generation and clinical validation |
-| Backend API (Go, PostgreSQL row-level security) | `services/api` | 🔨 In progress |
-| Clinic portal (React + TypeScript) | `apps/clinic-portal` | 🔨 In progress |
-| 3D architecture explorer | `viz/architecture-3d` | 🔨 In progress |
-| Domains 2–7 | `apps/patient-app/modules/d2…d7` | ⏳ Planned. The library already shows them, so each domain plugs in without shell changes |
+| Patient app 0.3.0 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, readiness check, strategy and transfer, block adaptation, clinic sync |
+| API 2.3.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 26 routes: auth, telemetry, events, outcomes, consent, accounts, alerts, research export |
+| Clinic portal | `apps/clinic-portal` | ✅ Roster, enrolment, progress, three outcomes, overrides, consent, accounts, alerts, staff, clinics |
+| Production hosting kit | `infra/production` | ✅ Caddy HTTPS + API + PostgreSQL + backups, verified in CI; needs a cloud account and domain |
+| Real human faces and voices | `tools/media` | ⏳ Faces drawn in-app until licensed photos are approved (CLIENT?-3) |
+
+Week-by-week history: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Repository map
 
 ```
 apps/
-  patient-app/          Godot 4.5 client (GDScript)
-    core/               App coordinator, session engine, services (store, i18n, telemetry, voice, sfx, modules)
-    sdk/                Game Module SDK 1.0: GameModule, GameContext, Staircase, ThemePack, Media, Ui
-    shell/              Screens (language, sign-in, home, library, game host, rest, progress, settings, safety)
-    modules/<domain>/<game>/   Plug-in games: module.json + levels.json + themes/ + i18n/ + entry script
-    locales/            en / ta / hi strings
-    tests/              Headless test runner (unit, contract, i18n parity, end-to-end self-play)
-docs/
-  research/             THL-RES-001 Domain 1 dossier · THL-RES-002 real human media
-  architecture/         System architecture, data model, security
-  adr/                  Architecture decision records
-  sdk/                  How to build a game module
-  reports/              Weekly progress reports for the founder
-tools/media/            Reproducible generation of real-human photo assets (open, commercial-safe models)
+  patient-app/        Godot 4.5 client: core/ (coordinator, adaptation, services incl. Api),
+                      sdk/ (GameModule SDK 1.1), shell/ (screens), modules/d1…d7/ (21 tasks),
+                      locales/ (en, ta, hi), tests/ (headless runner)
+  clinic-portal/      React 18 + TypeScript portal (Vite 8, React Router 7, Recharts, Vitest)
+services/api/         Go API: internal/{auth,db,migrate,telemetry,events,patients,accounts,httpx,server}
+                      migrations/ (embedded, 0001–0004)
+contracts/            OpenAPI 3.1, JSON Schemas, examples, validate_contracts.py
+infra/                docker-compose.yml (local), dev-seed.sql, production/ (hosting kit)
+tools/                check.sh (local gate), e2e/ (whole-system test), media/
+docs/                 design/ (client spec + per-domain specs), architecture/, requirements/,
+                      security/, operations/, adr/, sdk/, research/, reports/, PROGRESS.md
+viz/architecture-3d/  Interactive 3D architecture explorer
 ```
 
 ## Run it
 
-**Patient app.** Install [Godot 4.5.1](https://godotengine.org/download), then:
-
 ```bash
-godot --path apps/patient-app                                       # run the app
-godot --headless --path apps/patient-app res://tests/runner.tscn    # run all tests
-godot --headless --path apps/patient-app --export-release Web build/web/index.html
+# Everything local: PostgreSQL, migrations, synthetic seed, API on :8080
+docker compose -f infra/docker-compose.yml up --build
+
+# Clinic portal on :5173 (or use "Explore with synthetic demo data" without the API)
+cd apps/clinic-portal && npm ci && npm run dev
+
+# Patient app (Godot 4.5.1)
+godot --path apps/patient-app
+
+# Checks
+tools/check.sh                                  # app tests + contracts (run before every commit)
+(cd services/api && go test ./...)              # API unit tests; set THELIVU_TEST_DATABASE_URL for integration
+(cd apps/clinic-portal && npm test)
+tools/e2e/run.sh                                # real database + API + headless app, end to end
 ```
 
-Deep links in the web build, for demos: `#screen=home&lang=ta`, `#game=d1_clerical_scan`, `#play=d1_speeded_sort&level=6`.
+Dev sign-in: `clinician@dev.thelivu.in` / `thelivu-dev` (synthetic data only). Demo app IDs containing `DEMO` sign in offline, e.g. `THL-DEMO-01` with PIN `2468`.
 
-**Add a game.** See [`docs/sdk/MODULE_GUIDE.md`](docs/sdk/MODULE_GUIDE.md). In short, create a folder with `module.json`, `levels.json`, at least one theme and three language files, and an entry script that extends `GameModule`. The registry discovers it on launch; no shell code changes are needed.
+Web-build deep links for demos: `#screen=home&lang=ta`, `#game=d2_sort_deliveries`, `#play=d6_shop_budget&level=4&lang=hi`.
+
+## Deploy
+
+See [`docs/operations/DEPLOYMENT.md`](docs/operations/DEPLOYMENT.md): host options in India, first deployment step by step, backups, scaling and monitoring.
 
 ## Principles
 
-1. **Same mechanism, different elements.** A theme changes what a game looks like (a bus timetable, a kirana price list, a tablet schedule), never what the brain must do. Difficulty lives only in the level table.
-2. **Errorless and respectful.** Gentle feedback, no red error colour, no timers that end a turn, practice that never counts, and a "not feeling well" button on every screen.
-3. **Evidence first.** Every game has a research spec, a construct link and a metric plan. Every protocol deviation is written down and goes to the clinicians for a decision.
-4. **Privacy by design.** Patients are identified by clinic-issued IDs, each clinic's data is isolated at the database level, and consent drives every use of data.
+1. **Same mechanism, different scenery.** Themes change what a task looks like, never what the brain must do. Difficulty lives only in the level table, one variable at a time.
+2. **Errorless and respectful.** Gentle feedback, no red error colour, practice that never counts, and an "I'm not feeling well" button on every screen.
+3. **Evidence first.** Every task has a specification linked to the client's design document; deviations are written down for the clinicians to decide.
+4. **Privacy by design.** Clinic-issued IDs, clinic isolation in the database, consent per purpose, pseudonymised research export, audit of every access.
 
 ## Documentation
 
-- [THL-RES-001 · Domain 1 research dossier: speed of processing](docs/research/THL-RES-001-domain1-speed-of-processing.md)
-- [THL-RES-002 · Real human faces and hands](docs/research/THL-RES-002-real-human-media.md)
-- [Architecture](docs/architecture/ARCHITECTURE.md) · [ADRs](docs/adr) · [Module guide](docs/sdk/MODULE_GUIDE.md) · [Weekly reports](docs/reports)
+- Client spec reconciliation: [`THL-DES-001`](docs/design/THL-DES-001-client-spec-reconciliation.md) · task specs [`THL-SPEC-D1…D7`](docs/design)
+- [Architecture](docs/architecture/ARCHITECTURE.md) · [Requirements and traceability](docs/requirements/REQUIREMENTS.md) · [ADRs](docs/adr)
+- [Security and data protection](docs/security/DATA-PROTECTION.md) · [Deployment](docs/operations/DEPLOYMENT.md)
+- [Module guide (SDK 1.1)](docs/sdk/MODULE_GUIDE.md) · [Research dossiers](docs/research) · [Reports](docs/reports)
 
 Proprietary. See `LICENSE` and `CREDITS.md`.

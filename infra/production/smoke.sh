@@ -8,6 +8,7 @@ cat > .env <<ENV
 API_DOMAIN=api.localhost
 PORTAL_DOMAIN=portal.localhost
 TLS_MODE=internal
+ACME_EMAIL=ci@example.invalid
 DB_OWNER_PASSWORD=$(openssl rand -hex 24)
 DB_APP_PASSWORD=$(openssl rand -hex 24)
 TOKEN_SECRET=$(openssl rand -hex 32)
