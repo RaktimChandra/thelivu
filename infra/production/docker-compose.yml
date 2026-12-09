@@ -1,0 +1,108 @@
+# Thelivu production stack on one VM (see docs/operations/DEPLOYMENT.md).
+#
+#   cp .env.example .env    # fill in domains and secrets; never commit .env
+#   docker compose up -d --build
+#
+# web     Caddy: HTTPS (Let's Encrypt), the clinic portal, and a reverse proxy to the API
+# api     Go API (stateless; scale with `docker compose up -d --scale api=2`)
+# migrate one-shot: schema migrations + application-role password, before the API starts
+# db      PostgreSQL 16 with a persistent volume. For real participant data prefer a
+#         managed PostgreSQL in an India region (point DB_* at it and remove this service).
+# backup  nightly pg_dump into ./backups, kept for BACKUP_KEEP_DAYS
+name: thelivu
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: thelivu
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "thelivu"]
+      interval: 5s
+      retries: 30
+    networks: [internal]
+
+  migrate:
+    build: ../../services/api
+    image: thelivu/api:${THELIVU_VERSION:-local}
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      THELIVU_MIGRATE_URL: postgres://postgres:${DB_OWNER_PASSWORD}@db:5432/thelivu?sslmode=disable
+      THELIVU_APP_DB_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
+    networks: [internal]
+
+  api:
+    image: thelivu/api:${THELIVU_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      THELIVU_ENV: prod
+      THELIVU_ADDR: ":8080"
+      THELIVU_DATABASE_URL: postgres://thelivu_app:${DB_APP_PASSWORD}@db:5432/thelivu?sslmode=disable
+      THELIVU_TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET in .env (openssl rand -hex 32)}
+      THELIVU_ALLOWED_ORIGINS: https://${PORTAL_DOMAIN}
+      THELIVU_TRUST_PROXY: "1"
+      THELIVU_AUTH_PER_MINUTE: ${AUTH_PER_MINUTE:-10}
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 15s
+      retries: 3
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [internal]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/production/web.Dockerfile
+      args:
+        API_BASE: https://${API_DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set PORTAL_DOMAIN}
+      TLS_ISSUER: ${TLS_MODE:-${ACME_EMAIL:?set ACME_EMAIL (or TLS_MODE=internal)}}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/thelivu-$$(date -u +%Y%m%dT%H%M%SZ).dump
+          pg_dump -h db -U postgres -d thelivu -Fc -f "$$f.part" && mv "$$f.part" "$$f" && echo "backup $$f"
+          find /backups -name 'thelivu-*.dump' -mtime +$$KEEP_DAYS -delete
+          sleep 86400
+        done
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}

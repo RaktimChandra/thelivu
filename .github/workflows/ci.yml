@@ -102,3 +102,11 @@ jobs:
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
           godot --headless --path apps/patient-app --import || true
       - run: tools/e2e/run.sh
+
+  production-stack:
+    name: Production stack (Docker images, Caddy HTTPS, migrations, backup)
+    runs-on: ubuntu-24.04
+    needs: [api, clinic-portal]
+    steps:
+      - uses: actions/checkout@v4
+      - run: infra/production/smoke.sh

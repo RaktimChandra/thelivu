@@ -87,6 +87,24 @@ func runMigrate(log *slog.Logger) int {
 		return 1
 	}
 	log.Info("migrate", "applied", applied)
+	// Production: set the application role's password from the secret store, so it
+	// never appears in a migration or the repository.
+	if pw := os.Getenv("THELIVU_APP_DB_PASSWORD"); pw != "" {
+		if len(pw) < 16 {
+			log.Error("migrate", "err", "THELIVU_APP_DB_PASSWORD must be at least 16 characters")
+			return 2
+		}
+		var stmt string
+		if err := conn.QueryRow(ctx, `select format('alter role thelivu_app login password %L', $1::text)`, pw).Scan(&stmt); err != nil {
+			log.Error("migrate", "err", err)
+			return 1
+		}
+		if _, err := conn.Exec(ctx, stmt); err != nil {
+			log.Error("migrate", "err", err)
+			return 1
+		}
+		log.Info("migrate", "app_role_password", "set")
+	}
 	return 0
 }
 

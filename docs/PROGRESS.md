@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P15 Production hosting kit, verified
+
+- `infra/production/`: Caddy (automatic HTTPS, HSTS, strict Content-Security-Policy, compression, load balancing across scaled API containers), the API image (read-only filesystem, no capabilities), one-shot `migrate` (also sets the application-role password from the secret store), PostgreSQL 16, nightly `pg_dump` backups with retention. Secrets only in `.env` (git-ignored), required by the compose file.
+- Verified here: Caddy config valid in both TLS modes; a production portal build behind Caddy with the CSP, against the real API, in a browser: sign-in, roster and patient page with charts, no console errors; documented first-admin SQL signs in.
+- New CI job `production-stack` builds the real images and boots the stack with Caddy's internal CA: HTTPS, API through the proxy, headers, auth path, rate limit and a written backup.
+- `docs/operations/DEPLOYMENT.md`: host options in India with indicative costs (paid; billing is the operator's), first deployment step by step, updates, backups and restore, scaling, monitoring, environment reference, and why blockchain is not needed.
+
 ## 2026-12-10 · P14 Hardening: sign-in rate limit, dependency audit, formatting gate
 
 - **Sign-in rate limit** per client address (default 10 per minute, `THELIVU_AUTH_PER_MINUTE`), on top of per-account lockout, so one address cannot try a common PIN across many IDs. Behind our load balancer (`THELIVU_TRUST_PROXY=1`) the client is the last `X-Forwarded-For` hop, so a spoofed left-most hop cannot reset the limit. Unit-tested.
