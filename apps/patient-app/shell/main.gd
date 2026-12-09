@@ -59,7 +59,7 @@ func _show_initial() -> void:
 	elif q.has("review"):
 		var dec := str(q.get("dec", "stay"))
 		var tired := dec == "tired"
-		var r := {"module_id": q.review, "practice": false, "success_rate": 0.82, "accuracy": 0.82, "rt_median_ms": 2400,
+		var r := {"module_id": q.review, "practice": false, "success_rate": 0.82, "accuracy": 0.82, "scored_accuracy": 0.82, "rt_median_ms": 2400,
 			"level": 3, "level_start": 3, "level_end": 4 if dec == "up" else (2 if dec == "down" else 3), "level_max": 8,
 			"active_ms": 240000, "fatigue": tired, "decision": {"decision": "stay" if tired else dec, "fatigue": tired, "reason": "demo"}}
 		_show("game", {"module_id": q.review, "session": false, "review": r})

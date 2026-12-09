@@ -1,5 +1,6 @@
-## Visual for an item or a bin: an optional coloured card with a shape mark
-## (colour is never the only cue — colour-blind safe), and an optional object icon.
+## Visual for a parcel or a bin: a coloured card with a shape mark (colour is never
+## the only cue, so it is colour-blind safe), or, with `sticker`, a paper parcel
+## showing the object and a large zone sticker.
 extends Control
 
 var colour := Color.TRANSPARENT     # TRANSPARENT = no colour feature shown
@@ -7,11 +8,15 @@ var glyph := ""                     # circle | triangle | square | star
 var icon: Texture2D
 var outline := Ui.LINE
 var radius := 26.0
-var palette: Array = []             # if set: draw these colours as a 2x2 swatch (the "by colour" sign)
+var palette: Array = []             # if set: draw these colours as a 2x2 swatch
+var sticker := false                # parcel look: paper card, object icon, big sticker
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if sticker:
+		_draw_parcel(r)
+		return
 	var bg := colour if colour.a > 0.0 else Ui.PAPER
 	var sb := Ui.box(bg, int(radius), outline, 3)
 	draw_style_box(sb, r)
@@ -53,3 +58,16 @@ func _glyph(c: Vector2, r: float, col: Color) -> void:
 				var rr := r * (1.15 if i % 2 == 0 else 0.5)
 				pts.append(c + Vector2(cos(a), sin(a)) * rr)
 			draw_colored_polygon(pts, col)
+
+
+func _draw_parcel(r: Rect2) -> void:
+	draw_style_box(Ui.box(Color("f3e6cf"), int(radius), outline, 3), r)
+	var s := minf(size.x, size.y)
+	if icon:
+		var isz := s * 0.5
+		draw_texture_rect(icon, Rect2(Vector2(s * 0.08, size.y - isz - s * 0.08), Vector2(isz, isz)), false)
+	if colour.a > 0.0:
+		var c := Vector2(size.x - s * 0.33, s * 0.33)
+		draw_circle(c, s * 0.27, Color.WHITE)
+		draw_circle(c, s * 0.24, colour)
+		_glyph(c, s * 0.12, Color.WHITE)

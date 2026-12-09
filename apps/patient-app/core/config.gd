@@ -12,6 +12,7 @@ const SCHEMA_VERSION := "1.0"
 ## Clinics can override any key through Store.settings().adapt.
 const ADAPT := {
 	"up_accuracy": 0.80,      # go up after this accuracy ...
+	"up_speed": 0.70,         # ... and, second, this share of trials within the soft time goal
 	"stable_blocks": 2,       # ... in this many consecutive blocks at the level
 	"down_accuracy": 0.60,    # go down after one block below this
 	"hold_floor": 0.70,       # or after two consecutive blocks below this

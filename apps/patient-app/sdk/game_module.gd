@@ -47,7 +47,7 @@ func start() -> void:
 	if not demo:
 		set_anchors_preset(PRESET_FULL_RECT)
 	_res = {"trials": 0, "correct": 0, "omissions": 0, "commissions": 0, "rts": [], "seq": [],
-		"scored": 0, "successes": 0, "hints": 0}
+		"scored": 0, "scored_correct": 0, "successes": 0, "hints": 0}
 	_extra_measures = {}
 	_started_us = Time.get_ticks_usec()
 	_make_frame()
@@ -159,8 +159,9 @@ func set_measure(key: String, value: Variant) -> void:
 ## o keys:
 ##   correct (bool, required)
 ##   kind: "correct"|"wrong"|"omission"|"hit"|"miss"|"false_alarm"|"correct_reject"
-##   success (bool): counts toward block accuracy; defaults to correct ("stair" is accepted as an alias)
-##   unscored (bool): leave this trial out of block accuracy ("no_stair" alias), e.g. correct rejections
+##   success (bool): correct AND quick enough; the speed criterion, used second (ADR-0008).
+##                   Defaults to correct ("stair" is accepted as an alias)
+##   unscored (bool): leave this trial out of block accuracy and speed ("no_stair" alias)
 ##   n / n_correct: multi-item trials (recall lists); stimulus / response: Dictionaries for analysis
 ##   rt_ms: override (-1 = no response); msg; wait (seconds before next trial); quiet (no sound or text)
 func complete_trial(o: Dictionary) -> void:
@@ -185,9 +186,11 @@ func complete_trial(o: Dictionary) -> void:
 	_tally(kind, ok, rt, int(o.get("n", 1)), int(o.get("n_correct", 1 if ok else 0)))
 	if not unscored:
 		_res.scored += 1
+		if ok:
+			_res.scored_correct += 1
 		if success:
 			_res.successes += 1
-		_res.seq.append(1 if success else 0)
+		_res.seq.append(1 if ok else 0)
 	if o.get("quiet", false):
 		feedback.text = ""
 	elif demo:
@@ -266,6 +269,7 @@ func _summary() -> Dictionary:
 		"accuracy": (float(_res.correct) / trials) if trials > 0 else 0.0,
 		"rt_median_ms": median,
 		"scored": _res.scored,
+		"scored_accuracy": (float(_res.scored_correct) / _res.scored) if _res.scored > 0 else 0.0,
 		"success_rate": (float(_res.successes) / _res.scored) if _res.scored > 0 else 0.0,
 		"first_half": BlockAdapter._mean(seq.slice(0, half)) if half > 0 else 0.0,
 		"second_half": BlockAdapter._mean(seq.slice(half)) if half > 0 else 0.0,

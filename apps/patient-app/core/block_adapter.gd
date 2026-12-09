@@ -1,7 +1,8 @@
 ## Block-based difficulty decisions (ADR-0008; client rules C5 and C7).
 ##
 ## The level never changes inside a block. After each counted block:
-##   up      accuracy >= up_accuracy in the last `stable_blocks` blocks at this level, no fatigue
+##   up      accuracy >= up_accuracy in the last `stable_blocks` blocks at this level, no fatigue,
+##           and (speed second) speed >= up_speed in those blocks when speed is recorded
 ##   down    accuracy < down_accuracy in the last block, or < hold_floor in the last two
 ##   stay    otherwise
 ##   rest    fatigue signal: never move up; the app offers a break
@@ -11,7 +12,8 @@ class_name BlockAdapter
 extends RefCounted
 
 
-## history: blocks at any level, oldest first: [{level, accuracy, scored, fatigue}]
+## history: blocks at any level, oldest first: [{level, accuracy, speed?, scored, fatigue}]
+## accuracy = correct share of scored trials; speed = share that were correct within the soft goal.
 ## Returns {level, decision: "up"|"down"|"stay"|"locked", reason, fatigue}.
 static func decide(history: Array, level: int, n_levels: int, override: Dictionary = {}, cfg: Dictionary = {}) -> Dictionary:
 	var c := AppConfig.ADAPT.duplicate()
@@ -38,6 +40,8 @@ static func decide(history: Array, level: int, n_levels: int, override: Dictiona
 	if here.size() >= need:
 		var recent := here.slice(here.size() - need)
 		if recent.all(func(b): return float(b.accuracy) >= float(c.up_accuracy) and not bool(b.get("fatigue", false))):
+			if not recent.all(func(b): return float(b.get("speed", 1.0)) >= float(c.up_speed)):
+				return {"level": level, "decision": "stay", "reason": "accurate_not_yet_quick", "fatigue": false}
 			if level < hi:
 				return {"level": level + 1, "decision": "up", "reason": "stable_high_accuracy", "fatigue": false}
 			return {"level": level, "decision": "stay", "reason": "at_ceiling", "fatigue": false}

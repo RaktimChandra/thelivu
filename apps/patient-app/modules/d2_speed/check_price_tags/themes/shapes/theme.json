@@ -1,0 +1,19 @@
+{
+  "name": {
+    "en": "Shapes",
+    "ta": "வடிவங்கள்",
+    "hi": "आकृतियाँ"
+  },
+  "alphabet": "shapes",
+  "tag_colour": "#f6e7c8",
+  "tag_label": {
+    "en": "Shelf tag",
+    "ta": "அலமாரி அட்டை",
+    "hi": "शेल्फ़ टैग"
+  },
+  "slip_label": {
+    "en": "Your shopping slip",
+    "ta": "உங்கள் பட்டியல் சீட்டு",
+    "hi": "आपकी ख़रीदारी पर्ची"
+  }
+}

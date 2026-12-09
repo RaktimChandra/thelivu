@@ -264,7 +264,7 @@ func _show_review(r: Dictionary) -> void:
 	g.add_theme_constant_override("h_separation", Ui.s(20))
 	g.add_theme_constant_override("v_separation", Ui.s(20))
 	card.add_child(g)
-	_stat(g, "%d%%" % roundi(float(r.success_rate) * 100.0), I18n.t("review.accuracy"))
+	_stat(g, "%d%%" % roundi(float(r.get("scored_accuracy", r.accuracy)) * 100.0), I18n.t("review.accuracy"))
 	_stat(g, ("%.1f s" % (float(r.rt_median_ms) / 1000.0)) if int(r.rt_median_ms) > 0 else "–", I18n.t("review.typical_time"))
 	_stat(g, "%d" % int(r.level_end), I18n.t("review.next_level"))
 	_stat(g, "+%d" % pts, I18n.t("review.points"))
@@ -291,7 +291,7 @@ func _show_review(r: Dictionary) -> void:
 		b.add_child(next)
 		var end := Ui.button(I18n.t("review.end_for_today"), "ghost", Ui.SIZE_M)
 		end.pressed.connect(func():
-			App.engine.after_game(r.module_id, float(r.active_ms) / 60000.0, float(r.success_rate), int(r.level_end) >= int(r.level_max))
+			App.engine.after_game(r.module_id, float(r.active_ms) / 60000.0, float(r.get("scored_accuracy", r.success_rate)), int(r.level_end) >= int(r.level_max))
 			App.finish_session())
 		b.add_child(end)
 		next.grab_focus.call_deferred()
@@ -316,6 +316,8 @@ func _decision_text(dec: Dictionary, fatigue: bool) -> String:
 			return I18n.t("review.eased")
 		"locked":
 			return I18n.t("review.clinic_level")
+	if str(dec.get("reason", "")) == "accurate_not_yet_quick":
+		return I18n.t("review.quicker")
 	return I18n.t("review.steady")
 
 

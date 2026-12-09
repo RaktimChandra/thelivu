@@ -149,7 +149,7 @@ func _on_game_finished(module_id: String, r: Dictionary) -> void:
 		return
 	var st := Store.module_state(module_id)
 	var blocks: Array = st.get("blocks", [])
-	blocks.append({"level": r.level, "accuracy": r.success_rate, "scored": r.scored, "fatigue": r.fatigue,
+	blocks.append({"level": r.level, "accuracy": r.scored_accuracy, "speed": r.success_rate, "scored": r.scored, "fatigue": r.fatigue,
 		"at": Time.get_datetime_string_from_system(true) + "Z"})
 	while blocks.size() > 12:
 		blocks.pop_front()
@@ -163,7 +163,7 @@ func _on_game_finished(module_id: String, r: Dictionary) -> void:
 	if dec.level != int(r.level):
 		Bus.level_changed.emit(module_id, int(r.level), int(dec.level))
 	Telemetry.event("block", {"module_id": module_id, "level": r.level, "next_level": dec.level, "decision": dec.decision,
-		"reason": dec.reason, "fatigue": r.fatigue, "accuracy": r.accuracy, "success_rate": r.success_rate,
+		"reason": dec.reason, "fatigue": r.fatigue, "accuracy": r.scored_accuracy, "success_rate": r.success_rate,
 		"scored": r.scored, "omissions": r.omissions, "commissions": r.commissions, "rt_median_ms": r.rt_median_ms,
 		"first_half": r.first_half, "second_half": r.second_half, "active_ms": r.active_ms, "measures": r.measures,
 		"theme_id": r.theme_id})
@@ -211,7 +211,7 @@ func continue_session(r: Dictionary) -> void:
 		return
 	var minutes := float(r.active_ms) / 60000.0
 	var at_ceiling: bool = int(r.level_end) >= int(r.level_max)
-	var nxt := engine.after_game(r.module_id, minutes, r.success_rate, at_ceiling)
+	var nxt := engine.after_game(r.module_id, minutes, r.scored_accuracy, at_ceiling)
 	if nxt == "":
 		finish_session()
 	else:

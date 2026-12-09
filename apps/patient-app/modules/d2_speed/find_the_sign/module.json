@@ -1,20 +1,51 @@
 {
-  "id": "d1_clerical_scan",
+  "id": "d2_find_the_sign",
   "domain": "speed",
+  "client_task": "2.C",
   "status": "official",
-  "order": 1,
-  "protocol_ref": "D1-G1",
-  "version": "1.0.0",
-  "sdk": "1.0",
-  "entry": "clerical_scan.gd",
+  "order": 3,
+  "version": "2.0.0",
+  "sdk": "1.1",
+  "entry": "find_the_sign.gd",
   "levels": "levels.json",
-  "themes": ["bus", "kirana", "medicine"],
-  "default_theme": "bus",
-  "trials": {"practice": 4, "main": 16},
-  "start_level": 2,
-  "minutes": 5,
-  "mechanism": "Visual search: find the one line in a realistic document that matches the target exactly.",
-  "metrics": ["rt_ms", "correct", "commission (wrong line)", "omission (can't find / idle)", "within_soft_goal"],
-  "stair_success": "correct AND rt <= soft goal",
-  "research": "docs/research/THL-RES-001-domain1-speed-of-processing.md#81"
+  "themes": [
+    "town",
+    "clinic"
+  ],
+  "default_theme": "town",
+  "trials": {
+    "practice": 5,
+    "main": 20
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 3,
+  "scenario": "Finding where you need to go on a town noticeboard or a hospital signboard.",
+  "primary_target": "rapid visual scanning",
+  "secondary_demands": [
+    "selective attention (simple, stable distractors)",
+    "touch accuracy (reported separately)"
+  ],
+  "measures": [
+    "rt_median_ms (search time, correct trials)",
+    "search_errors",
+    "near_misses (touch)",
+    "omissions"
+  ],
+  "difficulty_variable_order": [
+    "array",
+    "layout",
+    "limit_s"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": true,
+    "captions": false,
+    "notes": "The sign to find stays visible with its picture and name; board signs are pictures only. Large cells (170 px or more)."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "replaces": "d1_clerical_scan (text rows replaced by a pictogram noticeboard; target always visible)",
+  "research": "docs/design/THL-SPEC-D2-speed.md#2c",
+  "credits": "Sign pictures: Twemoji, CC-BY 4.0"
 }

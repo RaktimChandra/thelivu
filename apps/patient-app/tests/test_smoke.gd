@@ -69,7 +69,7 @@ func test_session_flow(t) -> void:
 	var r := {"module_id": first, "domain": "speed", "practice": false, "trials": 16, "correct": 12, "omissions": 1,
 		"commissions": 3, "accuracy": 0.75, "rt_median_ms": 3200, "success_rate": 0.78, "level": 2, "level_start": 2,
 		"level_end": 2, "level_max": 10, "active_ms": 300000, "seq": [], "theme_id": "bus", "module_version": "1.0.0",
-		"scored": 16, "fatigue": false, "first_half": 0.8, "second_half": 0.75, "measures": {}}
+		"scored": 16, "scored_accuracy": 0.8, "fatigue": false, "first_half": 0.8, "second_half": 0.75, "measures": {}}
 	Bus.game_finished.emit(first, r)
 	App.continue_session(r)
 	await get_tree().process_frame

@@ -1,11 +1,20 @@
 {
-  "name": "Quick Find",
-  "goal": "Find the line that matches the dark card exactly.",
-  "tip": "Look at one line at a time, top to bottom. Check the first number first.",
-  "voice": ["Look at the dark card. It shows one line.", "Find the same line in the list below and tap it, as quickly as you can.", "Both the name and the number must match.", "If you cannot find it, tap I can't find it."],
-  "prompt": "Find this line",
-  "cant_find": "I can't find it",
-  "correct_slow": "Correct. Next time, try a little quicker.",
-  "wrong_line": "Not that line. The green one was the match.",
-  "here_it_was": "Here it was, in green."
+  "name": "Find the Sign",
+  "goal": "Find this sign on the board and tap it.",
+  "tip": "Scan the board in rows, left to right, the way you read.",
+  "voice": [
+    "At the top is the sign you need.",
+    "Find the same sign on the board and tap it.",
+    "Be accurate first. Speed comes with practice."
+  ],
+  "prompt": "Find the same sign",
+  "find": "FIND",
+  "here_it_is": "Here it is. Let's try the next one.",
+  "strategy": "Did scanning the board row by row help you find the sign faster?",
+  "transfer_title": "Find a place on a board",
+  "transfer_steps": [
+    "At a hospital, station or mall, choose one place you need, such as the pharmacy.",
+    "Look at the directory board row by row until you find it.",
+    "Notice how long it took. Next time, try the same steps again."
+  ]
 }

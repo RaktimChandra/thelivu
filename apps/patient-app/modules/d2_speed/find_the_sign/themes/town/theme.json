@@ -1,0 +1,121 @@
+{
+  "name": {
+    "en": "Town noticeboard",
+    "ta": "நகர அறிவிப்புப் பலகை",
+    "hi": "शहर का सूचना बोर्ड"
+  },
+  "signs": [
+    {
+      "id": "hospital",
+      "name": {
+        "en": "Hospital",
+        "ta": "மருத்துவமனை",
+        "hi": "अस्पताल"
+      }
+    },
+    {
+      "id": "bank",
+      "name": {
+        "en": "Bank",
+        "ta": "வங்கி",
+        "hi": "बैंक"
+      }
+    },
+    {
+      "id": "post_office",
+      "name": {
+        "en": "Post office",
+        "ta": "தபால் நிலையம்",
+        "hi": "डाकघर"
+      }
+    },
+    {
+      "id": "school",
+      "name": {
+        "en": "School",
+        "ta": "பள்ளி",
+        "hi": "स्कूल"
+      }
+    },
+    {
+      "id": "station",
+      "name": {
+        "en": "Railway station",
+        "ta": "ரயில் நிலையம்",
+        "hi": "रेलवे स्टेशन"
+      }
+    },
+    {
+      "id": "bus_stop",
+      "name": {
+        "en": "Bus stop",
+        "ta": "பேருந்து நிறுத்தம்",
+        "hi": "बस स्टॉप"
+      }
+    },
+    {
+      "id": "market",
+      "name": {
+        "en": "Market",
+        "ta": "சந்தை",
+        "hi": "बाज़ार"
+      }
+    },
+    {
+      "id": "pharmacy",
+      "name": {
+        "en": "Pharmacy",
+        "ta": "மருந்தகம்",
+        "hi": "दवा की दुकान"
+      }
+    },
+    {
+      "id": "atm",
+      "name": {
+        "en": "ATM",
+        "ta": "ஏடிஎம்",
+        "hi": "एटीएम"
+      }
+    },
+    {
+      "id": "toilet",
+      "name": {
+        "en": "Toilets",
+        "ta": "கழிப்பறை",
+        "hi": "शौचालय"
+      }
+    },
+    {
+      "id": "office",
+      "name": {
+        "en": "Offices",
+        "ta": "அலுவலகங்கள்",
+        "hi": "दफ़्तर"
+      }
+    },
+    {
+      "id": "hotel",
+      "name": {
+        "en": "Hotel",
+        "ta": "உணவகம்",
+        "hi": "होटल"
+      }
+    },
+    {
+      "id": "fuel",
+      "name": {
+        "en": "Petrol pump",
+        "ta": "பெட்ரோல் நிலையம்",
+        "hi": "पेट्रोल पंप"
+      }
+    },
+    {
+      "id": "taxi",
+      "name": {
+        "en": "Taxi stand",
+        "ta": "டாக்ஸி நிறுத்தம்",
+        "hi": "टैक्सी स्टैंड"
+      }
+    }
+  ]
+}

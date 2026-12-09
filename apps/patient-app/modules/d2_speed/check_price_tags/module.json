@@ -1,21 +1,50 @@
 {
-  "id": "d1_plate_check",
+  "id": "d2_check_price_tags",
   "domain": "speed",
-  "status": "alternative",
-  "replaces": "d1_velocity_nback",
-  "order": 4,
-  "protocol_ref": "D1-G2-ALT (decision D-05)",
-  "version": "1.0.0",
-  "sdk": "1.0",
-  "entry": "plate_check.gd",
+  "client_task": "2.B",
+  "status": "official",
+  "order": 2,
+  "version": "2.0.0",
+  "sdk": "1.1",
+  "entry": "check_price_tags.gd",
   "levels": "levels.json",
-  "themes": ["private", "commercial", "electric"],
-  "default_theme": "private",
-  "trials": {"practice": 4, "main": 20},
-  "start_level": 2,
+  "themes": [
+    "shapes",
+    "prices"
+  ],
+  "default_theme": "shapes",
+  "trials": {
+    "practice": 6,
+    "main": 24
+  },
+  "start_level": 1,
+  "practice_level": 1,
   "minutes": 3,
-  "mechanism": "Two Tamil Nadu number plates: same or different? Pure perceptual comparison speed, no memory load until brief-exposure levels.",
-  "metrics": ["rt_ms", "correct", "false 'same' (miss of a difference)", "false 'different'", "change type"],
-  "stair_success": "correct AND rt <= soft goal",
-  "research": "docs/research/THL-RES-001-domain1-speed-of-processing.md#84"
+  "scenario": "Checking that the code on a shop's shelf tag matches the code on your shopping slip.",
+  "primary_target": "speeded visual comparison",
+  "secondary_demands": [
+    "reading digits (numbers look only)",
+    "sustained engagement over the block"
+  ],
+  "measures": [
+    "rt_median_ms (comparison time, correct trials)",
+    "missed_mismatches",
+    "false_mismatches",
+    "omissions"
+  ],
+  "difficulty_variable_order": [
+    "length",
+    "differ",
+    "limit_s"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": true,
+    "captions": false,
+    "notes": "Symbols by default. Use the numbers look only when the readiness check shows comfortable reading. Both codes stay visible: no memory load."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "replaces": "d1_plate_check (same/different engine re-themed; symbols before digits)",
+  "research": "docs/design/THL-SPEC-D2-speed.md#2b"
 }

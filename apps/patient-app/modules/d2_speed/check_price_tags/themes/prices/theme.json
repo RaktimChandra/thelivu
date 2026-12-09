@@ -1,0 +1,19 @@
+{
+  "name": {
+    "en": "Numbers",
+    "ta": "எண்கள்",
+    "hi": "अंक"
+  },
+  "alphabet": "digits",
+  "tag_colour": "#fff3b0",
+  "tag_label": {
+    "en": "Shelf tag code",
+    "ta": "அலமாரி அட்டை எண்",
+    "hi": "शेल्फ़ टैग कोड"
+  },
+  "slip_label": {
+    "en": "Code on your slip",
+    "ta": "சீட்டில் உள்ள எண்",
+    "hi": "पर्ची पर कोड"
+  }
+}

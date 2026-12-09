@@ -3,6 +3,17 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P3 Speed tasks and Track the Delivery Van reworked to the client spec
+
+- 2.A Sort the Deliveries (`d2_sort_deliveries`): parcels on a belt, four zone stickers (colour + shape), bins are the always-visible key. One variable: pace (self-paced → 1.55 s). Rule switching removed.
+- 2.B Check the Price Tags (`d2_check_price_tags`): shelf tag vs shopping slip, shapes first, digits as an optional look. Variables in order: length → one-position differences → time limit.
+- 2.C Find the Sign (`d2_find_the_sign`): pictogram noticeboard (town or hospital). Variables: array size → fixed vs shuffled layout → time limit. Touch near-misses reported apart from search errors.
+- 3.C Track the Delivery Van (`d3_track_van`): self-paced cues, no time limit, visible practice. Variables: moves → grid size.
+- Adaptation: accuracy alone decides "down"; "up" also needs 70% of trials within the soft goal (speed second). ADR-0008 amended.
+- Specs: `docs/design/THL-SPEC-D2-speed.md`. Strategy prompts for Speed proposed by us (CLIENT?-5).
+- Tests: 32 pass, including new logic tests (`tests/test_speed_wm.gd`) and the one-variable rule on all four tasks. Screens checked in the web build (en/ta/hi).
+- Next: Domain 1 Attention (three new tasks), then Working memory 3.A and 3.B.
+
 ## 2026-12-09 · P1 platform: block adaptation, strategy, transfer, readiness
 
 - Adaptation: `core/block_adapter.gd` replaces the staircase. Level is fixed for a block; the next level rises only after two stable blocks at ≥80% accuracy, falls after a block under 60% or two under 70%, and holds when a fatigue signal appears (errors bunched at the end, or a 25-point drop between halves). Clinician locks and floors win. Tests: `tests/test_block_adapter.gd`, including a simulated learner that settles at 70–88% accuracy.

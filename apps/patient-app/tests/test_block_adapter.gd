@@ -64,3 +64,15 @@ func test_simulated_learner_settles_in_band(t) -> void:
 		mean += a
 	mean /= accs.size()
 	t.check(mean > 0.70 and mean < 0.88, "settles in the target band (mean %.2f)" % mean)
+
+
+## Accuracy first, speed second (client C7): accurate but slow blocks hold the level.
+func test_speed_is_second_criterion(t) -> void:
+	var slow := [{"level": 3, "accuracy": 0.9, "speed": 0.4, "scored": 20}, {"level": 3, "accuracy": 0.92, "speed": 0.5, "scored": 20}]
+	var d := BlockAdapter.decide(slow, 3, 8)
+	t.eq(d.decision, "stay")
+	t.eq(d.reason, "accurate_not_yet_quick")
+	var quick := [{"level": 3, "accuracy": 0.9, "speed": 0.8, "scored": 20}, {"level": 3, "accuracy": 0.92, "speed": 0.75, "scored": 20}]
+	t.eq(BlockAdapter.decide(quick, 3, 8).decision, "up")
+	var slow_and_wrong := [{"level": 3, "accuracy": 0.5, "speed": 0.9, "scored": 20}]
+	t.eq(BlockAdapter.decide(slow_and_wrong, 3, 8).decision, "down", "speed never rescues low accuracy")

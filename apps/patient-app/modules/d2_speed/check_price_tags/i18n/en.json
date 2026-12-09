@@ -1,11 +1,24 @@
 {
-  "name": "Number Plate Check",
-  "goal": "Are the two number plates exactly the same?",
-  "tip": "Compare in small parts: the district number, then the letters, then the last four digits.",
-  "voice": ["You will see two number plates.", "If every letter and number is the same, tap Same.", "If anything is different, tap Different.", "Later, the plates will hide quickly, so look carefully."],
-  "prompt": "Same or different?",
+  "name": "Check the Price Tags",
+  "goal": "Is the code on the shelf tag the same as on your slip?",
+  "tip": "Compare one position at a time, left to right.",
+  "voice": [
+    "At the top is the shelf tag. Below it is your shopping slip.",
+    "Look at both codes.",
+    "If they are exactly the same, tap Same. If anything is different, tap Different.",
+    "Be accurate first. Speed comes with practice."
+  ],
+  "prompt": "Same code, or different?",
   "same": "Same",
   "different": "Different",
-  "were_different": "They were different. Look again in parts.",
-  "were_same": "They were the same."
+  "look_again_diff": "One part was different. Compare each place.",
+  "look_again_same": "These two were the same.",
+  "next_one": "Let's try the next one.",
+  "strategy": "Did comparing one place at a time, left to right, help you?",
+  "transfer_title": "Check details against a note",
+  "transfer_steps": [
+    "Write down one detail you need: a product size, a price, or an appointment time.",
+    "When you see it in a shop or on a letter, compare it with your note, one part at a time.",
+    "Say 'same' or 'different' to yourself before you decide."
+  ]
 }

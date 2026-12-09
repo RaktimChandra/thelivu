@@ -1,9 +1,21 @@
 {
-  "name": "Sort It",
-  "goal": "Put each item in the right box. The sign says how.",
-  "tip": "Check the sign first, then look only at that one thing: the colour, or the type.",
-  "voice": ["An item will appear in the middle.", "Tap the box it belongs in, as quickly as you can.", "The sign at the top tells you how to sort: by colour, or by type.", "Watch the sign. Sometimes it changes."],
-  "by_colour": "Sort by COLOUR",
-  "by_kind": "Sort by TYPE",
-  "check_sign": "Check the sign, then try the next one"
+  "name": "Sort the Deliveries",
+  "goal": "Put each parcel in the bin with the same sticker.",
+  "tip": "Look only at the sticker. The shape and colour tell you the bin.",
+  "voice": [
+    "Parcels come along the belt, one at a time.",
+    "Each parcel has a sticker.",
+    "Tap the bin with the same sticker.",
+    "Be accurate first. Speed comes with practice."
+  ],
+  "prompt": "Same sticker, same bin",
+  "match_sticker": "Match the sticker shape",
+  "went_past": "That one went past. Here comes the next.",
+  "strategy": "Did looking only at the sticker's shape help you sort faster?",
+  "transfer_title": "Sort things at home",
+  "transfer_steps": [
+    "Choose a simple rule you can see, such as 'spoons here, forks there'.",
+    "Sort a small pile slowly and correctly first.",
+    "Next time, try the same pile a little faster. Accuracy still comes first."
+  ]
 }

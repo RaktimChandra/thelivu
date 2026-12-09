@@ -1,0 +1,55 @@
+{
+  "name": {
+    "en": "Vegetable market",
+    "ta": "காய்கறிச் சந்தை",
+    "hi": "सब्ज़ी मंडी"
+  },
+  "items": [
+    "carrot",
+    "eggplant",
+    "onion",
+    "potato"
+  ],
+  "zones": [
+    {
+      "id": "stall_1",
+      "hex": "#0072B2",
+      "glyph": "circle",
+      "name": {
+        "en": "Stall 1",
+        "ta": "கடை 1",
+        "hi": "दुकान 1"
+      }
+    },
+    {
+      "id": "stall_2",
+      "hex": "#E69F00",
+      "glyph": "triangle",
+      "name": {
+        "en": "Stall 2",
+        "ta": "கடை 2",
+        "hi": "दुकान 2"
+      }
+    },
+    {
+      "id": "stall_3",
+      "hex": "#009E73",
+      "glyph": "square",
+      "name": {
+        "en": "Stall 3",
+        "ta": "கடை 3",
+        "hi": "दुकान 3"
+      }
+    },
+    {
+      "id": "stall_4",
+      "hex": "#CC79A7",
+      "glyph": "star",
+      "name": {
+        "en": "Stall 4",
+        "ta": "கடை 4",
+        "hi": "दुकान 4"
+      }
+    }
+  ]
+}

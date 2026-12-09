@@ -1,20 +1,49 @@
 {
-  "id": "d1_speeded_sort",
+  "id": "d2_sort_deliveries",
   "domain": "speed",
+  "client_task": "2.A",
   "status": "official",
-  "order": 3,
-  "protocol_ref": "D1-G3",
-  "version": "1.0.0",
-  "sdk": "1.0",
-  "entry": "speeded_sort.gd",
+  "order": 1,
+  "version": "2.0.0",
+  "sdk": "1.1",
+  "entry": "sort_deliveries.gd",
   "levels": "levels.json",
-  "themes": ["post", "vegetables", "coins"],
+  "themes": [
+    "post",
+    "market"
+  ],
   "default_theme": "post",
-  "trials": {"practice": 6, "main": 24},
-  "start_level": 2,
+  "trials": {
+    "practice": 6,
+    "main": 24
+  },
+  "start_level": 1,
+  "practice_level": 1,
   "minutes": 3,
-  "mechanism": "One item at a time; tap the bin it belongs to, following the sign (by colour or by type). Later levels switch the rule.",
-  "metrics": ["rt_ms", "correct", "wrong bin (commission)", "switch vs repeat trials (switch cost, server)", "congruent vs conflict"],
-  "stair_success": "correct AND rt <= soft goal",
-  "research": "docs/research/THL-RES-001-domain1-speed-of-processing.md#83"
+  "scenario": "Sorting parcels at a post office (or crates at a market) by their zone sticker.",
+  "primary_target": "rapid visual discrimination and categorisation",
+  "secondary_demands": [
+    "simple motor response",
+    "sustained engagement over the block"
+  ],
+  "measures": [
+    "correct_per_min",
+    "wrong_bin",
+    "missed",
+    "rt_median_ms (correct trials)",
+    "rt_cv"
+  ],
+  "difficulty_variable_order": [
+    "pace_s"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": true,
+    "captions": false,
+    "notes": "Stickers combine colour and shape (colour-blind safe). Zone names are secondary; the sticker is enough. Pace scales with the readiness motor factor."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "replaces": "d1_speeded_sort (rule switching removed: executive demand the client excludes)",
+  "research": "docs/design/THL-SPEC-D2-speed.md#2a"
 }

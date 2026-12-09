@@ -1,20 +1,48 @@
 {
-  "id": "d3_vector_shift",
+  "id": "d3_track_van",
   "domain": "working_memory",
+  "client_task": "3.C",
   "status": "official",
-  "order": 2,
-  "protocol_ref": "D3-G2",
-  "version": "1.0.0",
-  "sdk": "1.0",
-  "entry": "vector_shift.gd",
+  "order": 3,
+  "version": "2.0.0",
+  "sdk": "1.1",
+  "entry": "track_van.gd",
   "levels": "levels.json",
-  "themes": ["kolam", "map", "board"],
-  "default_theme": "kolam",
-  "trials": {"practice": 3, "main": 10},
+  "themes": [
+    "streets",
+    "village"
+  ],
+  "default_theme": "streets",
+  "trials": {
+    "practice": 3,
+    "main": 10
+  },
   "start_level": 1,
+  "practice_level": 1,
   "minutes": 4,
-  "mechanism": "Spatial working-memory updating: see where a token starts, then follow arrows in your mind while it is hidden; tap where it ends.",
-  "metrics": ["correct cell", "distance from the right cell (cells)", "rt_ms", "moves held"],
-  "stair_success": "correct cell",
-  "research": "docs/research/THL-RES-004-domain3-working-memory.md#42"
+  "scenario": "Following a delivery van (or an auto-rickshaw) through town streets in your mind.",
+  "primary_target": "visuospatial working-memory updating",
+  "secondary_demands": [
+    "reading direction arrows"
+  ],
+  "measures": [
+    "accuracy (final location)",
+    "error_distance_mean",
+    "errors_one_cell"
+  ],
+  "difficulty_variable_order": [
+    "moves",
+    "grid"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": false,
+    "notes": "No speed pressure: cues advance when the patient taps Next move; no answer time limit. Practice shows the van moving."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "replaces": "d3_vector_shift (timed arrows and two-step arrows removed; visible practice added)",
+  "research": "docs/design/THL-SPEC-D3-working-memory.md#3c",
+  "credits": "Van and auto-rickshaw pictures: Twemoji, CC-BY 4.0"
 }

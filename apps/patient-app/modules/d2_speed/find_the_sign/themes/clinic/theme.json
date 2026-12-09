@@ -1,0 +1,121 @@
+{
+  "name": {
+    "en": "Hospital signboard",
+    "ta": "மருத்துவமனைப் பலகை",
+    "hi": "अस्पताल का बोर्ड"
+  },
+  "signs": [
+    {
+      "id": "pharmacy",
+      "name": {
+        "en": "Pharmacy",
+        "ta": "மருந்தகம்",
+        "hi": "दवा खिड़की"
+      }
+    },
+    {
+      "id": "xray",
+      "name": {
+        "en": "X-ray",
+        "ta": "எக்ஸ்-ரே",
+        "hi": "एक्स-रे"
+      }
+    },
+    {
+      "id": "eye",
+      "name": {
+        "en": "Eye clinic",
+        "ta": "கண் பிரிவு",
+        "hi": "नेत्र विभाग"
+      }
+    },
+    {
+      "id": "dental",
+      "name": {
+        "en": "Dental",
+        "ta": "பல் பிரிவு",
+        "hi": "दंत विभाग"
+      }
+    },
+    {
+      "id": "heart",
+      "name": {
+        "en": "Heart clinic",
+        "ta": "இதயப் பிரிவு",
+        "hi": "हृदय विभाग"
+      }
+    },
+    {
+      "id": "children",
+      "name": {
+        "en": "Children's ward",
+        "ta": "குழந்தைகள் பிரிவு",
+        "hi": "बच्चों का वार्ड"
+      }
+    },
+    {
+      "id": "ear",
+      "name": {
+        "en": "ENT",
+        "ta": "காது மூக்கு தொண்டை",
+        "hi": "ईएनटी"
+      }
+    },
+    {
+      "id": "lab",
+      "name": {
+        "en": "Laboratory",
+        "ta": "ஆய்வகம்",
+        "hi": "लैब"
+      }
+    },
+    {
+      "id": "injection",
+      "name": {
+        "en": "Injection room",
+        "ta": "ஊசி அறை",
+        "hi": "इंजेक्शन कक्ष"
+      }
+    },
+    {
+      "id": "wheelchair",
+      "name": {
+        "en": "Wheelchairs",
+        "ta": "சக்கர நாற்காலி",
+        "hi": "व्हीलचेयर"
+      }
+    },
+    {
+      "id": "toilet",
+      "name": {
+        "en": "Toilets",
+        "ta": "கழிப்பறை",
+        "hi": "शौचालय"
+      }
+    },
+    {
+      "id": "canteen",
+      "name": {
+        "en": "Canteen",
+        "ta": "உணவகம்",
+        "hi": "कैंटीन"
+      }
+    },
+    {
+      "id": "billing",
+      "name": {
+        "en": "Billing",
+        "ta": "கட்டணம்",
+        "hi": "बिलिंग"
+      }
+    },
+    {
+      "id": "doctor",
+      "name": {
+        "en": "Out-patients",
+        "ta": "வெளிநோயாளர்",
+        "hi": "ओपीडी"
+      }
+    }
+  ]
+}
