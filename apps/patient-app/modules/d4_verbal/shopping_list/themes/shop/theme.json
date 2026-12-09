@@ -1,0 +1,297 @@
+{
+  "name": {
+    "en": "Shopping list",
+    "ta": "கடைப் பட்டியல்",
+    "hi": "ख़रीदारी की सूची"
+  },
+  "items": [
+    {
+      "id": "apple",
+      "cat": "fruit",
+      "name": {
+        "en": "Apples",
+        "ta": "ஆப்பிள்",
+        "hi": "सेब"
+      }
+    },
+    {
+      "id": "banana",
+      "cat": "fruit",
+      "name": {
+        "en": "Bananas",
+        "ta": "வாழைப்பழம்",
+        "hi": "केले"
+      }
+    },
+    {
+      "id": "mango",
+      "cat": "fruit",
+      "name": {
+        "en": "Mangoes",
+        "ta": "மாம்பழம்",
+        "hi": "आम"
+      }
+    },
+    {
+      "id": "grapes",
+      "cat": "fruit",
+      "name": {
+        "en": "Grapes",
+        "ta": "திராட்சை",
+        "hi": "अंगूर"
+      }
+    },
+    {
+      "id": "orange",
+      "cat": "fruit",
+      "name": {
+        "en": "Oranges",
+        "ta": "ஆரஞ்சு",
+        "hi": "संतरे"
+      }
+    },
+    {
+      "id": "lemon",
+      "cat": "fruit",
+      "name": {
+        "en": "Lemons",
+        "ta": "எலுமிச்சை",
+        "hi": "नींबू"
+      }
+    },
+    {
+      "id": "tomato",
+      "cat": "veg",
+      "name": {
+        "en": "Tomatoes",
+        "ta": "தக்காளி",
+        "hi": "टमाटर"
+      }
+    },
+    {
+      "id": "onion",
+      "cat": "veg",
+      "name": {
+        "en": "Onions",
+        "ta": "வெங்காயம்",
+        "hi": "प्याज़"
+      }
+    },
+    {
+      "id": "potato",
+      "cat": "veg",
+      "name": {
+        "en": "Potatoes",
+        "ta": "உருளைக்கிழங்கு",
+        "hi": "आलू"
+      }
+    },
+    {
+      "id": "carrot",
+      "cat": "veg",
+      "name": {
+        "en": "Carrots",
+        "ta": "கேரட்",
+        "hi": "गाजर"
+      }
+    },
+    {
+      "id": "brinjal",
+      "cat": "veg",
+      "name": {
+        "en": "Brinjal",
+        "ta": "கத்தரிக்காய்",
+        "hi": "बैंगन"
+      }
+    },
+    {
+      "id": "chilli",
+      "cat": "veg",
+      "name": {
+        "en": "Green chillies",
+        "ta": "பச்சை மிளகாய்",
+        "hi": "हरी मिर्च"
+      }
+    },
+    {
+      "id": "milk",
+      "cat": "staples",
+      "name": {
+        "en": "Milk",
+        "ta": "பால்",
+        "hi": "दूध"
+      }
+    },
+    {
+      "id": "rice",
+      "cat": "staples",
+      "name": {
+        "en": "Rice",
+        "ta": "அரிசி",
+        "hi": "चावल"
+      }
+    },
+    {
+      "id": "egg",
+      "cat": "staples",
+      "name": {
+        "en": "Eggs",
+        "ta": "முட்டை",
+        "hi": "अंडे"
+      }
+    },
+    {
+      "id": "bread",
+      "cat": "staples",
+      "name": {
+        "en": "Bread",
+        "ta": "ரொட்டி",
+        "hi": "ब्रेड"
+      }
+    },
+    {
+      "id": "butter",
+      "cat": "staples",
+      "name": {
+        "en": "Butter",
+        "ta": "வெண்ணெய்",
+        "hi": "मक्खन"
+      }
+    },
+    {
+      "id": "salt",
+      "cat": "staples",
+      "name": {
+        "en": "Salt",
+        "ta": "உப்பு",
+        "hi": "नमक"
+      }
+    },
+    {
+      "id": "soap",
+      "cat": "household",
+      "name": {
+        "en": "Soap",
+        "ta": "சோப்பு",
+        "hi": "साबुन"
+      }
+    },
+    {
+      "id": "toothbrush",
+      "cat": "household",
+      "name": {
+        "en": "Toothbrush",
+        "ta": "பல் துலக்கி",
+        "hi": "टूथब्रश"
+      }
+    },
+    {
+      "id": "candle",
+      "cat": "household",
+      "name": {
+        "en": "Candles",
+        "ta": "மெழுகுவர்த்தி",
+        "hi": "मोमबत्ती"
+      }
+    },
+    {
+      "id": "broom",
+      "cat": "household",
+      "name": {
+        "en": "Broom",
+        "ta": "துடைப்பம்",
+        "hi": "झाड़ू"
+      }
+    },
+    {
+      "id": "bucket",
+      "cat": "household",
+      "name": {
+        "en": "Bucket",
+        "ta": "வாளி",
+        "hi": "बाल्टी"
+      }
+    },
+    {
+      "id": "sponge",
+      "cat": "household",
+      "name": {
+        "en": "Scrubber",
+        "ta": "தேய்ப்பான்",
+        "hi": "स्क्रबर"
+      }
+    },
+    {
+      "id": "pen",
+      "cat": "other",
+      "name": {
+        "en": "Pen",
+        "ta": "பேனா",
+        "hi": "पेन"
+      }
+    },
+    {
+      "id": "book",
+      "cat": "other",
+      "name": {
+        "en": "Book",
+        "ta": "புத்தகம்",
+        "hi": "किताब"
+      }
+    },
+    {
+      "id": "umbrella",
+      "cat": "other",
+      "name": {
+        "en": "Umbrella",
+        "ta": "குடை",
+        "hi": "छाता"
+      }
+    },
+    {
+      "id": "hat",
+      "cat": "other",
+      "name": {
+        "en": "Hat",
+        "ta": "தொப்பி",
+        "hi": "टोपी"
+      }
+    },
+    {
+      "id": "ball",
+      "cat": "other",
+      "name": {
+        "en": "Ball",
+        "ta": "பந்து",
+        "hi": "गेंद"
+      }
+    },
+    {
+      "id": "clock",
+      "cat": "other",
+      "name": {
+        "en": "Clock",
+        "ta": "கடிகாரம்",
+        "hi": "घड़ी"
+      }
+    },
+    {
+      "id": "key",
+      "cat": "other",
+      "name": {
+        "en": "Key",
+        "ta": "சாவி",
+        "hi": "चाबी"
+      }
+    },
+    {
+      "id": "scissors",
+      "cat": "other",
+      "name": {
+        "en": "Scissors",
+        "ta": "கத்தரிக்கோல்",
+        "hi": "कैंची"
+      }
+    }
+  ]
+}

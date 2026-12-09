@@ -1,0 +1,35 @@
+{
+  "_doc": "details = detail clauses in the message (and questions); delay_s = filler seconds before recall; interference = a similar but different message for someone else is heard before recall. One field per step (client 4.B, rule C5). Two messages per block.",
+  "levels": [
+    {
+      "details": 2,
+      "delay_s": 10,
+      "interference": 0
+    },
+    {
+      "details": 3,
+      "delay_s": 10,
+      "interference": 0
+    },
+    {
+      "details": 4,
+      "delay_s": 10,
+      "interference": 0
+    },
+    {
+      "details": 4,
+      "delay_s": 40,
+      "interference": 0
+    },
+    {
+      "details": 4,
+      "delay_s": 80,
+      "interference": 0
+    },
+    {
+      "details": 4,
+      "delay_s": 80,
+      "interference": 1
+    }
+  ]
+}

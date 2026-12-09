@@ -3,6 +3,14 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-09 · P5 Domain 4 Verbal learning: three new tasks
+
+- 4.A Remember the Shopping List (`d4_shopping_list`): spoken lists from two categories, two learning trials, filler, delayed recognition. Variables: list length → delay → related lures.
+- 4.B Pass On the Message (`d4_pass_message`): eight fictional voicemails in three languages (`tools/content/build_pass_message.py`), questions per detail with "I don't remember". Variables: details → delay → a similar interfering message.
+- 4.C Learn Names and Roles (`d4_names_roles`): study, test, study, test, filler, delayed test; name visible at test. Variables: pairs → delay → similar roles from one workplace.
+- Shared SDK widgets: `FillerTask` (non-verbal bubble tap for delays) and `PickGrid` (multi-select recognition).
+- Specs: `docs/design/THL-SPEC-D4-verbal.md`. Tests: 40 pass (new `tests/test_verbal.gd`, including a content check of every message in all three languages).
+
 ## 2026-12-09 · P4 Domain 3 Working memory complete
 
 - 3.A Update the Basket (`d3_update_basket`): list → hidden → remove/add/replace updates → pick the final basket. Variables: items → changes → interval between updates. Measures omissions, persistence of removed items, intrusions.

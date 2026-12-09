@@ -1,0 +1,23 @@
+{
+  "name": "Remember the Shopping List",
+  "goal": "Listen to the shopping list, then pick the items you heard. You will hear it twice.",
+  "tip": "Group the items as you listen: fruit together, vegetables together.",
+  "voice": [
+    "Someone tells you what to buy.",
+    "Listen to the list, then pick the items you heard and tap Done.",
+    "You will hear the list a second time.",
+    "After a short break, pick the items once more, from memory."
+  ],
+  "learn_n": "Listen to the list (time {n} of 2)",
+  "listen": "Play the list",
+  "break_first": "A short break first",
+  "which_items": "Which items were on the list?",
+  "fb_hits": "You found {n} of {total}. Green shows the list.",
+  "strategy": "Did grouping the items help?",
+  "transfer_title": "Remember a small shopping list",
+  "transfer_steps": [
+    "Ask someone to say four or five things to buy, and listen once or twice.",
+    "Go to the shop, or the kitchen, and collect them from memory.",
+    "Then compare with a written list to see what was missed."
+  ]
+}

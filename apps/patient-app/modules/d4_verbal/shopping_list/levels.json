@@ -1,0 +1,35 @@
+{
+  "_doc": "length = items on the list (two categories); delay_s = seconds of unrelated filler before delayed retrieval; lures = distractors at recognition, unrelated objects or items from the list's own categories. One field per step (client 4.A, rule C5). Each list: learning trial 1, learning trial 2, delayed retrieval.",
+  "levels": [
+    {
+      "length": 4,
+      "delay_s": 20,
+      "lures": "unrelated"
+    },
+    {
+      "length": 6,
+      "delay_s": 20,
+      "lures": "unrelated"
+    },
+    {
+      "length": 8,
+      "delay_s": 20,
+      "lures": "unrelated"
+    },
+    {
+      "length": 8,
+      "delay_s": 45,
+      "lures": "unrelated"
+    },
+    {
+      "length": 8,
+      "delay_s": 90,
+      "lures": "unrelated"
+    },
+    {
+      "length": 8,
+      "delay_s": 90,
+      "lures": "related"
+    }
+  ]
+}

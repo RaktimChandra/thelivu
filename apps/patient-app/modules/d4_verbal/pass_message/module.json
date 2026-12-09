@@ -1,0 +1,50 @@
+{
+  "id": "d4_pass_message",
+  "domain": "verbal",
+  "client_task": "4.B",
+  "status": "official",
+  "order": 2,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "pass_message.gd",
+  "levels": "levels.json",
+  "themes": [
+    "messages"
+  ],
+  "default_theme": "messages",
+  "trials": {
+    "practice": 2,
+    "main": 4
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Listening to a voicemail (library, tailor, gas delivery, a cousin's visit) and remembering what it said.",
+  "primary_target": "memory for meaningful spoken information",
+  "secondary_demands": [
+    "listening comprehension",
+    "reading the answer options (short)"
+  ],
+  "measures": [
+    "information_units (correct details)",
+    "omissions (I don't remember)",
+    "added_details",
+    "intrusions_from_similar_message"
+  ],
+  "difficulty_variable_order": [
+    "details",
+    "delay_s",
+    "interference"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": true,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Messages are spoken by the phone voice; captions show the sentences when needed. Fictional, low-stakes content only. No time limit to answer."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D4-verbal.md#4b",
+  "content_source": "apps/patient-app/tools/content/build_pass_message.py",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Messages are fictional."
+}

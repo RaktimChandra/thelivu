@@ -1,0 +1,49 @@
+{
+  "id": "d4_shopping_list",
+  "domain": "verbal",
+  "client_task": "4.A",
+  "status": "official",
+  "order": 1,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "shopping_list.gd",
+  "levels": "levels.json",
+  "themes": [
+    "shop"
+  ],
+  "default_theme": "shop",
+  "trials": {
+    "practice": 3,
+    "main": 6
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Remembering a shopping list someone tells you before you go to the shop.",
+  "primary_target": "learning and delayed recall of verbal material",
+  "secondary_demands": [
+    "listening (words also shown)",
+    "recognition among distractors"
+  ],
+  "measures": [
+    "learning_1_hits_mean, learning_2_hits_mean, learning_gain (learning across trials)",
+    "delayed_hits_mean (delayed recall)",
+    "intrusions",
+    "related_lure_picks (recognition errors)"
+  ],
+  "difficulty_variable_order": [
+    "length",
+    "delay_s",
+    "lures"
+  ],
+  "accessibility": {
+    "needs_reading": false,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Each item is spoken and shown as a word; pictures are added when reading support is on. No answer time limit. The filler is a non-verbal bubble tap."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D4-verbal.md#4a",
+  "credits": "Item pictures and icon: Twemoji, CC-BY 4.0"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Pass On the Message",
+  "goal": "Listen to a phone message, then answer questions about it.",
+  "tip": "While you listen, ask yourself: what day, what time, where, what to bring.",
+  "voice": [
+    "You have a phone message. Tap Play and listen carefully.",
+    "After a short break, you will be asked about the details.",
+    "If you do not remember, it is fine to tap I don't remember."
+  ],
+  "new_message": "You have a new message",
+  "from": "FROM",
+  "play": "Play the message",
+  "listening": "Listening…",
+  "other_message": "Now a message for your neighbour. Listen, but remember YOUR message.",
+  "break_first": "A short break first",
+  "question_n": "Your message: question {n} of {total}",
+  "dont_remember": "I don't remember",
+  "fb_was": "The message said: {x}",
+  "strategy": "Did asking yourself 'what day, what time, where' help you remember?",
+  "transfer_title": "Take a message",
+  "transfer_steps": [
+    "Ask someone to leave you a short pretend voicemail, such as a pickup time and place.",
+    "Listen once. Wait a few minutes.",
+    "Write down the key details, then play it again to check."
+  ]
+}

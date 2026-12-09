@@ -1,0 +1,25 @@
+{
+  "name": "Learn Names and Roles",
+  "goal": "Learn who does which job. Then, when you see a name, pick that person's job.",
+  "tip": "Make a link: picture Meena in a garden, or say 'Meena, gardener' twice.",
+  "voice": [
+    "You will meet a few people and hear what job each one does.",
+    "Then you see a name. Tap that person's job.",
+    "You will meet them twice. After a short break, you will be asked once more."
+  ],
+  "meet_n": "Meet the people (time {n} of 2)",
+  "sentence": "{name} is the {role}.",
+  "question": "What does {name} do?",
+  "test_title_0": "Who does which job?",
+  "test_title_1": "Who does which job? (again)",
+  "test_title_2": "After the break",
+  "break_first": "A short break first",
+  "fb_pair": "{name} is the {role}.",
+  "strategy": "Did making a picture or a link for each person help you?",
+  "transfer_title": "Remember names and roles",
+  "transfer_steps": [
+    "In a group session, or with characters in a TV serial, pick three people.",
+    "Say each name with the person's role: 'Ravi, the driver'.",
+    "Later, try to recall each role from the name, and check."
+  ]
+}

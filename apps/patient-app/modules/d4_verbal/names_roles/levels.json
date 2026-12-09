@@ -1,0 +1,30 @@
+{
+  "_doc": "pairs = name-role pairs to learn; delay_s = filler seconds before the delayed test; roles = distinct jobs, or similar jobs from one workplace (a hospital). One field per step (client 4.C, rule C5). Block: study, test, study, test, filler, delayed test.",
+  "levels": [
+    {
+      "pairs": 3,
+      "delay_s": 20,
+      "roles": "distinct"
+    },
+    {
+      "pairs": 4,
+      "delay_s": 20,
+      "roles": "distinct"
+    },
+    {
+      "pairs": 5,
+      "delay_s": 20,
+      "roles": "distinct"
+    },
+    {
+      "pairs": 5,
+      "delay_s": 60,
+      "roles": "distinct"
+    },
+    {
+      "pairs": 5,
+      "delay_s": 60,
+      "roles": "similar"
+    }
+  ]
+}

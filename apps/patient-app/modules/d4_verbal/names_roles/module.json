@@ -1,0 +1,49 @@
+{
+  "id": "d4_names_roles",
+  "domain": "verbal",
+  "client_task": "4.C",
+  "status": "official",
+  "order": 3,
+  "version": "1.0.0",
+  "sdk": "1.1",
+  "entry": "names_roles.gd",
+  "levels": "levels.json",
+  "themes": [
+    "people"
+  ],
+  "default_theme": "people",
+  "trials": {
+    "practice": 6,
+    "main": 9
+  },
+  "start_level": 1,
+  "practice_level": 1,
+  "minutes": 6,
+  "scenario": "Meeting new people and remembering who does which job.",
+  "primary_target": "verbal associative learning",
+  "secondary_demands": [
+    "reading short names and job words (also spoken)"
+  ],
+  "measures": [
+    "test_1_accuracy, test_2_accuracy",
+    "learning_trials_needed",
+    "delayed_accuracy (correct associations)",
+    "pair_confusions",
+    "other_errors"
+  ],
+  "difficulty_variable_order": [
+    "pairs",
+    "delay_s",
+    "roles"
+  ],
+  "accessibility": {
+    "needs_reading": true,
+    "needs_audio": false,
+    "needs_speed": false,
+    "captions": true,
+    "notes": "Every pair is spoken as a sentence and shown in large text. The name stays visible at test. No time limit to answer."
+  },
+  "claims": "training prototype; not a validated assessment",
+  "research": "docs/design/THL-SPEC-D4-verbal.md#4c",
+  "credits": "Icon: Twemoji, CC-BY 4.0. Names and roles are fictional."
+}
