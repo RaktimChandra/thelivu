@@ -1,10 +1,10 @@
 # THL-HANDOVER-001 · What is left, who does it, why, how and when
 
-Release 0.3.2 · 10 December 2026
+Release 0.3.2 · 10 December 2026 · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
 
 Everything that can be built and tested without your accounts, your money or the clinical and legal teams' decisions is done and tested. This list is the rest, in the order to do it. Each item says **who**, **why**, **how** and **when**.
 
-Legend: 🧑 you (Raktim) · 🏥 SRM / SCARF clinical team · ⚖️ counsel / ethics committee · 🏛 university or client (accounts, money, approvals) · 🤖 Claude or an engineer, once the item before it is done.
+Legend: 🧑 you (Raktim) · 🏥 SRM / SCARF clinical team · ⚖️ counsel / ethics committee · 🏛 university or client (accounts, money, approvals) · 🛠 engineer (Raktim or a hired developer), once the item before it is done.
 
 ---
 
@@ -39,7 +39,7 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ### A2. Show the clinic portal
 
-**How:** open the artifact **"Thelivu · Clinic portal (demo)"** in Claude (share it with the client from that page if needed). Synthetic data only; nothing is saved. Try:
+**How:** open the shared portal preview link, or serve the `03-Clinic-Portal-Demo` folder from the delivery zip (CLIENT-PITCH, "Opening the portal demo"). Synthetic data only; nothing is saved. Try:
 
 1. *Demo as platform admin (all clinics)* → Patients (two clinics, clinic column) → a patient → Activity.
 2. *Notices & agreements* → *Staff terms of use* → **Publish**. Then *Sign out* → *Explore with synthetic demo data*: the clinic admin must read and accept the terms before working.
@@ -53,7 +53,7 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
-**Why Claude could not:** this session's GitHub access accepts commits but refuses tags and releases (HTTP 403). That is a limit of the session, not a repository setting.
+**Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
 2. **Choose a tag** → type `v0.3.2` → **Create new tag: v0.3.2 on publish**. Target: **main**.
@@ -70,7 +70,7 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 **Why:** a playable copy of the patient app for people without an Android phone.
 
-**Why Claude did not upload it:** on the Free plan a project's visibility can only be set in the Netlify dashboard; uploading first would make it public for a while.
+**Why it is a manual step:** on the Free plan a project's visibility can only be set in the Netlify dashboard; uploading first would make it public for a while.
 
 1. `app.netlify.com` → **Team settings → General → Visitor access → Default project visibility** → **Private** → Save.
 2. Unzip `Thelivu-Web-Demo-0.3.2.zip` into a folder.
@@ -97,7 +97,7 @@ The app already works with Thelivu's proposed answer; these confirm or change it
 
 ---
 
-## E. Hosting the real system 🏛 then 🤖 · when: as soon as the university or client agrees to pay
+## E. Hosting the real system 🏛 then 🛠 · when: as soon as the university or client agrees to pay
 
 **Why:** until a server exists, the app is an offline demo and the portal shows synthetic data. The owner's view of every clinic (section 0) needs this.
 
@@ -106,11 +106,11 @@ The app already works with Thelivu's proposed answer; these confirm or change it
 1. 🏛 Choose a provider with an **India region** (AWS Mumbai/Hyderabad, Azure Central India, Google Cloud Mumbai, or SRM's servers if they can serve HTTPS to the internet). Billing in the university's or project's name.
 2. 🏛 Buy a domain (e.g. `thelivu.in`); point `api.<domain>` and `portal.<domain>` at the server.
 3. 🏛 Accept the provider's data processing terms; note them for the ethics committee.
-4. 🤖 Deploy with `docs/operations/DEPLOYMENT.md` §3: copy the repo, fill `.env` with four secrets (`openssl rand -hex 32`), `docker compose up -d --build`, check `/readyz`.
+4. 🛠 Deploy with `docs/operations/DEPLOYMENT.md` §3: copy the repo, fill `.env` with four secrets (`openssl rand -hex 32`), `docker compose up -d --build`, check `/readyz`.
 5. 🧑 Keep `.env` in a password manager. `DATA_KEY` must survive with the backups.
-6. 🤖 Create the first platform admin (DEPLOYMENT.md §3.7); in the portal turn on two-factor, change the password.
+6. 🛠 Create the first platform admin (DEPLOYMENT.md §3.7); in the portal turn on two-factor, change the password.
 7. 🧑 **Publish the documents (H2) before adding the first clinic.**
-8. 🤖 Add the clinic and its clinic admin; run the clinic-server checks in the phone test plan §9 with a real phone.
+8. 🛠 Add the clinic and its clinic admin; run the clinic-server checks in the phone test plan §9 with a real phone.
 9. 🏛 Copy backups off the server weekly; keep them a year; test a restore monthly (DEPLOYMENT.md §6).
 
 ---
@@ -122,7 +122,7 @@ The app already works with Thelivu's proposed answer; these confirm or change it
 
 ---
 
-## G. Study build of the app 🧑 then 🤖 · when: after E
+## G. Study build of the app 🧑 then 🛠 · when: after E
 
 ### G1. Create the release signing key 🧑 (once, ever)
 
@@ -133,7 +133,7 @@ keytool -genkeypair -v -keystore thelivu-release.keystore -alias thelivu -keyalg
 ```
 Long password; press Enter at the key password so both match. Store the file and password in a password manager **and** one offline copy (the 3 TB SSD). Never commit it or send it in chat.
 
-### G2. Build the study APK 🤖
+### G2. Build the study APK 🛠
 Set the server address (`thelivu/api_base` in `project.godot`, or per phone in *Settings → Clinic connection*), bump the version, export, sign with the release key (Godot reads `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`).
 
 ### G3. Optional: Google Play internal testing 🏛
@@ -149,7 +149,7 @@ Easier installs and updates. Needs a Google Play developer account (one-time fee
 
 | # | Who | What | Why | How |
 |---|---|---|---|---|
-| H1 | ⚖️ | Review the seven shipped templates | They are engineering drafts written against DPDP rule 3, ICMR 2017 and MHCA s.23, not legal advice | Read them in the portal (*Notices & agreements*, owner) or in `services/api/internal/legal/templates/`; send changes; Claude updates the templates |
+| H1 | ⚖️ | Review the seven shipped templates | They are engineering drafts written against DPDP rule 3, ICMR 2017 and MHCA s.23, not legal advice | Read them in the portal (*Notices & agreements*, owner) or in `services/api/internal/legal/templates/`; send changes; the engineer updates the templates |
 | H2 | 🧑 owner | **Fill the blanks and publish** | Nothing is shown to clinics, staff or patients until published; publishing is refused while a `{{BLANK}}` remains | Portal → *Notices & agreements* → each document → *New draft from template* → *Edit* → replace every highlighted blank → *Save draft* → *Publish*. Blanks: owner's legal name, grievance contact and reply days (**90 or fewer**, DPDP rule 14), retention text, hosting region and provider, plan, fees, payment terms, notice days, availability, export days, liability clause, jurisdiction city, sub-processor notice days; for the study form: title, protocol ID, PI and IEC names and contacts, purpose, duration, days per week, risks, benefits, costs, withdrawal handling |
 | H3 | 🏥 | Native-speaker check of the Tamil and Hindi notice and the app's privacy strings | Machine-assisted translations | Check against English; send corrections |
 | H4 | ⚖️ 🏥 | Ethics committee approval | Required now (ICMR 2017) | Submit the study consent form, capacity and representative process, the DPIA and the data flows |
@@ -166,16 +166,16 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## J. Calibration pilot 🏥 then 🤖 · when: after E, G and H
+## J. Calibration pilot 🏥 then 🛠 · when: after E, G and H
 
 1. 🏥 A small group trains 1–2 weeks with research consent recorded.
-2. 🤖 Owner downloads the research export (`GET /v1/research/trials?purpose=research`).
-3. 🤖 `python3 tools/analysis/calibration.py export.json` reports accuracy, response times and flags per task and level.
+2. 🛠 Owner downloads the research export (`GET /v1/research/trials?purpose=research`).
+3. 🛠 `python3 tools/analysis/calibration.py export.json` reports accuracy, response times and flags per task and level.
 4. 🏥 The team decides changes, one difficulty variable at a time; an engineer updates `levels.json`.
 
 ---
 
-## K. Before real participant data 🏛 🤖 · when: before J
+## K. Before real participant data 🏛 🛠 · when: before J
 
 | Item | Why | How |
 |---|---|---|

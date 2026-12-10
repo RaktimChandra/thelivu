@@ -1,0 +1,89 @@
+# THL-TEST-002 · Test report, release 0.3.2
+
+10 December 2026 · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
+
+## 1. Summary
+
+| Kind of testing | What it checks | Result |
+|---|---|---|
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 55 test groups pass; API unit tests pass; portal 25 tests pass |
+| Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions | Pass |
+| Code coverage | Share of code run by the tests | API 80.5 % of statements; portal 79.7 % of statements |
+| End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
+| Black-box security | HTTP only, 259 checks: 42 routes × 5 roles, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 259 / 259 pass |
+| Acceptance (UAT), in a browser | 12 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 12 / 12 pass, no browser errors |
+| Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
+| Accessibility | axe WCAG 2.1 AA on all 10 portal pages (sign-in, roster, patient page, alerts, staff, clinics, audit, account, notices and agreements, acceptance screen) | No violations |
+| Dependency vulnerabilities | `govulncheck` (Go), `npm audit` (portal) | None found |
+| Secret scan (manual) | Files and full git history for keys, tokens, passwords, the signing key | None found |
+| Contract | Every served route is documented in OpenAPI 2.7.0 and allowed by CORS; example payloads match their schemas | Pass |
+| Visual review (manual) | App screens in three languages on a phone-sized web build; portal pages | Reviewed; issues found are fixed (section 4) |
+| Phone test plan (manual, to do) | 69 checks on real Android phones | For the clinical team (PHONE-TEST-PLAN) |
+
+## 2. How to run them
+
+| Suite | Command |
+|---|---|
+| App unit, contracts, calibration | `tools/check.sh` |
+| API unit + integration | `cd services/api && THELIVU_TEST_DATABASE_URL=postgres://... go test ./...` |
+| Portal | `cd apps/clinic-portal && npx vitest run` (coverage: `--coverage`) |
+| End-to-end | `tools/e2e/run.sh` |
+| Black-box security | `tools/blackbox/run.sh` |
+| Acceptance in a browser | `tools/uat/run.sh` (screenshots in `/tmp/thelivu-uat`) |
+| Load | `tools/load/README.md` |
+
+## 3. Acceptance stories (UAT), all passing
+
+1. Owner signs in and adds a subscribing clinic.
+2. Owner adds the clinic's admin.
+3. Owner fills in and publishes the clinic agreement, data processing agreement, staff terms and patient notice.
+4. Clinic admin must read and accept before working.
+5. Clinic admin enrols a patient and gets the hand-over card.
+6. Patient signs in, reads the notice naming their clinic, chooses research, trains, presses "not feeling well".
+7. Clinic sees today's training, the alert and the patient's choice; records the follow-up.
+8. Clinic records the signed form, signed by a legal representative with a witness.
+9. Clinic downloads everything held about the patient.
+10. Patient withdraws; clinic erases the identifying data; sign-in stops.
+11. Owner sees every clinic, every acceptance and the audit trail.
+12. Owner suspends the clinic; its staff can no longer sign in.
+
+## 4. Defects found by this round and fixed
+
+| # | Found by | Defect | Fix |
+|---|---|---|---|
+| 1 | Load test | Owner's all-clinics list did not answer within 60 s at 7.2 million answers; one clinic's list took 0.9 s and grew daily | Daily roll-up table kept up to date on upload (migration 0008): 0.5 s and 0.055 s |
+| 2 | Black-box | A malformed patient ID caused a server error (500) | Answers "not found" |
+| 3 | Black-box | Another clinic's patient's consent list answered with an empty list instead of "not found", and logged the attempt as a read | "Not found", like every other patient route |
+| 4 | Review | Production could start with the token key reused as the data key, or without the portal address | Refuses to start in production |
+| 5 | Acceptance | The production portal offered "Explore with synthetic demo data" to real staff | Hidden in production builds |
+| 6 | Acceptance | A patient enrolled minutes ago counted as "not seen for 3+ days" | Enrolment date considered |
+| 7 | Acceptance | In demo mode a newly enrolled patient vanished from the clinic's list | Fixed |
+| 8 | Acceptance | Activity showed the patient's own notice reading as a staff action under a raw ID | Staff actions in plain words; patient actions not duplicated |
+| 9 | Acceptance | Audit trail wording like "status patient (withdrawn)" | Every action in plain words |
+| 10 | Acceptance | Blanks inside bold text were not highlighted in document previews | Fixed |
+| 11 | Earlier review | An erased patient's sign-in caused a server error and revealed the ID existed | Same answer as an unknown ID |
+| 12 | Earlier review | Settings → Your data said "no notice" once the notice was read | Shows the current notice |
+| 13 | Earlier review | Timers firing into closed screens; emotion faces' open mouth failing to draw | Fixed; test log clean |
+| 14 | Earlier review | Translator notes shown to patients; awkward Tamil and Hindi grievance line | Fixed |
+
+## 5. Load test result (one API instance, one PostgreSQL 16, development machine)
+
+| Path | p50 | p95 |
+|---|---|---|
+| Owner list of every clinic's patients (2,000) | 511 ms | 601 ms |
+| Clinic list (40 patients) | 55 ms | 91 ms |
+| Patient progress, 30 days | 228 ms | 311 ms |
+| Patient outcomes | 20 ms | 31 ms |
+| Activity timeline, 30 days | 26 ms | 42 ms |
+| Clinic alerts | 9 ms | 16 ms |
+| Phone uploads, 50 answers each, 20 phones at once | 141 ms | 242 ms (132 uploads/s, 6,600 answers/s) |
+
+## 6. What is not tested yet, and why
+
+| Not tested | Why | Plan |
+|---|---|---|
+| Real Android phones of patients | Needs phones and people | Phone test plan, Phase 5 |
+| The production servers | Not rented yet | Smoke test + load test after hosting (roadmap 4.6, 4.11) |
+| An outside penetration test | Needs a paid firm | Roadmap 4.10 |
+| Usability with patients | Needs ethics approval | Pilot (Phase 5) |
+| Clinical effect | That is the study itself | The SCARF study |
