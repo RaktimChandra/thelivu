@@ -21,4 +21,4 @@ APIPID=$!
 WEBPID=$!
 trap 'kill $APIPID $WEBPID 2>/dev/null || true' EXIT
 for _ in $(seq 40); do curl -fs "http://127.0.0.1:$API_PORT/readyz" >/dev/null && break; sleep 0.25; done
-UAT_API="http://127.0.0.1:$API_PORT" UAT_WEB="http://localhost:$WEB_PORT" UAT_DB="$PG/$DB" python3 -I "$ROOT/tools/uat/uat.py"
+UAT_API="http://127.0.0.1:$API_PORT" UAT_WEB="http://localhost:$WEB_PORT" UAT_DB="$PG/$DB" python3 -P "$ROOT/tools/uat/uat.py"  # -P: no imports from the script folder; keeps the user site where pip may put Playwright
