@@ -153,6 +153,20 @@ static func margin(px := PAD, top := -1, bottom := -1) -> MarginContainer:
 	return m
 
 
+## The Thelivu mark (assets/brand, made by tools/brand/make_logo.py), `px` tall.
+static func logo(px: int, align := BoxContainer.ALIGNMENT_CENTER) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = align
+	var t := TextureRect.new()
+	t.texture = load("res://assets/brand/logo_256.png")
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(t)
+	return row
+
+
 static func spacer(expand := true, h := 0) -> Control:
 	var c := Control.new()
 	if expand:

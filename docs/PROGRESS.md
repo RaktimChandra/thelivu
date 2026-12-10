@@ -3,6 +3,12 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P27 Demo finger fixed for good, new logo; release 0.4.2 (app 0.3.3)
+
+- **Client report:** in the APK shown at the last meeting (late November), the instructions demo of "Quick Find" tapped the right row while the finger was drawn halfway to it. Cause: the finger's position ignored that the demo is shrunk into its card. The 9 December code divided by the demo's own scale, which still breaks if a parent is scaled. Now the target is mapped through the full transform chain every frame of the glide; the press happens only where the finger is; the finger fades out between taps.
+- **Tests:** every game's demo at three scales and offsets, and on the real instructions screen; with the old formula the test fails exactly as the client saw.
+- **Logo:** a lens of clarity with rising steps, generated from one script into every size: launcher (legacy, adaptive, themed), splash, language and sign-in screens, portal, web demo, store graphics, brand guide.
+
 ## 2026-12-10 · P26 Engineering P0 items, the 10,000-patient simulation; release 0.4.1
 
 - **Built:** study blinding, the owner's pseudonymous view, guardian consent for patients under 18 (migration 0011, API 2.9.0); indexes and query rewrites for scale (0012); one invoice per period in the database (0013).

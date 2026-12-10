@@ -17,7 +17,7 @@ button { font: inherit; cursor: pointer; }
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
 .side { background: var(--night); color: #dbe6ef; padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; }
-.brand img { width: 34px; height: 34px; }
+.brand img { width: 40px; height: 40px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
 .brand b { font-family: "Baloo 2"; font-size: 20px; color: #fff; }
 .brand small { display: block; color: #9fb6c9; font-size: 12px; margin-top: -4px; }
 .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: #c7d6e3; text-decoration: none; }

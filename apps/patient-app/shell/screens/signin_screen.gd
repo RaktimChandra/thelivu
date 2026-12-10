@@ -9,7 +9,9 @@ var _err: Label
 
 func build() -> void:
 	var b := page()
-	b.add_child(Ui.spacer(false, Ui.s(60)))
+	b.add_child(Ui.spacer(false, Ui.s(40)))
+	b.add_child(Ui.logo(Ui.s(112), BoxContainer.ALIGNMENT_BEGIN))
+	b.add_child(Ui.spacer(false, Ui.s(12)))
 	b.add_child(Ui.title(I18n.t("signin.title"), Ui.SIZE_XL, Ui.TEAL_DARK))
 	b.add_child(Ui.label(I18n.t("signin.sub"), Ui.SIZE_M, Ui.MUTED))
 	b.add_child(Ui.spacer(false, Ui.s(16)))

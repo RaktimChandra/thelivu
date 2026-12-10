@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+<defs>
+  <linearGradient id="tile" x1="0.15" y1="0" x2="0.85" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="0.55" stop-color="#1e7568"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#03241f" stop-opacity="0.45"/><stop offset="1" stop-color="#03241f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glass" cx="0.36" cy="0.3" r="0.78">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#e8f4f0"/><stop offset="1" stop-color="#a9d3c8"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
+    <stop offset="0" stop-color="#f6cf7c"/><stop offset="0.5" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </linearGradient>
+  <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <radialGradient id="goldnode" cx="0.35" cy="0.3" r="0.75">
+    <stop offset="0" stop-color="#ffe7b0"/><stop offset="0.45" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </radialGradient>
+  <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<rect width="1024" height="500" fill="url(#tile)"/><rect width="1024" height="220" fill="url(#gloss)"/>
+<ellipse cx="250" cy="406.3" rx="151.8" ry="26.400000000000002" fill="url(#shadow)"/>
+<circle cx="250" cy="238" r="165" fill="url(#rim)"/>
+<circle cx="250" cy="238" r="146.025" fill="#0d453d" fill-opacity="0.22"/>
+<circle cx="250" cy="239.98" r="142.725" fill="url(#glass)"/>
+<path d="M170.3,305.1 C197.7,268.7 214.7,260.8 242.0,253.9 S295.5,213.0 316.0,181.1" fill="none" stroke="url(#node)" stroke-width="17.1" stroke-linecap="round"/>
+<circle cx="170.3" cy="307.4" r="23.9" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="170.3" cy="305.1" r="23.9" fill="url(#node)"/>
+<circle cx="162.7" cy="296.8" r="6.7" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="242.0" cy="256.2" r="29.6" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="242.0" cy="253.9" r="29.6" fill="url(#node)"/>
+<circle cx="232.6" cy="243.6" r="8.3" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="316.0" cy="183.9" r="36.4" fill="#7a4e0c" fill-opacity="0.28"/>
+<circle cx="316.0" cy="181.1" r="36.4" fill="url(#goldnode)"/>
+<circle cx="305.8" cy="169.7" r="8.5" fill="#ffffff" fill-opacity="0.75"/>
+<path d="M356.9655172413793,99.17241379310343 Q359.55431034482757,131.8594827586207 392.2413793103448,134.44827586206895 Q359.55431034482757,137.03706896551722 356.9655172413793,169.72413793103448 Q354.37672413793103,137.03706896551722 321.6896551724138,134.44827586206895 Q354.37672413793103,131.8594827586207 356.9655172413793,99.17241379310343Z" fill="#fff6dd"/>
+<ellipse cx="192.0" cy="151.5" rx="71.1" ry="33.0" transform="rotate(-32 192.0 151.5)" fill="url(#spec)" opacity="0.85"/>
+<text x="470" y="230" font-family="'Baloo 2', Mukta, 'Noto Sans', sans-serif" font-weight="700" font-size="120" fill="#ffffff">Thelivu</text>
+<text x="474" y="306" font-family="'Baloo Thambi 2', 'Noto Sans Tamil', sans-serif" font-weight="600" font-size="54" fill="#f6e7c8">தெளிவு</text>
+<text x="474" y="366" font-family="Mukta, 'Noto Sans', sans-serif" font-size="30" fill="#d3eae4">Daily brain training,</text>
+<text x="474" y="404" font-family="Mukta, 'Noto Sans', sans-serif" font-size="30" fill="#d3eae4">guided by your care team</text>
+</svg>

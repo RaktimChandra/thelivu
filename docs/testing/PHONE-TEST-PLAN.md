@@ -1,8 +1,8 @@
-# THL-TEST-001 · Phone test plan (Android, release 0.3.2)
+# THL-TEST-001 · Phone test plan (Android, release 0.3.3)
 
 | | |
 |---|---|
-| Build | `thelivu-demo-0.3.2.apk` (versionCode 5), SHA-256 `f19a81f9…3c2450c5` |
+| Build | `thelivu-demo-0.3.3.apk` (versionCode 6), SHA-256 `45ced279…720db7e2` |
 | Phones | At least one low-end Android 9–11 phone (2–3 GB RAM) and one recent phone; both screen sizes if possible |
 | Data | Synthetic only. Use `THL-DEMO-01` and any 4-digit PIN such as `2468` |
 | Time | About 60–75 minutes for a full pass; the quick pass (sections 1–4 and 8) takes 20 minutes |
@@ -132,3 +132,12 @@ Use a build or phone with the clinic address set (DEPLOYMENT.md §5) and a patie
 ## Reporting
 
 For each ☐ that did not go as expected, note: phone model and Android version, language, task and level, what you did, what happened, and a screenshot. Send them to the engineering team; they go into the issue list with a severity (blocks training / confusing / cosmetic).
+
+
+## Added for 0.3.3
+
+| # | Check | Pass when |
+|---|---|---|
+| 70 | Open each game's instructions screen and watch the demo for two taps | The finger ends exactly on the button that then lights up; between taps it fades out |
+| 71 | Home screen and app drawer | The new Thelivu icon (gold-rimmed lens on teal) shows sharply; with Android 13 themed icons on, a clean single-colour version shows |
+| 72 | Cold start | The splash shows the new logo, then the app opens |

@@ -4,7 +4,9 @@ extends Screen
 
 func build() -> void:
 	var b := page()
-	b.add_child(Ui.spacer(false, Ui.s(80)))
+	b.add_child(Ui.spacer(false, Ui.s(56)))
+	b.add_child(Ui.logo(Ui.s(176)))
+	b.add_child(Ui.spacer(false, Ui.s(12)))
 	var logo := Ui.title("தெளிவு · Thelivu", Ui.SIZE_XL, Ui.TEAL_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 	b.add_child(logo)
 	b.add_child(Ui.label("Choose your language · மொழியைத் தேர்ந்தெடுக்கவும் · भाषा चुनें", Ui.SIZE_S, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))

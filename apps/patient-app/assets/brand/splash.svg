@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+  <linearGradient id="tile" x1="0.15" y1="0" x2="0.85" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="0.55" stop-color="#1e7568"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#03241f" stop-opacity="0.45"/><stop offset="1" stop-color="#03241f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glass" cx="0.36" cy="0.3" r="0.78">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#e8f4f0"/><stop offset="1" stop-color="#a9d3c8"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
+    <stop offset="0" stop-color="#f6cf7c"/><stop offset="0.5" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </linearGradient>
+  <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <radialGradient id="goldnode" cx="0.35" cy="0.3" r="0.75">
+    <stop offset="0" stop-color="#ffe7b0"/><stop offset="0.45" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </radialGradient>
+  <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+</defs><ellipse cx="512" cy="776.0" rx="276.0" ry="48.0" fill="url(#shadow)"/>
+<circle cx="512" cy="470" r="300" fill="url(#rim)"/>
+<circle cx="512" cy="470" r="265.5" fill="#0d453d" fill-opacity="0.22"/>
+<circle cx="512" cy="473.6" r="259.5" fill="url(#glass)"/>
+<path d="M367.2,592.1 C416.8,525.9 447.9,511.4 497.5,499.0 S594.8,424.5 632.0,366.6" fill="none" stroke="url(#node)" stroke-width="31.0" stroke-linecap="round"/>
+<circle cx="367.2" cy="596.2" r="43.4" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="367.2" cy="592.1" r="43.4" fill="url(#node)"/>
+<circle cx="353.3" cy="576.9" r="12.2" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="497.5" cy="503.1" r="53.8" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="497.5" cy="499.0" r="53.8" fill="url(#node)"/>
+<circle cx="480.3" cy="480.1" r="15.1" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="632.0" cy="371.7" r="66.2" fill="#7a4e0c" fill-opacity="0.28"/>
+<circle cx="632.0" cy="366.6" r="66.2" fill="url(#goldnode)"/>
+<circle cx="613.4" cy="345.9" r="15.5" fill="#ffffff" fill-opacity="0.75"/>
+<path d="M706.4827586206897,217.58620689655172 Q711.1896551724138,277.01724137931035 770.6206896551724,281.7241379310345 Q711.1896551724138,286.4310344827586 706.4827586206897,345.8620689655172 Q701.7758620689655,286.4310344827586 642.3448275862069,281.7241379310345 Q701.7758620689655,277.01724137931035 706.4827586206897,217.58620689655172Z" fill="#fff6dd"/>
+<ellipse cx="406.5" cy="312.8" rx="129.3" ry="60.0" transform="rotate(-32 406.5 312.8)" fill="url(#spec)" opacity="0.85"/>
+</svg>

@@ -11,6 +11,7 @@ const TIP := Vector2(0.42, 0.04)
 var _ripple := 0.0
 var _pos := Vector2(-200, -200)
 var _photo: Texture2D
+var _tween: Tween
 
 
 func _ready() -> void:
@@ -22,15 +23,39 @@ func _ready() -> void:
 
 
 func move_to(dest: Vector2, dur: float, on_arrive: Callable) -> void:
+	glide_to(func() -> Vector2: return dest, dur, on_arrive)
+
+
+## Glide towards a point that is read again every frame, so the finger follows a
+## target that moves or resizes during the glide, and lands exactly on it.
+func glide_to(dest: Callable, dur: float, on_arrive: Callable) -> void:
 	if _pos.x < -100:
 		_pos = Vector2(size.x * 0.6, size.y + 60)
-	var tw := create_tween()
-	tw.tween_method(_set_pos, _pos, dest, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	var from := _pos
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	var tw := _tween
+	# Fade in as it sets off, glide (following the target), tap, then fade out, so
+	# between taps the finger never rests over something it is not about to press.
+	tw.tween_property(self, "modulate:a", 1.0, 0.12)
+	tw.tween_method(func(t: float): _set_pos(from.lerp(dest.call(), t)), 0.0, 1.0, dur) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ripple = 0.001
 		on_arrive.call())
 	tw.tween_method(func(v): _ripple = v; queue_redraw(), 0.001, 1.0, 0.45)
 	tw.tween_callback(func(): _ripple = 0.0; queue_redraw())
+	tw.tween_property(self, "modulate:a", 0.0, 0.25)
+
+
+func snap_to(p: Vector2) -> void:
+	_set_pos(p)
+
+
+## The fingertip, in the hand's own (= the module's) coordinates.
+func point() -> Vector2:
+	return _pos
 
 
 func _set_pos(v: Vector2) -> void:

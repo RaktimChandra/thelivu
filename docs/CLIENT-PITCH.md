@@ -4,7 +4,7 @@ About 25 minutes: 3 to open, 8 for the phone app, 8 for the clinic portal, 3 for
 
 ## Before the meeting (checklist)
 
-- Your phone: `thelivu-demo-0.3.2.apk` installed, battery full, volume up, Do Not Disturb on. Open the app once so it is not starting cold.
+- Your phone: `thelivu-demo-0.3.3.apk` installed (new logo on the home screen; uninstall nothing, it updates in place), battery full, volume up, Do Not Disturb on. Open the app once so it is not starting cold.
 - A second phone or the client's phone ready for them to try (A1 in HANDOVER).
 - Laptop: the clinic portal demo open in a browser tab (see "Opening the portal demo" at the end), zoom at 110 %, other tabs closed.
 - Printed: the status report and the cost summary (COSTS.md §1).

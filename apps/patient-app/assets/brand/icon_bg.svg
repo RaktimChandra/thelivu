@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
+<defs>
+  <linearGradient id="tile" x1="0.15" y1="0" x2="0.85" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="0.55" stop-color="#1e7568"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#03241f" stop-opacity="0.45"/><stop offset="1" stop-color="#03241f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glass" cx="0.36" cy="0.3" r="0.78">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#e8f4f0"/><stop offset="1" stop-color="#a9d3c8"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
+    <stop offset="0" stop-color="#f6cf7c"/><stop offset="0.5" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </linearGradient>
+  <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <radialGradient id="goldnode" cx="0.35" cy="0.3" r="0.75">
+    <stop offset="0" stop-color="#ffe7b0"/><stop offset="0.45" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </radialGradient>
+  <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+</defs><rect width="432" height="432" fill="url(#tile)"/><rect width="432" height="200" fill="url(#gloss)"/>
+</svg>

@@ -35,6 +35,8 @@ var _res := {}
 var _extra_measures := {}
 ## Demo mode: the module plays itself with an animated hand (instructions without text, R14).
 var demo := false
+## Demo mode: the hand has reached `target` and is about to press it.
+signal demo_arrived(target: Control)
 var _hand: DemoHand
 
 
@@ -90,6 +92,13 @@ func play_demo(_area: Control) -> void:
 
 
 ## In demo mode, move the hand to `target` and press it after `delay` seconds.
+##
+## The hand lives in this module's own coordinates, while the demo is shown
+## shrunk into the instructions card (and any parent may be scaled or moved).
+## Every frame of the glide the target's centre is mapped back through the full
+## transform chain, so the finger always ends on the button that is pressed,
+## at any size. The press happens only if the finger is on the target; a client
+## demo once showed the finger halfway to the right row (APK of November 2026).
 func demo_tap(target: Control, delay := 1.1) -> void:
 	if not demo or target == null:
 		return
@@ -97,10 +106,24 @@ func demo_tap(target: Control, delay := 1.1) -> void:
 	after(delay, func():
 		if _hand == null or not is_instance_valid(target):
 			return
-		var dest := (target.get_global_rect().get_center() - get_global_rect().position) / maxf(0.001, scale.x)
-		_hand.move_to(dest, 0.55, func():
-			if tok == _token and is_instance_valid(target) and target is BaseButton and not (target as BaseButton).disabled:
+		_hand.glide_to(func() -> Vector2: return demo_point(target), 0.55, func():
+			if tok != _token or not is_instance_valid(target):
+				return
+			_hand.snap_to(demo_point(target))
+			demo_arrived.emit(target)
+			if target is BaseButton and not (target as BaseButton).disabled:
 				(target as BaseButton).pressed.emit()))
+
+
+## The centre of `target`, in this module's local coordinates (where the hand is drawn).
+func demo_point(target: Control) -> Vector2:
+	var centre_global := target.get_global_transform() * (target.size * 0.5)
+	return get_global_transform().affine_inverse() * centre_global
+
+
+## The hand's fingertip, in global coordinates (for tests).
+func demo_hand_global() -> Vector2:
+	return get_global_transform() * _hand.point() if _hand else Vector2(-1, -1)
 
 
 # ------------------------------------------------------------------ API for modules

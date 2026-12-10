@@ -1,6 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
-  <circle cx="216" cy="216" r="96" fill="none" stroke="#e8f0ee" stroke-width="22"/>
-  <circle cx="216" cy="216" r="46" fill="#f6e7c8"/>
-  <circle cx="216" cy="216" r="22" fill="#d49a33"/>
-  <path d="M284 148 L303 129" stroke="#d49a33" stroke-width="17" stroke-linecap="round"/>
+<defs>
+  <linearGradient id="tile" x1="0.15" y1="0" x2="0.85" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="0.55" stop-color="#1e7568"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#03241f" stop-opacity="0.45"/><stop offset="1" stop-color="#03241f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glass" cx="0.36" cy="0.3" r="0.78">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#e8f4f0"/><stop offset="1" stop-color="#a9d3c8"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
+    <stop offset="0" stop-color="#f6cf7c"/><stop offset="0.5" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </linearGradient>
+  <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2b9483"/><stop offset="1" stop-color="#0d453d"/>
+  </linearGradient>
+  <radialGradient id="goldnode" cx="0.35" cy="0.3" r="0.75">
+    <stop offset="0" stop-color="#ffe7b0"/><stop offset="0.45" stop-color="#d49a33"/><stop offset="1" stop-color="#a86f17"/>
+  </radialGradient>
+  <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+</defs><ellipse cx="216" cy="336.56" rx="117.76" ry="20.48" fill="url(#shadow)"/>
+<circle cx="216" cy="206" r="128" fill="url(#rim)"/>
+<circle cx="216" cy="206" r="113.28" fill="#0d453d" fill-opacity="0.22"/>
+<circle cx="216" cy="207.536" r="110.72" fill="url(#glass)"/>
+<path d="M154.2,258.1 C175.4,229.8 188.6,223.7 209.8,218.4 S251.3,186.6 267.2,161.9" fill="none" stroke="url(#node)" stroke-width="13.2" stroke-linecap="round"/>
+<circle cx="154.2" cy="259.8" r="18.5" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="154.2" cy="258.1" r="18.5" fill="url(#node)"/>
+<circle cx="148.3" cy="251.6" r="5.2" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="209.8" cy="220.1" r="23.0" fill="#0d453d" fill-opacity="0.25"/>
+<circle cx="209.8" cy="218.4" r="23.0" fill="url(#node)"/>
+<circle cx="202.5" cy="210.3" r="6.4" fill="#ffffff" fill-opacity="0.45"/>
+<circle cx="267.2" cy="164.1" r="28.2" fill="#7a4e0c" fill-opacity="0.28"/>
+<circle cx="267.2" cy="161.9" r="28.2" fill="url(#goldnode)"/>
+<circle cx="259.3" cy="153.0" r="6.6" fill="#ffffff" fill-opacity="0.75"/>
+<path d="M298.9793103448276,98.30344827586207 Q300.98758620689654,123.6606896551724 326.34482758620686,125.66896551724138 Q300.98758620689654,127.67724137931035 298.9793103448276,153.0344827586207 Q296.9710344827586,127.67724137931035 271.6137931034483,125.66896551724138 Q296.9710344827586,123.6606896551724 298.9793103448276,98.30344827586207Z" fill="#fff6dd"/>
+<ellipse cx="171.0" cy="138.9" rx="55.2" ry="25.6" transform="rotate(-32 171.0 138.9)" fill="url(#spec)" opacity="0.85"/>
 </svg>
