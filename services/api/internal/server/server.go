@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/RaktimChandra/thelivu/services/api/internal/appver"
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
@@ -32,6 +33,7 @@ type Server struct {
 	log *slog.Logger
 	now func() time.Time
 	box *auth.SecretBox
+	met *httpx.Metrics
 }
 
 func New(cfg config.Config, d *db.DB, log *slog.Logger) *Server {
@@ -43,7 +45,7 @@ func New(cfg config.Config, d *db.DB, log *slog.Logger) *Server {
 	if err != nil {
 		panic(err) // only fails on an AES implementation error
 	}
-	return &Server{cfg: cfg, db: d, log: log, now: time.Now, box: box}
+	return &Server{cfg: cfg, db: d, log: log, now: time.Now, box: box, met: httpx.NewMetrics()}
 }
 
 var (
@@ -61,6 +63,8 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", s.ready)
+	mux.HandleFunc("GET /v1/app/status", s.appStatus)
+	mux.HandleFunc("GET /metrics", s.metrics)
 
 	mux.HandleFunc("POST /v1/auth/patient/login", s.patientLogin)
 	mux.HandleFunc("POST /v1/auth/staff/login", s.staffLogin)
@@ -85,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
 
 	s.accountRoutes(mux, req)
+	s.mailRoutes(mux, req)
 	s.twoFactorRoutes(mux, req)
 	s.legalRoutes(mux, req)
 	s.launchRoutes(mux, req)
@@ -95,9 +100,39 @@ func (s *Server) Handler() http.Handler {
 			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login",
 				"/v1/auth/staff/password/forgot", "/v1/auth/staff/password/reset"}, h)
 	}
+	h = s.appVersionGate(h)
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
+	h = s.met.Middleware(h)
 	return httpx.Logging(s.log, h)
+}
+
+// APIVersion is the contract version (contracts/openapi.yaml info.version).
+const APIVersion = "2.10.0"
+
+// appStatus tells the patient app, before or after sign-in, the lowest app version
+// this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
+func (s *Server) appStatus(w http.ResponseWriter, r *http.Request) {
+	httpx.JSON(w, 200, map[string]any{"api_version": APIVersion, "min_app_version": s.cfg.MinAppVersion,
+		"update_required": appver.TooOld(r, s.cfg.MinAppVersion)})
+}
+
+// appVersionGate answers 426 to patient-app requests from versions below the
+// minimum. Training keeps working offline on the phone and stays queued; the app
+// asks the patient to update, and the updated app sends the queue.
+func (s *Server) appVersionGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		patientPath := p == "/v1/auth/patient/login" || strings.HasPrefix(p, "/v1/me/") ||
+			p == "/v1/telemetry/trials:batch" || p == "/v1/events:batch"
+		if patientPath && appver.TooOld(r, s.cfg.MinAppVersion) {
+			httpx.JSON(w, http.StatusUpgradeRequired, map[string]any{"type": "about:blank", "title": "Update required", "status": 426,
+				"code": "update_required", "min_app_version": s.cfg.MinAppVersion,
+				"detail": "this version of the Thelivu app is too old; please update it"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
@@ -132,6 +167,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &pg) && pg.Code == "53400":
 		httpx.JSON(w, http.StatusConflict, map[string]any{"type": "about:blank", "title": "Patient limit reached", "status": 409,
 			"code": "patient_limit", "detail": pg.Message + "; withdraw a patient or ask Thelivu to raise the limit"})
+	case errors.As(err, &pg) && pg.Code == "TL429":
+		httpx.Problem(w, r, http.StatusTooManyRequests, "Too many links", pg.Message)
 	case errors.As(err, &pg) && pg.Code == "23505":
 		httpx.Problem(w, r, http.StatusConflict, "Conflict", pg.ConstraintName)
 	default:
@@ -170,7 +207,12 @@ func (s *Server) patientLogin(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		ok = status == "active" && auth.CheckSecret(hash, in.PIN)
-		_, err = tx.Exec(r.Context(), `select auth_patient_result($1, $2)`, pid, ok)
+		if _, err = tx.Exec(r.Context(), `select auth_patient_result($1, $2)`, pid, ok); err != nil || !ok {
+			return err
+		}
+		if v := appver.From(r); v != "" {
+			_, err = tx.Exec(r.Context(), `select auth_patient_app_version($1, $2)`, pid, v)
+		}
 		return err
 	})
 	if err != nil {
@@ -280,6 +322,11 @@ func (s *Server) ingestTrials(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, http.StatusUnprocessableEntity, "Invalid batch", "send 1 to 500 trials")
 		return
 	}
+	// A phone with a wrong clock: correct each row by the difference (GAP G-010).
+	if d, ok := appver.Skew(r, s.now()); ok {
+		b.ShiftClock(d)
+		s.log.Info("phone clock corrected", "request_id", httpx.RequestID(r.Context()), "patient", p.PatientID, "skew_s", int(d.Seconds()))
+	}
 	// Rows that can never be valid are reported and left out; the valid rows are
 	// stored. Refusing the whole batch would leave the phone retrying it forever.
 	problems := b.Validate(s.now())
@@ -328,6 +375,9 @@ func (s *Server) ingestEvents(w http.ResponseWriter, r *http.Request) {
 	if len(b.Events) == 0 || len(b.Events) > events.MaxBatch {
 		httpx.Problem(w, r, http.StatusUnprocessableEntity, "Invalid batch", "send 1 to 500 events")
 		return
+	}
+	if d, ok := appver.Skew(r, s.now()); ok {
+		b.ShiftClock(d)
 	}
 	problems := b.Validate(s.now())
 	rejected := rejectedList(problems)
@@ -719,17 +769,18 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
 		Kind        string    `json:"kind"`
 		Context     string    `json:"context"`
 		CreatedAt   time.Time `json:"created_at"`
+		Escalation  int16     `json:"escalation_level"` // 1: clinic admins emailed; 2: the owner too
 	}
 	var out []alert
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select a.id, a.patient_id, p.display_name, a.kind, a.context, a.created_at
+		rows, err := tx.Query(r.Context(), `select a.id, a.patient_id, p.display_name, a.kind, a.context, a.created_at, a.escalation_level
 			from alerts a join patients p on p.id = a.patient_id where a.acknowledged_at is null order by a.created_at desc limit 200`)
 		if err != nil {
 			return err
 		}
 		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (alert, error) {
 			var a alert
-			err := r.Scan(&a.ID, &a.PatientID, &a.DisplayName, &a.Kind, &a.Context, &a.CreatedAt)
+			err := r.Scan(&a.ID, &a.PatientID, &a.DisplayName, &a.Kind, &a.Context, &a.CreatedAt, &a.Escalation)
 			return a, err
 		})
 		return err

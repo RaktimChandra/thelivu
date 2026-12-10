@@ -9,6 +9,7 @@ const SCREENS := {
 	"library": preload("res://shell/screens/library_screen.gd"),
 	"progress": preload("res://shell/screens/progress_screen.gd"),
 	"settings": preload("res://shell/screens/settings_screen.gd"),
+	"credits": preload("res://shell/screens/credits_screen.gd"),
 	"game": preload("res://shell/screens/game_screen.gd"),
 	"rest": preload("res://shell/screens/rest_screen.gd"),
 	"session_done": preload("res://shell/screens/session_done_screen.gd"),

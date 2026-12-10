@@ -8,6 +8,9 @@ import Patients from "./pages/Patients";
 import Alerts from "./pages/Alerts";
 import Staff from "./pages/Staff";
 import Clinics from "./pages/Clinics";
+import Email from "./pages/Email";
+import ProgressReport from "./pages/ProgressReport";
+import Help from "./pages/Help";
 import Account from "./pages/Account";
 import Audit from "./pages/Audit";
 import Agreements from "./pages/Agreements";
@@ -69,10 +72,12 @@ export default function App() {
           <NavLink to="/alerts">Safety alerts</NavLink>
           {admin && <NavLink to="/staff">Staff</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
+          {session.role === "platform_admin" && <NavLink to="/email">Email delivery</NavLink>}
           {admin && <NavLink to="/billing">Billing</NavLink>}
           {admin && <NavLink to="/audit">Audit trail</NavLink>}
           <NavLink to="/legal">{session.role === "platform_admin" ? "Notices & agreements" : "Agreements"}</NavLink>
           <NavLink to="/account">My account</NavLink>
+          <NavLink to="/help">Help</NavLink>
         </nav>
         <div className="who">
           {session.name}<br />
@@ -91,15 +96,18 @@ export default function App() {
         <Routes>
           <Route path="/patients" element={<Patients session={session} />} />
           <Route path="/patients/:id" element={<PatientDetail session={session} />} />
+          <Route path="/patients/:id/report" element={<ProgressReport session={session} />} />
           <Route path="/alerts" element={<Alerts session={session} />} />
           {admin && <Route path="/staff" element={<Staff session={session} />} />}
           {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
+          {session.role === "platform_admin" && <Route path="/email" element={<Email session={session} />} />}
           <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
           {admin && <Route path="/audit" element={<Audit session={session} />} />}
           {admin && <Route path="/overview" element={<Overview session={session} />} />}
           {admin && <Route path="/billing" element={<Billing session={session} />} />}
           {admin && <Route path="/billing/invoices/:id" element={<InvoiceView session={session} />} />}
           <Route path="/legal" element={<Legal session={session} />} />
+          <Route path="/help" element={<Help session={session} />} />
           <Route path="*" element={<Navigate to={session.role === "platform_admin" ? "/overview" : "/patients"} replace />} />
         </Routes>
         </Suspense>

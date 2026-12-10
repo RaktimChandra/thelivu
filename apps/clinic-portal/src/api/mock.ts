@@ -44,6 +44,7 @@ export function mockPatients(today = new Date(), clinic = 0): PatientSummary[] {
       signed_in_today: signed,
       open_alerts: i === 3 ? 1 : 0,
       enrolled_at: new Date(today.getTime() - 40 * 86400e3).toISOString(),
+      app_version: i % 5 === 4 ? "0.3.3" : "0.3.4",
       clinic_id: DEMO_CLINICS[clinic].id,
       clinic_name: DEMO_CLINICS[clinic].name,
     };
@@ -91,7 +92,10 @@ export function mockProgress(patientId: string, days = 30, today = new Date()): 
 export function mockAlerts(today = new Date()): Alert[] {
   return [{
     id: 1, patient_id: "00000000-0000-4000-8000-000000000004", display_name: "Suresh", kind: "not_well",
-    context: "game:d3_update_basket", created_at: new Date(today.getTime() - 2.5 * 3600e3).toISOString(),
+    context: "game:d3_update_basket", created_at: new Date(today.getTime() - 2.5 * 3600e3).toISOString(), escalation_level: 0,
+  }, {
+    id: 2, patient_id: "00000000-0000-4000-8000-000000000003", display_name: "Lakshmi", kind: "missed_days",
+    context: "last played 4 days ago", created_at: new Date(today.getTime() - 27 * 3600e3).toISOString(), escalation_level: 1,
   }];
 }
 

@@ -78,3 +78,78 @@ func firstName(n string) string {
 	}
 	return n
 }
+
+// InviteEmail: a new staff member chooses their own password (GAP G-097).
+func InviteEmail(name, clinic, link string, hours int) (subject, body string) {
+	subject = "Your Thelivu clinic portal account"
+	where := "the Thelivu clinic portal"
+	if c := strings.TrimSpace(clinic); c != "" {
+		where = "the Thelivu clinic portal for " + c
+	}
+	body = fmt.Sprintf(`Hello %s,
+
+An account has been made for you on %s. Open this link within %d hours and choose your password:
+
+%s
+
+The link works once. After that, sign in at the portal with this email address and your new password. If the link has expired, ask your clinic administrator to send a new one, or use "Forgot password" on the sign-in page.
+
+If you were not expecting this, ignore this email.`, firstName(name), where, hours, link) + footer
+	return
+}
+
+// AdminLinkEmail: an administrator sent a set-password link (GAP G-019).
+func AdminLinkEmail(name, link string, minutes int) (subject, body string) {
+	subject = "Set a new Thelivu password"
+	body = fmt.Sprintf(`Hello %s,
+
+Your clinic administrator has sent you a link to set a new password for the Thelivu clinic portal. Open it within %d minutes:
+
+%s
+
+The link works once. Your authenticator code is still needed when you sign in. If you did not ask your administrator for this, tell them.`, firstName(name), minutes, link) + footer
+	return
+}
+
+// EscalationEmail: an alert has not been followed up (GAP G-061). Level 1 goes to
+// the clinic's administrators with the patient's Thelivu ID; level 2 to the owner
+// with the patient's pseudonym only.
+func EscalationEmail(level int, clinic, kind, patient string, hours int, portal string) (subject, body string) {
+	what := map[string]string{
+		"not_well":         `pressed "I'm not feeling well"`,
+		"missed_days":      "has stopped playing",
+		"performance_drop": "showed a drop in performance",
+	}[kind]
+	if what == "" {
+		what = "raised an alert"
+	}
+	portal = strings.TrimRight(portal, "/")
+	clinic = oneLine(clinic)
+	if level >= 2 {
+		subject = fmt.Sprintf("Thelivu: an alert at %s has been open for %d hours", clinic, hours)
+		body = fmt.Sprintf(`An alert at %s has not been followed up for %d hours: patient %s %s.
+
+The clinic's staff and administrators have been emailed. Please contact the clinic's administrator so that someone follows it up and records it in the portal:
+
+%s/#/clinics`, clinic, hours, patient, what, portal) + footer
+		return
+	}
+	subject = fmt.Sprintf("Thelivu: an alert needs follow-up (%d hours open)", hours)
+	body = fmt.Sprintf(`Patient %s %s %d hours ago, and nobody has recorded a follow-up yet.
+
+As an administrator of %s, please make sure someone follows it up today and records it in the portal:
+
+%s/#/alerts
+
+If nobody records a follow-up, the owner of the service is told next.`, patient, what, hours, clinic, portal) + footer
+	return
+}
+
+// oneLine keeps a value that goes into a subject line on one line, and short.
+func oneLine(v string) string {
+	v = strings.Join(strings.Fields(v), " ")
+	if r := []rune(v); len(r) > 80 {
+		v = string(r[:80])
+	}
+	return v
+}

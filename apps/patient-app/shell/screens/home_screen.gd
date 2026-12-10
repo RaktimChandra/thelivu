@@ -10,6 +10,10 @@ func build() -> void:
 	var b := page("", false, true)
 	var d := Store.day()
 	var s := Store.settings()
+	if Api.update_required() != "" or Telemetry.backlog_large():
+		var note := Ui.card(Color("fbe9c8"), 22, 18, Color("e2b35c"))
+		note.add_child(Ui.label(I18n.t("home.update" if Api.update_required() != "" else "settings.queue_full"), Ui.SIZE_S, Color("6a4a0e")))
+		b.add_child(note)
 	b.add_child(Ui.label(I18n.t("home.hello", {"name": App.display_name()}), Ui.SIZE_M, Ui.MUTED))
 	b.add_child(Ui.title(I18n.t("home.done_today") if d.complete else I18n.t("home.ready"), Ui.SIZE_XL))
 

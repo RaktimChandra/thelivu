@@ -7,10 +7,13 @@ import "@fontsource/baloo-2/600.css";
 import "./styles.css";
 import App from "./App";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
-  </React.StrictMode>,
-);
+// index.html has already told users of a too-old browser to update it: leave that message in place.
+if (!(window as { __thelivuUnsupported?: boolean }).__thelivuUnsupported) {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </React.StrictMode>,
+  );
+}

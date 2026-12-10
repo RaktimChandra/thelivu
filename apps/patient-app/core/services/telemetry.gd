@@ -9,6 +9,13 @@ const QUEUE_PATH := "user://telemetry_queue.jsonl"
 const EVENTS_PATH := "user://events_queue.jsonl"
 const EVENT_TYPES := ["block", "strategy_response", "transfer_log", "hint", "readiness", "break_offer", "session"]
 const BATCH_SIZE := 200
+## Offline queue limits (GAP G-009). A phone offline for weeks keeps everything: once
+## a queue passes QUEUE_LIMIT rows, its oldest rows move into compressed archive files
+## (about a tenth of the size) that are sent once the live queues are empty.
+const QUEUE_LIMIT := 30000
+const ARCHIVE_DIR := "user://archive"
+## Above this many rows waiting, the app asks the patient to get online.
+const BACKLOG_WARN := 20000
 const REQUIRED := ["event_id", "session_id", "module_id", "module_version", "theme_id", "level",
 	"index", "practice", "outcome", "correct", "rt_ms", "t_onset_ms", "recorded_at"]
 
@@ -63,6 +70,79 @@ func _append(path: String, row: Dictionary) -> void:
 	if f:
 		f.seek_end()
 		f.store_line(JSON.stringify(row))
+		var big := f.get_length() > QUEUE_LIMIT * 300   # cheap size check before counting lines
+		f.close()
+		if big:
+			archive_overflow(path)
+
+
+## Move a queue's oldest rows, beyond QUEUE_LIMIT, into a compressed archive file.
+## Returns how many rows were moved. Nothing is ever deleted here.
+func archive_overflow(path: String, limit := QUEUE_LIMIT) -> int:
+	if not FileAccess.file_exists(path):
+		return 0
+	var lines := FileAccess.get_file_as_string(path).split("\n", false)
+	if lines.size() <= limit:
+		return 0
+	var n := lines.size() - limit
+	DirAccess.make_dir_recursive_absolute(ARCHIVE_DIR)
+	var kind := "events" if path == EVENTS_PATH else "trials"
+	var name := "%s/%s_%d_%s.jsonl.gz" % [ARCHIVE_DIR, kind, int(Time.get_unix_time_from_system()), _uuid().left(8)]
+	var gz := FileAccess.open_compressed(name, FileAccess.WRITE, FileAccess.COMPRESSION_GZIP)
+	if gz == null:
+		return 0   # cannot write (storage full): keep the queue as it is
+	gz.store_string("\n".join(lines.slice(0, n)) + "\n")
+	gz.close()
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("\n".join(lines.slice(n)) + "\n")
+	f.close()
+	return n
+
+
+## Rows waiting in archive files (counted from their names' sizes would be wrong,
+## so they are read; archives exist only after weeks offline).
+func archived_count() -> int:
+	var n := 0
+	for name in _archives():
+		var gz := FileAccess.open_compressed(name, FileAccess.READ, FileAccess.COMPRESSION_GZIP)
+		if gz:
+			n += gz.get_as_text().count("\n")
+	return n
+
+
+func backlog_large() -> bool:
+	return not _archives().is_empty() or pending_count() + pending_events() > BACKLOG_WARN
+
+
+func _archives() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not DirAccess.dir_exists_absolute(ARCHIVE_DIR):
+		return out
+	for f in DirAccess.get_files_at(ARCHIVE_DIR):
+		if f.ends_with(".jsonl.gz"):
+			out.append(ARCHIVE_DIR + "/" + f)
+	out.sort()   # oldest first (the name starts with the time)
+	return out
+
+
+## Once the live queues are empty, put the oldest archive back in front of its
+## queue so the normal upload sends it. Returns true if one was restored.
+func restore_archive() -> bool:
+	var names := _archives()
+	if names.is_empty() or pending_count() > 0 or pending_events() > 0:
+		return false
+	var name := names[0]
+	var gz := FileAccess.open_compressed(name, FileAccess.READ, FileAccess.COMPRESSION_GZIP)
+	if gz == null:
+		return false
+	var text := gz.get_as_text()
+	gz.close()
+	var path := EVENTS_PATH if name.get_file().begins_with("events_") else QUEUE_PATH
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+	DirAccess.remove_absolute(name)
+	return true
 
 
 func pending_events() -> int:
@@ -83,12 +163,13 @@ func pending_count() -> int:
 func sync(api_base: String, token: String) -> void:
 	if _sending or api_base == "":
 		return
+	restore_archive()
 	for q in [[QUEUE_PATH, "/v1/telemetry/trials:batch", "trials"], [EVENTS_PATH, "/v1/events:batch", "events"]]:
 		var batch := _read_batch(q[0])
 		if batch.is_empty():
 			continue
 		_sending = true
-		var headers := ["Content-Type: application/json", "Authorization: Bearer " + token]
+		var headers := Api.headers(token)
 		# Send the lines exactly as stored: re-stringifying parsed JSON would turn every
 		# integer into a float ("level": 2.0), which the API's typed decoder rejects.
 		var body := '{"%s":[%s]}' % [q[2], ",".join(PackedStringArray(batch))]
@@ -121,6 +202,7 @@ func _on_sent(_result: int, code: int, _headers: PackedStringArray, _body: Packe
 	# 400/413/422: the batch itself can never be accepted; keep it on the phone in a
 	# set-aside file instead of retrying it forever and blocking everything behind it.
 	# Anything else (offline, 401, 429, 5xx): keep it queued and try again later.
+	Api.note_version_answer(code, JSON.parse_string(_body.get_string_from_utf8()) if _body.size() > 0 else null)
 	var permanent := code == 400 or code == 413 or code == 422
 	if (code < 200 or code >= 300) and not permanent:
 		return
@@ -140,7 +222,7 @@ func _on_sent(_result: int, code: int, _headers: PackedStringArray, _body: Packe
 		f.store_line(l)
 	f.close()
 	var args: Array = get_meta("sync_args", [])
-	if args.size() == 2 and (pending_count() > 0 or pending_events() > 0):
+	if args.size() == 2 and (pending_count() > 0 or pending_events() > 0 or not _archives().is_empty()):
 		sync.call_deferred(args[0], args[1])
 
 

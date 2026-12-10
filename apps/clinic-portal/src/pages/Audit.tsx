@@ -2,7 +2,34 @@
 // clinic; the platform admin sees all. Rows cannot be edited or deleted.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { AuditEntry, Session } from "../api/types";
+import { launchApi } from "../api/launch";
+import type { AuditEntry, OwnerAccess, Session } from "../api/types";
+
+const LOOKED: Record<string, string> = {
+  patient_progress: "progress", patient_outcomes: "outcomes", patient_activity: "activity", patient_consents: "consent record", patient: "record",
+};
+
+/** Every time the service owner opened one of this clinic's patients' records (GAP G-102). */
+function OwnerAccessCard({ session }: { session: Session }) {
+  const owner = session.role === "platform_admin";
+  const [rows, setRows] = useState<OwnerAccess[] | null>(null);
+  useEffect(() => { launchApi.ownerAccess(session).then(setRows).catch(() => setRows([])); }, [session]);
+  if (!rows) return null;
+  return (
+    <div className={`card ${rows.length ? "review" : ""}`} style={{ marginBottom: 16 }} role="region" aria-label="Service owner's access to patient records">
+      <h2>{owner ? "Patient records you opened" : "The service owner's access to your patients"} (last 30 days)</h2>
+      <div className="sub">{owner
+        ? "Each clinic's administrators see this same list for their own patients. Open a patient's record only when support or safety needs it."
+        : "The owner of the Thelivu service can open a patient's record for support or safety reasons. Every time they do, it is listed here for you to review."}</div>
+      {rows.length === 0 ? <div className="sub" style={{ marginTop: 8 }}><b>None.</b></div> :
+        <table className="tbl" style={{ marginTop: 8 }}>
+          <thead><tr><th>When</th>{owner ? <th>Clinic</th> : <th>Who</th>}<th>Patient</th><th>Looked at</th></tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}><td>{new Date(r.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+            <td>{owner ? r.clinic : r.owner}</td><td>{r.patient}</td><td>{LOOKED[r.what] ?? r.what.replace(/_/g, " ")}</td></tr>)}</tbody>
+        </table>}
+    </div>
+  );
+}
 
 const KIND: Record<string, string> = {
   patient_notice: "patient privacy notice", clinic_agreement: "clinic agreement", data_processing_agreement: "data processing agreement",
@@ -45,6 +72,17 @@ export function describe(e: AuditEntry): string {
     case "edit legal_document": return `edited the ${KIND[a] ?? words(a)} draft`;
     case "publish legal_document": return "published a document";
     case "accept legal_document": return `accepted the ${KIND[a] ?? words(a)} (version ${b})`;
+    case "password_link_sent staff": return "emailed a staff member a set-password link";
+    case "password_reset_requested staff": return "asked for a password reset link";
+    case "password_reset staff": return "set a new password with an emailed link";
+    case "escalated alert": return a === "2" ? "an unanswered alert was emailed to the service owner" : "an unanswered alert was emailed to the clinic's administrators";
+    case "suppress email": return `stopped emails to an address (${a === "manual" ? "blocked by the owner" : a === "complaint" ? "marked as spam" : "it bounced"})`;
+    case "unsuppress email": return "allowed emails to a blocked address again";
+    case "retry email": return "sent a failed email again";
+    case "receipt invoice": return "recorded a payment";
+    case "receipt_removed invoice": return `removed a payment (${a})`;
+    case "credit_note invoice": return `issued credit note ${a}`;
+    case "report billing": return `opened the revenue report (${words(a)})`;
   }
   return `${words(verb)} ${words(e.entity)}${a ? ` (${words(a)})` : ""}`;
 }
@@ -61,6 +99,7 @@ export default function Audit({ session }: { session: Session }) {
     <>
       <div className="head"><div><h1>Audit trail</h1><div className="sub">Every view and change of patient data, consent, accounts and exports. Entries cannot be edited or deleted.</div></div></div>
       {error && <div className="card msg err">{error}</div>}
+      <OwnerAccessCard session={session} />
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead><tr><th>When</th><th>Who</th><th>Role</th><th>What</th><th>Record</th></tr></thead>

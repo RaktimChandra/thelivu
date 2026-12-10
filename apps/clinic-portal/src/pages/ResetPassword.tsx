@@ -52,6 +52,8 @@ export default function ResetPassword() {
   const loc = useLocation();
   const nav = useNavigate();
   const [token] = useState(() => new URLSearchParams(loc.search).get("token") ?? "");
+  // An invitation link (GAP G-097) carries welcome=1: same form, welcoming words.
+  const [welcome] = useState(() => new URLSearchParams(loc.search).get("welcome") === "1");
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const [state, setState] = useState<"form" | "done">("form");
@@ -70,19 +72,22 @@ export default function ResetPassword() {
   };
   if (!token && state === "form") return (
     <Shell title="Reset your password">
-      <div className="msg err" role="alert">This link is incomplete. Open the link from the email again, or ask for a new one.</div>
+      <div className="msg err" role="alert">This link is incomplete. Open the link from the email again, or ask your clinic administrator for a new one.</div>
       <button className="btn" onClick={() => nav("/", { replace: true })}>Back to sign-in</button>
     </Shell>
   );
   return (
-    <Shell title="Choose a new password">
+    <Shell title={welcome ? "Welcome: choose your password" : "Choose a new password"}>
       {state === "done" ? <>
-        <div className="msg ok" role="status">Your password is changed and every other sign-in has ended. Sign in with the new password.</div>
+        <div className="msg ok" role="status">{welcome
+          ? "Your account is ready. Sign in with your email address and the password you just chose."
+          : "Your password is changed and every other sign-in has ended. Sign in with the new password."}</div>
         <button className="btn" onClick={() => nav("/", { replace: true })}>Go to sign-in</button>
       </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-        <label>New password (12+ characters)<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={12} maxLength={128} autoFocus /></label>
-        <label>New password again<input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
-        <button className="btn" disabled={busy}>{busy ? "Saving…" : "Set new password"}</button>
+        {welcome && <div className="sub">Your clinic has given you access to the Thelivu clinic portal. Choose a password only you know: at least 12 characters. A short sentence works well.</div>}
+        <label>{welcome ? "Password" : "New password"} (12+ characters)<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={12} maxLength={128} autoFocus /></label>
+        <label>{welcome ? "Password" : "New password"} again<input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
+        <button className="btn" disabled={busy}>{busy ? "Saving…" : welcome ? "Set my password" : "Set new password"}</button>
         {error && <div className="msg err" role="alert">{error}</div>}
       </form>}
     </Shell>

@@ -29,6 +29,8 @@ type Summary struct {
 	ClinicID      string     `json:"clinic_id"`
 	ClinicName    string     `json:"clinic_name"`
 	EnrolledAt    time.Time  `json:"enrolled_at"`
+	// AppVersion: the app version the patient last signed in with (null: before 0.3.4).
+	AppVersion *string `json:"app_version"`
 }
 
 // Filter narrows the roster. With Limit 0 every matching patient is returned.
@@ -66,7 +68,7 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 		       (select pd.last_at from patient_days pd where pd.patient_id = p.id order by pd.day desc limit 1),
 		       coalesce(w.days7, 0)::int, coalesce(w.today_trials, 0)::int, coalesce(w.played_today, false),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
-		       p.clinic_id::text, c.name, p.created_at
+		       p.clinic_id::text, c.name, p.created_at, p.app_version
 		from page join patients p on p.id = page.id join clinics c on c.id = p.clinic_id cross join acc cross join today
 		left join lateral (select count(*) as days7, max(pd.trials) filter (where pd.day = today.d) as today_trials,
 		                          bool_or(pd.day = today.d) as played_today
@@ -78,7 +80,7 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Summary, error) {
 		var s Summary
 		err := r.Scan(&s.ID, &s.ThelivuID, &s.DisplayName, &s.Language, &s.Status, &s.StudyArm,
-			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName, &s.EnrolledAt)
+			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName, &s.EnrolledAt, &s.AppVersion)
 		return s, err
 	})
 	return list, total, err
@@ -272,7 +274,12 @@ func Audit(ctx context.Context, tx pgx.Tx, actorID, role, clinicID, action, enti
 	if clinicID != "" {
 		clinic = clinicID
 	}
-	_, err := tx.Exec(ctx, `insert into audit_log (actor_id, actor_role, clinic_id, action, entity, entity_id) values ($1,$2,$3,$4,$5,$6)`,
+	// The owner has no clinic of their own: an owner's look at a patient record is
+	// filed under the patient's clinic, so that clinic's administrators see it in
+	// their audit trail and in "Owner access" (GAP G-102).
+	_, err := tx.Exec(ctx, `insert into audit_log (actor_id, actor_role, clinic_id, action, entity, entity_id)
+		values ($1, $2, coalesce($3::uuid, case when $5 like 'patient%' and $6 ~ '^[0-9a-f-]{36}$'
+		        then (select p.clinic_id from patients p where p.id = $6::uuid) end), $4, $5, $6)`,
 		actorID, role, clinic, action, entity, entityID)
 	return err
 }

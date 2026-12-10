@@ -1,6 +1,9 @@
 package server
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"strconv"
@@ -12,6 +15,7 @@ import (
 	"github.com/RaktimChandra/thelivu/services/api/internal/accounts"
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
 	"github.com/RaktimChandra/thelivu/services/api/internal/httpx"
+	"github.com/RaktimChandra/thelivu/services/api/internal/mail"
 	"github.com/RaktimChandra/thelivu/services/api/internal/patients"
 )
 
@@ -29,12 +33,14 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("GET /v1/staff", req(admins, s.listStaff))
 	mux.HandleFunc("POST /v1/staff", req(admins, s.createStaff))
 	mux.HandleFunc("POST /v1/staff/{id}/disable", req(admins, s.disableStaff))
+	mux.HandleFunc("POST /v1/staff/{id}/send-link", req(admins, s.sendStaffLink))
 	mux.HandleFunc("POST /v1/auth/staff/password", req(staffRoles, s.changePassword))
 	mux.HandleFunc("PATCH /v1/patients/{id}", req(clinicRoles, s.patchPatient))
 	mux.HandleFunc("POST /v1/patients/{id}/sign-out-devices", req(clinicRoles, s.signOutDevices))
 	mux.HandleFunc("POST /v1/alerts/{id}/acknowledge", req(clinicRoles, s.ackAlert))
 	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
 	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
+	mux.HandleFunc("GET /v1/audit/owner-access", req(admins, s.ownerAccess))
 	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
 	mux.HandleFunc("PUT /v1/staff/{id}/unblinded", req([]string{auth.RoleClinicAdmin}, s.setUnblinded))
 	mux.HandleFunc("GET /v1/me/access", req(staffRoles, s.myAccess))
@@ -215,23 +221,101 @@ func (s *Server) createStaff(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "clinic admins add staff to their own clinic only")
 		return
 	}
-	hash, err := auth.HashSecret(in.Password)
-	if err != nil {
-		s.fail(w, r, err)
-		return
+	hash := accounts.InvitedHash
+	if !in.Invite {
+		var err error
+		if hash, err = auth.HashSecret(in.Password); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
 	var id string
-	err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
 		if id, err = accounts.CreateStaff(r.Context(), tx, clinic, in, hash); err != nil {
 			return err
 		}
-		return patients.Audit(r.Context(), tx, p.Subject, p.Role, clinic, "create:"+in.Role, "staff", id)
+		if err = patients.Audit(r.Context(), tx, p.Subject, p.Role, clinic, "create:"+in.Role, "staff", id); err != nil {
+			return err
+		}
+		if in.Invite {
+			_, err = s.queueStaffLink(r, tx, id, true)
+		}
+		return err
 	})
 	if err != nil {
 		s.fail(w, r, err) // 23505 -> 409 when the email is taken
 		return
 	}
-	httpx.JSON(w, http.StatusCreated, map[string]string{"id": id})
+	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id, "invited": in.Invite})
+}
+
+// inviteTTL: an invitation link lasts three days; a reset link sent by an
+// administrator lasts as long as one the person asks for themselves.
+const inviteTTL = 72 * time.Hour
+
+// sendStaffLink: an administrator emails a colleague a link to set their password
+// (GAP G-019). An invitee whose link expired gets a fresh invitation.
+func (s *Server) sendStaffLink(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	if id == p.Subject {
+		httpx.Problem(w, r, 422, "Not allowed", "change your own password under My account")
+		return
+	}
+	var kind string
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		var pending bool
+		if err = tx.QueryRow(r.Context(), `select password_hash = $2 from staff where id = $1`, id, accounts.InvitedHash).Scan(&pending); err != nil {
+			return err
+		}
+		kind, err = s.queueStaffLink(r, tx, id, pending)
+		return err
+	})
+	if err != nil {
+		s.fail(w, r, err) // TL429 -> 429 after three links in an hour
+		return
+	}
+	httpx.JSON(w, http.StatusAccepted, map[string]string{"status": "sent", "kind": kind})
+}
+
+// queueStaffLink makes a single-use set-password token for a staff member and
+// queues the email in the caller's transaction. Only a hash of the token is stored.
+func (s *Server) queueStaffLink(r *http.Request, tx pgx.Tx, staffID string, invite bool) (string, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	hash := sha256.Sum256([]byte(token))
+	ttl := resetTTL
+	if invite {
+		ttl = inviteTTL
+	}
+	var name, email string
+	var clinic *string
+	err := tx.QueryRow(r.Context(), `select name, email, clinic_id::text from staff_issue_reset($1, $2, $3)`, staffID, hash[:], ttl).
+		Scan(&name, &email, &clinic)
+	if err != nil {
+		return "", err // no row: not found, disabled, or another clinic's
+	}
+	link := s.cfg.PortalURL + "/#/reset-password?token=" + token
+	kind, subject, body := "password_reset", "", ""
+	if invite {
+		var clinicName string
+		if clinic != nil {
+			if err := tx.QueryRow(r.Context(), `select name from clinics where id = $1`, *clinic).Scan(&clinicName); err != nil {
+				return "", err
+			}
+		}
+		kind = "invite"
+		link += "&welcome=1"
+		subject, body = mail.InviteEmail(name, clinicName, link, int(inviteTTL/time.Hour))
+	} else {
+		subject, body = mail.AdminLinkEmail(name, link, int(resetTTL/time.Minute))
+	}
+	_, err = tx.Exec(r.Context(), `insert into email_outbox (clinic_id, to_addr, subject, body, kind) values ($1, $2, $3, $4, $5)`,
+		clinic, email, subject, body, kind)
+	return kind, err
 }
 
 func (s *Server) disableStaff(w http.ResponseWriter, r *http.Request) {

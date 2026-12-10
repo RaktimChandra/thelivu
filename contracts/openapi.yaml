@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.9.0
+  version: 2.10.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -23,7 +23,8 @@ paths:
     post:
       tags: [auth]
       security: []
-      summary: Patient sign-in with Thelivu ID and PIN (R1, R5)
+      summary: Patient sign-in with Thelivu ID and PIN (R1, R5). 426 update_required when X-Thelivu-App is below the minimum
+      parameters: [{$ref: '#/components/parameters/AppVersion'}]
       requestBody:
         required: true
         content:
@@ -121,7 +122,8 @@ paths:
   /v1/telemetry/trials:batch:
     post:
       tags: [device]
-      summary: Upload trial events (idempotent on event_id; valid rows stored, invalid rows reported) (R4, R15)
+      summary: Upload trial events (idempotent on event_id; valid rows stored, invalid rows reported) (R4, R15). Times are corrected by X-Thelivu-Device-Time when the phone clock is wrong
+      parameters: [{$ref: '#/components/parameters/AppVersion'}, {$ref: '#/components/parameters/DeviceTime'}]
       requestBody:
         required: true
         content:
@@ -155,7 +157,8 @@ paths:
   /v1/events:batch:
     post:
       tags: [device]
-      summary: Upload app events (block results, strategy, transfer, hints, readiness, break offers); idempotent on event_id (ADR-0009)
+      summary: Upload app events (block results, strategy, transfer, hints, readiness, break offers); idempotent on event_id (ADR-0009). Corrected by X-Thelivu-Device-Time like trials
+      parameters: [{$ref: '#/components/parameters/AppVersion'}, {$ref: '#/components/parameters/DeviceTime'}]
       requestBody:
         required: true
         content:
@@ -902,7 +905,154 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [owner_sees_identity], properties: {owner_sees_identity: {type: boolean}}}}}}
       responses:
         '204': {description: Saved}
+  /v1/app/status:
+    get:
+      tags: [auth]
+      summary: The lowest patient-app version this server serves (no sign-in); send X-Thelivu-App to learn whether yours must update
+      security: []
+      parameters: [{$ref: '#/components/parameters/AppVersion'}]
+      responses:
+        '200':
+          description: Status
+          content: {application/json: {schema: {type: object, properties: {api_version: {type: string}, min_app_version: {type: string}, update_required: {type: boolean}}}}}
+  /metrics:
+    get:
+      tags: [ops]
+      summary: Monitoring numbers in the Prometheus text format (no personal data). Needs "Authorization Bearer METRICS_TOKEN"; 404 when no token is configured
+      security: []
+      responses:
+        '200': {description: Prometheus text, content: {text/plain: {schema: {type: string}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/staff/{id}/send-link:
+    post:
+      tags: [accounts]
+      summary: Email a colleague a single-use link to set their password (a fresh 3-day invitation if they never set one); audited; at most 3 an hour per person
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '202': {description: Queued, content: {application/json: {schema: {type: object, properties: {status: {type: string}, kind: {type: string, enum: [invite, password_reset]}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /v1/audit/owner-access:
+    get:
+      tags: [accounts]
+      summary: Every time the service owner opened a patient record (clinic admin - own clinic; owner - their own), for review
+      parameters: [{name: days, in: query, schema: {type: integer, minimum: 1, maximum: 365, default: 30}}]
+      responses:
+        '200':
+          description: Owner access
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days: {type: integer}
+                  access: {type: array, items: {type: object, properties: {at: {type: string, format: date-time}, owner: {type: string}, action: {type: string}, what: {type: string}, patient: {type: string}, clinic: {type: string}}}}
+  /v1/platform/mail:
+    get:
+      tags: [ops]
+      summary: Email delivery health, failed or retrying emails (never their bodies), and blocked addresses (owner only)
+      responses:
+        '200': {description: Mail health, content: {application/json: {schema: {$ref: '#/components/schemas/MailHealth'}}}}
+  /v1/platform/mail/{id}/retry:
+    post:
+      tags: [ops]
+      summary: Send a given-up email again (not set-password links, not to blocked addresses)
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '204': {description: Queued again}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/platform/mail/suppressions:
+    post:
+      tags: [ops]
+      summary: Block an address (for example a closed mailbox)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [email], properties: {email: {type: string, format: email}, detail: {type: string, maxLength: 500}}}}}}
+      responses:
+        '204': {description: Blocked}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/platform/mail/suppressions/remove:
+    post:
+      tags: [ops]
+      summary: Allow a blocked address again
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [email], properties: {email: {type: string, format: email}}}}}}
+      responses:
+        '204': {description: Unblocked}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail/events:
+    post:
+      tags: [ops]
+      summary: Amazon SES bounce and complaint notifications through SNS; permanent bounces and complaints block the address. Authenticated by the token in the URL
+      security: []
+      parameters: [{name: token, in: query, required: true, schema: {type: string, minLength: 32}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {Type: {type: string}, Message: {type: string}, SubscribeURL: {type: string}}}}, text/plain: {schema: {type: string}}}}
+      responses:
+        '204': {description: Received}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/billing/invoices/{id}/receipts:
+    post:
+      tags: [billing]
+      summary: Record a payment as it arrives - in part, and with tax deducted at source (owner only). More than the balance is refused
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [received_on, ref]
+              properties:
+                received_on: {type: string, format: date}
+                amount_paise: {type: integer, minimum: 0}
+                tds_paise: {type: integer, minimum: 0}
+                ref: {type: string, minLength: 3, maxLength: 120}
+                note: {type: string, maxLength: 300}
+      responses:
+        '201': {description: The invoice with its payments, content: {application/json: {schema: {$ref: '#/components/schemas/Invoice'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/billing/receipts/{id}/remove:
+    post:
+      tags: [billing]
+      summary: Take back one payment recorded by mistake or that bounced; the reason is audited
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [reason], properties: {reason: {type: string, minLength: 5, maxLength: 300}}}}}}
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/billing/invoices/{id}/credit-notes:
+    post:
+      tags: [billing]
+      summary: Issue a numbered credit note against an invoice; GST is split like the invoice's; credit notes never exceed the invoice (owner only)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [subtotal_paise, reason], properties: {subtotal_paise: {type: integer, minimum: 1}, reason: {type: string, minLength: 5, maxLength: 300}}}}}}
+      responses:
+        '201': {description: Credit note, content: {application/json: {schema: {$ref: '#/components/schemas/CreditNote'}}}}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/billing/report:
+    get:
+      tags: [billing]
+      summary: Revenue report - month by month per clinic, or the register of every invoice and credit note; JSON or CSV (clinic admin - own clinic)
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+        - {name: kind, in: query, schema: {type: string, enum: [monthly, register], default: monthly}}
+        - {name: format, in: query, schema: {type: string, enum: [json, csv], default: json}}
+      responses:
+        '200': {description: Report, content: {application/json: {schema: {type: object}}, text/csv: {schema: {type: string}}}}
+        '422': {$ref: '#/components/responses/Problem'}
 components:
+  parameters:
+    AppVersion:
+      name: X-Thelivu-App
+      in: header
+      description: Patient app version (from 0.3.4). Below the server's minimum, patient calls answer 426 update_required
+      schema: {type: string, pattern: '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'}
+    DeviceTime:
+      name: X-Thelivu-Device-Time
+      in: header
+      description: The phone's clock when it sent an upload (RFC 3339). Rows are corrected by the difference when it is over two minutes
+      schema: {type: string, format: date-time}
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   responses:
@@ -969,6 +1119,7 @@ components:
         gst_bp: {type: integer, minimum: 0, maximum: 2800, description: 'GST in basis points: 1800 = 18%'}
         patient_limit: {type: integer, minimum: 1, nullable: true}
         next_period_start: {type: string, format: date, nullable: true}
+        po_number: {type: string, maxLength: 60, description: "The hospital's purchase order, printed on every invoice from now on"}
     Invoice:
       type: object
       description: Amounts in paise. CGST+SGST within the seller's state, IGST across states; "Bill of supply" with no GST when the seller has no GSTIN.
@@ -986,6 +1137,31 @@ components:
         status: {type: string, enum: [issued, paid, void]}
         issued_on: {type: string, format: date}
         due_on: {type: string, format: date}
+        po_number: {type: string}
+        received_paise: {type: integer}
+        tds_paise: {type: integer, description: Tax deducted at source by the hospital}
+        credited_paise: {type: integer}
+        balance_paise: {type: integer, description: 'total - received - TDS - credit notes; the invoice is settled (status paid) at 0'}
+        payments: {type: array, items: {type: object, properties: {id: {type: integer}, received_on: {type: string, format: date}, amount_paise: {type: integer}, tds_paise: {type: integer}, ref: {type: string}, note: {type: string}}}}
+        credit_notes: {type: array, items: {$ref: '#/components/schemas/CreditNote'}}
+    CreditNote:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string, maxLength: 16}
+        issued_on: {type: string, format: date}
+        subtotal_paise: {type: integer}
+        cgst_paise: {type: integer}
+        sgst_paise: {type: integer}
+        igst_paise: {type: integer}
+        total_paise: {type: integer}
+        reason: {type: string}
+    MailHealth:
+      type: object
+      properties:
+        health: {type: object, properties: {queued: {type: integer}, retrying: {type: integer}, failed: {type: integer}, suppressed: {type: integer}, oldest_queued: {type: [string, 'null'], format: date-time}}}
+        problems: {type: array, items: {type: object, properties: {id: {type: integer}, to: {type: string}, kind: {type: string}, created_at: {type: string, format: date-time}, attempts: {type: integer}, last_error: {type: string}, suppressed: {type: [string, 'null']}}}}
+        suppressions: {type: array, items: {type: object, properties: {email: {type: string}, reason: {type: string, enum: [bounce, complaint, manual]}, detail: {type: string}, created_at: {type: string, format: date-time}}}}
     LegalTemplate:
       type: object
       properties: {kind: {type: string}, language: {type: string}, title: {type: string}, body: {type: string}}
@@ -1039,13 +1215,14 @@ components:
     StaffIn:
       type: object
       additionalProperties: false
-      required: [email, name, role, password]
+      required: [email, name, role]
       properties:
         clinic_id: {type: string, format: uuid, description: Platform admin only; clinic admins always add to their own clinic}
         email: {type: string, format: email, maxLength: 200}
         name: {type: string, minLength: 2, maxLength: 120}
         role: {type: string, enum: [clinic_admin, clinician]}
-        password: {type: string, minLength: 12, maxLength: 128, description: First password; the person should change it after first sign-in}
+        password: {type: string, maxLength: 128, description: First password (12+ characters) when not inviting; empty with invite}
+        invite: {type: boolean, description: Email the person a 3-day link to choose their own password (recommended)}
     Staff:
       type: object
       required: [id, email, name, role, disabled, created_at]
@@ -1158,6 +1335,7 @@ components:
         clinic_id: {type: string, format: uuid}
         clinic_name: {type: string}
         enrolled_at: {type: string, format: date-time}
+        app_version: {type: [string, 'null'], description: App version at the last sign-in (null before app 0.3.4)}
     Progress:
       type: object
       properties:

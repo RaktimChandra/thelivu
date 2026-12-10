@@ -96,7 +96,16 @@ type Staff struct {
 	TwoFactor bool    `json:"two_factor"`
 	Unblinded bool    `json:"unblinded"`
 	CreatedAt string  `json:"created_at"`
+	// LastSignInAt is the last successful sign-in (null: never). Access reviews
+	// flag people who have not signed in for 90 days (GAP G-099).
+	LastSignInAt *string `json:"last_sign_in_at"`
+	// InvitePending: invited by email and has not chosen a password yet.
+	InvitePending bool `json:"invite_pending"`
 }
+
+// InvitedHash marks an invited account with no password yet. It is not a bcrypt
+// hash, so no password can ever match it; the set-password link replaces it.
+const InvitedHash = "!invited"
 
 type StaffIn struct {
 	ClinicID string `json:"clinic_id"` // platform admin only; clinic admins always create in their own clinic
@@ -104,6 +113,9 @@ type StaffIn struct {
 	Name     string `json:"name"`
 	Role     string `json:"role"` // clinic_admin or clinician
 	Password string `json:"password"`
+	// Invite: email the person a link to choose their own password (GAP G-097);
+	// Password must then be empty.
+	Invite bool `json:"invite"`
 }
 
 func (s StaffIn) Validate() string {
@@ -115,6 +127,12 @@ func (s StaffIn) Validate() string {
 	}
 	if s.Role != "clinic_admin" && s.Role != "clinician" {
 		return "role is clinic_admin or clinician"
+	}
+	if s.Invite {
+		if s.Password != "" {
+			return "leave the password empty when inviting by email: the person chooses their own"
+		}
+		return ""
 	}
 	return PasswordProblem(s.Password)
 }
@@ -135,22 +153,25 @@ func PasswordProblem(pw string) string {
 
 func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
 	rows, err := tx.Query(ctx, `select id, clinic_id::text, email::text, name, role, disabled_at is not null, totp_secret is not null, unblinded,
-		to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-		from staff order by disabled_at is not null, role, name`)
+		to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+		to_char(last_sign_in_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), password_hash = $1
+		from staff order by disabled_at is not null, role, name`, InvitedHash)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Staff, error) {
 		var s Staff
-		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.TwoFactor, &s.Unblinded, &s.CreatedAt)
+		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.TwoFactor, &s.Unblinded, &s.CreatedAt,
+			&s.LastSignInAt, &s.InvitePending)
 		return s, err
 	})
 }
 
 func CreateStaff(ctx context.Context, tx pgx.Tx, clinicID string, in StaffIn, hash string) (string, error) {
 	var id string
-	err := tx.QueryRow(ctx, `insert into staff (clinic_id, email, name, role, password_hash) values ($1, $2, $3, $4, $5) returning id`,
-		clinicID, strings.ToLower(in.Email), strings.TrimSpace(in.Name), in.Role, hash).Scan(&id)
+	err := tx.QueryRow(ctx, `insert into staff (clinic_id, email, name, role, password_hash, invited_at)
+		values ($1, $2, $3, $4, $5, case when $5 = $6 then now() end) returning id`,
+		clinicID, strings.ToLower(in.Email), strings.TrimSpace(in.Name), in.Role, hash, InvitedHash).Scan(&id)
 	return id, err
 }
 

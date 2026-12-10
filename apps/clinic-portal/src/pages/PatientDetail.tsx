@@ -58,8 +58,11 @@ export default function PatientDetail({ session }: { session: Session }) {
           <div className="sub" style={{ marginBottom: 6 }}><Link to="/patients">Patients</Link> / {who?.display_name ?? "Patient"}{session.role === "platform_admin" && who?.clinic_name ? ` · ${who.clinic_name}` : ""}</div>
           <h1>{who?.display_name ?? "Patient"} <span className="mono" style={{ fontSize: 15, color: "#4f625d" }}>{who?.thelivu_id}</span></h1>
         </div>
-        <div className="tabs" role="group" aria-label="Period">
-          {[14, 30, 90].map((n) => <button key={n} className={n === days ? "on" : ""} onClick={() => setDays(n)}>{n} days</button>)}
+        <div className="row-btns">
+          <div className="tabs" role="group" aria-label="Period">
+            {[14, 30, 90].map((n) => <button key={n} className={n === days ? "on" : ""} onClick={() => setDays(n)}>{n} days</button>)}
+          </div>
+          <Link className="btn ghost sm" to={`/patients/${id}/report`}>Progress report to print</Link>
         </div>
       </div>
       <div className="cards">

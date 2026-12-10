@@ -5,6 +5,8 @@
 package events
 
 import (
+	"github.com/RaktimChandra/thelivu/services/api/internal/appver"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -30,12 +32,15 @@ var (
 )
 
 type Event struct {
-	EventID       string          `json:"event_id"`
-	SessionID     string          `json:"session_id"`
-	Type          string          `json:"type"`
-	Data          json.RawMessage `json:"data"`
-	RecordedAt    string          `json:"recorded_at"`
-	SchemaVersion string          `json:"schema_version"`
+	EventID    string          `json:"event_id"`
+	SessionID  string          `json:"session_id"`
+	Type       string          `json:"type"`
+	Data       json.RawMessage `json:"data"`
+	RecordedAt string          `json:"recorded_at"`
+	// ClockSkewS: seconds added to RecordedAt because the phone's clock was wrong
+	// (set by the API from the upload's clock header; never read from the body).
+	ClockSkewS    *int   `json:"-"`
+	SchemaVersion string `json:"schema_version"`
 }
 
 type Batch struct {
@@ -122,9 +127,9 @@ func Insert(ctx context.Context, tx pgx.Tx, clinicID, patientID string, b *Batch
 		if m := e.ModuleID(); m != "" {
 			mod = m
 		}
-		batch.Queue(`insert into app_events (event_id, clinic_id, patient_id, session_id, type, module_id, data, recorded_at, schema_version)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (event_id) do nothing`,
-			e.EventID, clinicID, patientID, sess, e.Type, mod, []byte(e.Data), e.RecordedAt, e.SchemaVersion)
+		batch.Queue(`insert into app_events (event_id, clinic_id, patient_id, session_id, type, module_id, data, recorded_at, schema_version, clock_skew_s)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict (event_id) do nothing`,
+			e.EventID, clinicID, patientID, sess, e.Type, mod, []byte(e.Data), e.RecordedAt, e.SchemaVersion, e.ClockSkewS)
 	}
 	res := tx.SendBatch(ctx, batch)
 	defer res.Close()
@@ -137,4 +142,13 @@ func Insert(ctx context.Context, tx pgx.Tx, clinicID, patientID string, b *Batch
 		n += tag.RowsAffected()
 	}
 	return n, nil
+}
+
+// ShiftClock corrects every row's recorded_at by d (server time minus phone time).
+func (b *Batch) ShiftClock(d time.Duration) {
+	sec := int(d.Seconds())
+	for i := range b.Events {
+		b.Events[i].RecordedAt = appver.Shift(b.Events[i].RecordedAt, d)
+		b.Events[i].ClockSkewS = &sec
+	}
 }

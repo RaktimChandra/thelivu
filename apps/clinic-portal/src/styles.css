@@ -89,7 +89,7 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
 .task { color: #1e7568; margin-right: 4px; }
 .btn.sm { padding: 6px 12px; font-size: 13px; }
 .inline { font-size: 13px; color: var(--muted, #5b6b70); }
-.form select, .form input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; height: 40px; }
+.form select, .form input:not([type=checkbox]):not([type=radio]) { width: 100%; min-width: 0; box-sizing: border-box; height: 40px; }
 .handover { margin-bottom: 20px; }
 .handover-card { border: 2px dashed var(--line); border-radius: 14px; padding: 18px 20px; max-width: 420px; display: grid; gap: 6px; margin-top: 10px; background: #fff; }
 .handover-card .big { font-size: 26px; font-weight: 700; color: var(--teal-dark); letter-spacing: 1px; }
@@ -131,3 +131,14 @@ textarea.doc-edit { width: 100%; min-height: 46vh; font: 13px/1.5 ui-monospace, 
 .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--teal-soft); border-color: var(--teal); }
 td.mono, .pill { white-space: nowrap; }
+/* Staff: how a new person gets their password; access review */
+fieldset.choice { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0; display: grid; gap: 8px; }
+fieldset.choice legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
+fieldset.choice label.inline { display: flex; gap: 8px; align-items: center; font-size: 14px; color: inherit; font-weight: 400; }
+.card.review { border-left: 4px solid var(--turmeric, #d49a33); }
+td .pill.warn { margin-left: 0; }
+/* Progress report for the case file */
+.report h2 { font-size: 16px; margin: 18px 0 6px; }
+.report .write-here { border: 1px solid var(--line); border-radius: 8px; height: 140px; }
+.report .sign-line { border-top: 1px solid #333; padding-top: 4px; font-size: 13px; color: #4f625d; margin-top: 40px; }
+@media print { .report { max-width: none; } .report h2 { break-after: avoid; } .report table { break-inside: avoid; } }

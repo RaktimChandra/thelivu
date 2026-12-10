@@ -34,6 +34,31 @@ func base_url() -> String:
 	return b.strip_edges().trim_suffix("/")
 
 
+## Headers every request carries: the app version, so the server can ask an old app
+## to update (GAP G-005), and the phone's clock, so it can correct trial times when
+## the phone's clock is wrong (GAP G-010).
+static func headers(token_value := "") -> PackedStringArray:
+	var h := PackedStringArray(["Content-Type: application/json", "X-Thelivu-App: " + AppConfig.APP_VERSION,
+		"X-Thelivu-Device-Time: " + Time.get_datetime_string_from_system(true) + "Z"])
+	if token_value != "":
+		h.append("Authorization: Bearer " + token_value)
+	return h
+
+
+## The server said this app is too old (HTTP 426): the lowest version it serves, or "".
+func update_required() -> String:
+	return str(Store.get_value("update.min_version", ""))
+
+
+## Remember (or, on any other answer, forget) that the server wants a newer app.
+func note_version_answer(code: int, body: Variant) -> void:
+	if code == 426:
+		var min_v := str(body.get("min_app_version", "")) if typeof(body) == TYPE_DICTIONARY else ""
+		Store.set_value("update.min_version", min_v if min_v != "" else "?")
+	elif code >= 200 and code < 500 and update_required() != "":
+		Store.set_value("update.min_version", "")
+
+
 func online_enabled() -> bool:
 	return base_url() != ""
 
@@ -64,6 +89,10 @@ func login(thelivu_id: String, pin: String) -> void:
 		if result != HTTPRequest.RESULT_SUCCESS:
 			login_finished.emit(false, "offline")
 			return
+		note_version_answer(code, JSON.parse_string(body.get_string_from_utf8()) if body.size() > 0 else null)
+		if code == 426:
+			login_finished.emit(false, "update")
+			return
 		if code == 200:
 			var j: Variant = JSON.parse_string(body.get_string_from_utf8())
 			if typeof(j) != TYPE_DICTIONARY or str(j.get("access_token", "")) == "":
@@ -88,7 +117,7 @@ func login(thelivu_id: String, pin: String) -> void:
 		else:
 			login_finished.emit(false, "server"))
 	var body := JSON.stringify({"thelivu_id": thelivu_id.strip_edges(), "pin": pin, "device_id": device_id()})
-	var err := req.request(base_url() + "/v1/auth/patient/login", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
+	var err := req.request(base_url() + "/v1/auth/patient/login", headers(), HTTPClient.METHOD_POST, body)
 	if err != OK:
 		req.queue_free()
 		login_finished.emit(false, "offline")
@@ -227,12 +256,16 @@ func _request(method: String, path: String, body: Variant, done: Callable) -> vo
 		req.queue_free()
 		if result != HTTPRequest.RESULT_SUCCESS:
 			return
+		var j: Variant = JSON.parse_string(b.get_string_from_utf8()) if b.size() > 0 else null
+		note_version_answer(code, j)
 		if code == 401:
 			sign_out()   # token revoked or expired: the patient signs in again next time
 			return
-		done.call(code, JSON.parse_string(b.get_string_from_utf8()) if b.size() > 0 else null))
+		if code == 426:
+			return   # too old: everything stays queued until the app is updated
+		done.call(code, j))
 	var m: int = {"GET": HTTPClient.METHOD_GET, "PUT": HTTPClient.METHOD_PUT}.get(method, HTTPClient.METHOD_POST)
-	var err := req.request(base_url() + path, ["Content-Type: application/json", "Authorization: Bearer " + token()], m,
+	var err := req.request(base_url() + path, headers(token()), m,
 		JSON.stringify(body) if body != null else "")
 	if err != OK:
 		req.queue_free()

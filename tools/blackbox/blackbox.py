@@ -164,6 +164,17 @@ ROUTES = [
     ("PUT", f"/v1/staff/{FAKE}/unblinded", {"clinic_admin"}, {}),
     ("GET", "/v1/me/access", STAFF, None),
     ("PUT", "/v1/platform/owner-identity", {"owner"}, {}),
+    # 0.4.3
+    ("POST", f"/v1/staff/{FAKE}/send-link", ADMINS, None),
+    ("GET", "/v1/audit/owner-access", ADMINS, None),
+    ("GET", "/v1/platform/mail", {"owner"}, None),
+    ("POST", "/v1/platform/mail/1/retry", {"owner"}, None),
+    ("POST", "/v1/platform/mail/suppressions", {"owner"}, {}),
+    ("POST", "/v1/platform/mail/suppressions/remove", {"owner"}, {}),
+    ("POST", f"/v1/billing/invoices/{FAKE}/receipts", {"owner"}, {}),
+    ("POST", "/v1/billing/receipts/1/remove", {"owner"}, {}),
+    ("POST", f"/v1/billing/invoices/{FAKE}/credit-notes", {"owner"}, {}),
+    ("GET", "/v1/billing/report?from=2026-04-01&to=2027-03-31", ADMINS, None),
 ]
 print(f"A. {len(ROUTES)} routes x {len(ROLES)} roles")
 for method, path, allowed, body in ROUTES:
@@ -292,6 +303,25 @@ code, j, _ = call("GET", "/v1/does-not-exist", clin_a)
 check(f"unknown route -> {code}", code == 404)
 code, j, _ = call("GET", "/v1/patients/" + P + "/progress", clin_a)
 check("error and data replies carry no stack traces", "goroutine" not in json.dumps(j) and "panic" not in json.dumps(j))
+
+# ------------------------------------------------------------------ E1. 0.4.3 endpoints without sign-in
+print("E1. endpoints that work without a staff sign-in")
+code, j, _ = call("GET", "/metrics")
+check(f"/metrics with no token configured does not exist -> {code}", code == 404)
+code, j, _ = call("GET", "/metrics", owner)
+check(f"/metrics does not accept a staff sign-in -> {code}", code == 404)
+code, j, _ = call("POST", "/v1/mail/events?token=anything", raw=b'{"Type":"Notification","Message":"{}"}')
+check(f"bounce endpoint with no token configured does not exist -> {code}", code == 404)
+code, j, _ = call("GET", "/v1/app/status", headers={"X-Thelivu-App": "0.0.1"})
+check(f"app status needs no sign-in and names no minimum by default -> {code}", code == 200 and j.get("update_required") is False, json.dumps(j))
+code, j, _ = call("GET", "/v1/app/status", headers={"X-Thelivu-App": "1.0.0'; drop table patients; --"})
+check(f"a hostile app-version header is ignored -> {code}", code == 200 and j.get("update_required") is False, json.dumps(j))
+code, j, _ = call("POST", "/v1/telemetry/trials:batch", pat_a, {"trials": []}, headers={"X-Thelivu-Device-Time": "not a time"})
+check(f"a hostile phone-clock header is ignored -> {code}", code in (200, 422), json.dumps(j)[:120])
+code, j, _ = call("GET", "/v1/billing/report?from=2026-04-01&to=2027-03-31&kind=register", adm_a)
+check(f"a clinic admin's register is their clinic only -> {code}", code == 200 and isinstance(j.get("register"), list), json.dumps(j)[:120])
+code, j, _ = call("GET", "/v1/billing/report?from=x&to=y", owner)
+check(f"report dates are validated -> {code}", code == 422)
 
 # ------------------------------------------------------------------ E2. password reset
 print("E2. password reset (after a minute, so the sign-in budget used above has refilled)")

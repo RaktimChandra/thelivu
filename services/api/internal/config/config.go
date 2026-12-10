@@ -2,6 +2,8 @@
 package config
 
 import (
+	"github.com/RaktimChandra/thelivu/services/api/internal/appver"
+
 	"errors"
 	"net/mail"
 	"os"
@@ -30,6 +32,10 @@ type Config struct {
 	SMTPPass        string
 	MailFrom        string // e.g. "Thelivu <no-reply@thelivu.in>"
 	MissedDays      int    // alert the clinic after this many days without play (0 = off)
+	MetricsToken    string // bearer token for GET /metrics (empty = endpoint off)
+	MinAppVersion   string // patient apps below this version are asked to update ("" = none)
+	MailEventsToken string // shared secret in the SES/SNS bounce-and-complaint URL (empty = endpoint off)
+	EscalateHours   int    // an alert open this long goes to the clinic's admins, twice as long to the owner (0 = off)
 }
 
 func Load() (Config, error) {
@@ -51,6 +57,10 @@ func Load() (Config, error) {
 		SMTPPass:        os.Getenv("THELIVU_SMTP_PASSWORD"),
 		MailFrom:        os.Getenv("THELIVU_MAIL_FROM"),
 		MissedDays:      intEnv("THELIVU_MISSED_DAYS", 3),
+		EscalateHours:   intEnv("THELIVU_ESCALATE_HOURS", 24),
+		MailEventsToken: env("THELIVU_MAIL_EVENTS_TOKEN", ""),
+		MinAppVersion:   strings.TrimSpace(env("THELIVU_MIN_APP_VERSION", "")),
+		MetricsToken:    env("THELIVU_METRICS_TOKEN", ""),
 	}
 	c.Mail = os.Getenv("THELIVU_MAIL")
 	if c.Mail == "" {
@@ -98,9 +108,18 @@ func Load() (Config, error) {
 		if c.Mail == "log" {
 			return c, errors.New("in prod, set THELIVU_SMTP_HOST and THELIVU_MAIL_FROM, or THELIVU_MAIL=off to run without email")
 		}
+		if c.MetricsToken != "" && len(c.MetricsToken) < 32 {
+			return c, errors.New("in prod, THELIVU_METRICS_TOKEN must be at least 32 characters")
+		}
+		if c.MailEventsToken != "" && len(c.MailEventsToken) < 32 {
+			return c, errors.New("in prod, THELIVU_MAIL_EVENTS_TOKEN must be at least 32 characters (it is the only key to the bounce endpoint)")
+		}
 		if !strings.HasPrefix(c.PortalURL, "https://") {
 			return c, errors.New("in prod, THELIVU_PORTAL_URL must be the portal's https:// address (it goes into email links)")
 		}
+	}
+	if c.MinAppVersion != "" && !appver.Valid(c.MinAppVersion) {
+		return c, errors.New("THELIVU_MIN_APP_VERSION must look like 0.3.4")
 	}
 	return c, nil
 }

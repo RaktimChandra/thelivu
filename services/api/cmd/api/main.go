@@ -9,6 +9,7 @@
 //	api billing [-apply]
 //	               list (or, with -apply, issue) the invoices due today, and queue their emails
 //	               (THELIVU_DATABASE_URL, THELIVU_PORTAL_URL; run daily, see docs/operations/DEPLOYMENT.md)
+//	api jobs       the scheduler: billing daily, retention monthly (see jobs.go); runs until stopped
 //
 // While serving, the API also sends queued emails and raises missed-days alerts
 // (internal/mail.Worker).
@@ -52,6 +53,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "billing" {
 		os.Exit(runBilling(log, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "jobs" {
+		os.Exit(runJobs(log))
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		log.Error("config", "err", err)
@@ -83,7 +87,7 @@ func main() {
 		sender = mail.Log{L: log}
 	}
 	worker := &mail.Worker{Pool: database.Pool, Sender: sender, Log: log, Every: 5 * time.Second,
-		MissedDays: cfg.MissedDays, PortalURL: cfg.PortalURL}
+		MissedDays: cfg.MissedDays, EscalateHours: cfg.EscalateHours, PortalURL: cfg.PortalURL}
 	go worker.Run(ctx)
 	go func() {
 		log.Info("listening", "addr", cfg.Addr, "env", cfg.Env)

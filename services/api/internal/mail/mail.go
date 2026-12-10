@@ -163,7 +163,10 @@ type Worker struct {
 	Log        *slog.Logger
 	Every      time.Duration // how often to look for queued emails
 	MissedDays int           // raise a missed_days alert after this many days without play (0 = off)
-	PortalURL  string
+	// EscalateHours: an alert open this long goes to the clinic's administrators,
+	// twice as long to the owner (0 = off).
+	EscalateHours int
+	PortalURL     string
 }
 
 func (w *Worker) Run(ctx context.Context) {
@@ -248,6 +251,55 @@ func (w *Worker) hourly(ctx context.Context) {
 			w.Log.Info("missed-days alerts raised", "count", n)
 		}
 	}
+	if w.EscalateHours > 0 {
+		n, err := EscalateAlerts(ctx, w.Pool, w.EscalateHours, w.PortalURL)
+		if err != nil {
+			w.Log.Error("alert escalation", "err", err)
+		} else if n > 0 {
+			w.Log.Info("alerts escalated", "count", n)
+		}
+	}
+}
+
+// EscalateAlerts moves alerts nobody has followed up one step up (clinic admins,
+// then the owner) and queues the emails, in one transaction.
+func EscalateAlerts(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, hours int, portal string) (int, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+		return 0, err
+	}
+	rows, err := tx.Query(ctx, `select level, clinic_id::text, clinic_name, kind, patient_label, hours_open from escalate_alerts($1)`, hours)
+	if err != nil {
+		return 0, err
+	}
+	type hit struct {
+		level                     int
+		clinic, name, kind, label string
+		open                      int
+	}
+	hits, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (hit, error) {
+		var h hit
+		var lvl int16
+		err := r.Scan(&lvl, &h.clinic, &h.name, &h.kind, &h.label, &h.open)
+		h.level = int(lvl)
+		return h, err
+	})
+	if err != nil {
+		return 0, err
+	}
+	for _, h := range hits {
+		subject, body := EscalationEmail(h.level, h.name, h.kind, h.label, h.open, portal)
+		if _, err := tx.Exec(ctx, `select outbox_escalation($1, $2, $3, $4)`, h.clinic, h.level, subject, body); err != nil {
+			return 0, err
+		}
+	}
+	return len(hits), tx.Commit(ctx)
 }
 
 // RaiseMissedDays raises missed_days alerts and queues one email per alert to the

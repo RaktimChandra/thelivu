@@ -3,7 +3,7 @@
 class_name AppConfig
 extends RefCounted
 
-const APP_VERSION := "0.3.3"
+const APP_VERSION := "0.3.4"
 const SDK_VERSION := "1.1"
 const SCHEMA_VERSION := "1.0"
 

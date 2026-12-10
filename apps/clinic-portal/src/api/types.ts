@@ -27,6 +27,8 @@ export interface PatientSummary {
   clinic_id?: string;
   clinic_name?: string;
   enrolled_at?: string;
+  /** App version at the last sign-in (null: before app 0.3.4). */
+  app_version?: string | null;
 }
 
 export interface ActivityItem {
@@ -90,6 +92,8 @@ export interface Alert {
   kind: string;
   context: string;
   created_at: string;
+  /** 1: the clinic's admins were emailed because nobody followed it up; 2: the owner too. */
+  escalation_level?: number;
 }
 
 export interface ModuleGame {
@@ -202,6 +206,10 @@ export interface Staff {
   /** May see and set study arms (the study coordinator). */
   unblinded?: boolean;
   created_at: string;
+  /** Last successful sign-in; null if never. */
+  last_sign_in_at?: string | null;
+  /** Invited by email and has not chosen a password yet. */
+  invite_pending?: boolean;
 }
 
 export interface StaffIn {
@@ -209,7 +217,10 @@ export interface StaffIn {
   email: string;
   name: string;
   role: "clinic_admin" | "clinician";
+  /** Empty when inviting by email. */
   password: string;
+  /** Email the person a link to choose their own password. */
+  invite?: boolean;
 }
 
 export interface AuditEntry {
@@ -299,6 +310,8 @@ export interface BillingAccountIn {
   gst_bp: number;
   patient_limit: number | null;
   next_period_start: string | null;
+  /** The hospital's purchase-order number, printed on every invoice from now on. */
+  po_number: string;
 }
 export interface BillingAccount extends Omit<BillingAccountIn, "billing_email"> {
   clinic_id: string;
@@ -334,6 +347,25 @@ export interface Invoice {
   payment_ref: string;
   void_reason: string;
   payment_note: string;
+  po_number: string;
+  /** Money received, tax deducted at source, credit notes, and what is left to pay. */
+  received_paise: number;
+  tds_paise: number;
+  credited_paise: number;
+  balance_paise: number;
+  /** Only when one invoice is fetched. */
+  payments?: Receipt[];
+  credit_notes?: CreditNote[];
+}
+export interface Receipt { id: number; received_on: string; amount_paise: number; tds_paise: number; ref: string; note: string }
+export type ReceiptIn = Omit<Receipt, "id">;
+export interface CreditNote {
+  id: string; number: string; issued_on: string; subtotal_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number;
+  total_paise: number; reason: string;
+}
+export interface MonthRow {
+  month: string; clinic_id: string; clinic_name: string; invoiced_paise: number; taxable_paise: number; gst_paise: number;
+  credited_paise: number; received_paise: number; tds_paise: number;
 }
 export type PaymentIn =
   | { status: "paid"; paid_on: string; payment_ref: string }
@@ -342,3 +374,12 @@ export type PaymentIn =
 
 /** What the signed-in person may see (blinding, owner pseudonyms). */
 export interface Access { study_arm: boolean; patient_names: boolean }
+
+export interface MailHealth {
+  health: { queued: number; retrying: number; failed: number; suppressed: number; oldest_queued: string | null };
+  problems: { id: number; to: string; kind: string; created_at: string; attempts: number; last_error: string; suppressed: string | null }[];
+  suppressions: { email: string; reason: "bounce" | "complaint" | "manual"; detail: string; created_at: string }[];
+}
+
+/** One time the service owner opened a patient's record (GAP G-102). */
+export interface OwnerAccess { at: string; owner: string; action: string; what: string; patient: string; clinic: string }

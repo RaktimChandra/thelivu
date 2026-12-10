@@ -5,18 +5,80 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { launchApi, rupees } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
-import type { BillingAccount, BillingAccountIn, BillingSettings, Invoice, Session } from "../api/types";
+import type { BillingAccount, BillingAccountIn, BillingSettings, Invoice, MonthRow, Session } from "../api/types";
 
 const STATES: [string, string][] = [["33", "Tamil Nadu"], ["29", "Karnataka"], ["32", "Kerala"], ["36", "Telangana"], ["37", "Andhra Pradesh"],
   ["34", "Puducherry"], ["27", "Maharashtra"], ["07", "Delhi"], ["19", "West Bengal"], ["24", "Gujarat"], ["09", "Uttar Pradesh"], ["08", "Rajasthan"]];
 const stateName = (c: string) => STATES.find(([k]) => k === c)?.[1] ?? (c ? `state ${c}` : "not set");
 const err = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const today = () => new Date().toISOString().slice(0, 10);
+// The date where the reader is (India), not in UTC: after midnight IST, UTC is still the day before.
+const today = () => new Date().toLocaleDateString("en-CA");
 
 function Status({ i }: { i: Invoice }) {
-  if (i.status === "paid") return <span className="pill ok">paid {i.paid_on}</span>;
+  if (i.status === "paid") return <span className="pill ok">settled {i.paid_on}</span>;
   if (i.status === "void") return <span className="pill no">void</span>;
-  return i.due_on < today() ? <span className="pill warn">overdue since {i.due_on}</span> : <span className="pill">due {i.due_on}</span>;
+  const part = i.balance_paise < i.total_paise ? `part paid, ${rupees(i.balance_paise)} left; ` : "";
+  return i.due_on < today() ? <span className="pill warn">{part}overdue since {i.due_on}</span> : <span className="pill">{part}due {i.due_on}</span>;
+}
+
+/** Rupees typed by a person ("10,000.50") to paise. NaN when not a number. */
+export function toPaise(v: string): number {
+  const n = Number(v.replace(/[,₹\s]/g, ""));
+  return v.trim() === "" ? 0 : Number.isFinite(n) ? Math.round(n * 100) : NaN;
+}
+
+/** India's financial year starts on 1 April. */
+function fyStart(d = new Date()): string {
+  const y = d.getMonth() < 3 ? d.getFullYear() - 1 : d.getFullYear();
+  return `${y}-04-01`;
+}
+
+function download(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Revenue report (GAP G-132): month by month, and CSV files for the accountant. */
+function Report({ session, owner }: { session: Session; owner: boolean }) {
+  const [from, setFrom] = useState(fyStart());
+  const [to, setTo] = useState(today());
+  const [rows, setRows] = useState<MonthRow[] | null>(null);
+  const [msg, setMsg] = useState("");
+  const show = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    try { setMsg(""); setRows(await launchApi.monthlyReport(session, from, to)); } catch (e2) { setMsg(err(e2)); }
+  };
+  const csv = async (kind: "monthly" | "register") => {
+    try { download(await launchApi.reportCsv(session, kind, from, to), `thelivu-${kind}-${from}-to-${to}.csv`); } catch (e2) { setMsg(err(e2)); }
+  };
+  const sum = (k: keyof MonthRow) => (rows ?? []).reduce((n, r) => n + (r[k] as number), 0);
+  return (
+    <div className="card" style={{ marginTop: 16 }} role="region" aria-labelledby="report-h">
+      <h2 id="report-h">Revenue report</h2>
+      <div className="sub">Invoiced by issue date, money and TDS by the date received, net of credit notes. The invoice register lists every invoice and credit note with GSTIN and tax split, for your accountant and the GST return.</div>
+      <form className="row-btns" onSubmit={show} style={{ marginTop: 10, alignItems: "flex-end" }}>
+        <label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required /></label>
+        <label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></label>
+        <button className="btn sm">Show</button>
+        <button type="button" className="btn ghost sm" onClick={() => csv("monthly")}>Download summary (CSV)</button>
+        <button type="button" className="btn ghost sm" onClick={() => csv("register")}>Download invoice register (CSV)</button>
+      </form>
+      {msg && <div className="msg err" role="alert">{msg}</div>}
+      {rows && (rows.length === 0 ? <div className="empty">Nothing invoiced, credited or received in this period.</div> :
+        <table className="tbl" style={{ marginTop: 12 }}>
+          <thead><tr><th>Month</th>{owner && <th>Clinic</th>}<th>Invoiced</th><th>Credit notes</th><th>Taxable value</th><th>GST</th><th>Received</th><th>TDS</th></tr></thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.month + r.clinic_id}><td>{r.month}</td>{owner && <td>{r.clinic_name}</td>}<td>{rupees(r.invoiced_paise)}</td>
+              <td>{rupees(r.credited_paise)}</td><td>{rupees(r.taxable_paise)}</td><td>{rupees(r.gst_paise)}</td><td>{rupees(r.received_paise)}</td><td>{rupees(r.tds_paise)}</td></tr>)}
+            <tr className="group"><td colSpan={owner ? 2 : 1}>Total</td><td>{rupees(sum("invoiced_paise"))}</td><td>{rupees(sum("credited_paise"))}</td>
+              <td>{rupees(sum("taxable_paise"))}</td><td>{rupees(sum("gst_paise"))}</td><td>{rupees(sum("received_paise"))}</td><td>{rupees(sum("tds_paise"))}</td></tr>
+          </tbody>
+        </table>)}
+    </div>
+  );
 }
 
 function SettingsForm({ session, onSaved }: { session: Session; onSaved: () => void }) {
@@ -61,7 +123,7 @@ function SettingsForm({ session, onSaved }: { session: Session; onSaved: () => v
 function AccountForm({ session, a, onDone }: { session: Session; a: BillingAccount; onDone: (text: string) => void }) {
   const [f, setF] = useState<BillingAccountIn>({ legal_name: a.legal_name, address: a.address, state_code: a.state_code, gstin: a.gstin,
     billing_email: a.billing_email ?? "", monthly_fee_paise: a.monthly_fee_paise, cycle_months: a.cycle_months, gst_bp: a.gst_bp,
-    patient_limit: a.patient_limit, next_period_start: a.next_period_start });
+    patient_limit: a.patient_limit, next_period_start: a.next_period_start, po_number: a.po_number ?? "" });
   const [msg, setMsg] = useState("");
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +147,8 @@ function AccountForm({ session, a, onDone }: { session: Session; a: BillingAccou
         <label>Patient limit (empty = none)<input type="number" min={1} value={f.patient_limit ?? ""}
           onChange={(e) => setF({ ...f, patient_limit: e.target.value ? Number(e.target.value) : null })} /></label>
         <label>Next period starts<input type="date" value={f.next_period_start ?? ""} onChange={(e) => setF({ ...f, next_period_start: e.target.value || null })} /></label>
+        <label style={{ gridColumn: "span 2" }}>Hospital's purchase order no. (printed on invoices)<input value={f.po_number} maxLength={60}
+          onChange={(e) => setF({ ...f, po_number: e.target.value })} placeholder="e.g. PO/2026/118" /></label>
       </div>
       <div className="row-btns" style={{ marginTop: 10 }}><button className="btn sm">Save</button>
         <button type="button" className="btn ghost sm" onClick={() => onDone("")}>Cancel</button></div>
@@ -94,19 +158,30 @@ function AccountForm({ session, a, onDone }: { session: Session; a: BillingAccou
 }
 
 function PaymentForm({ session, i, onDone }: { session: Session; i: Invoice; onDone: (text: string) => void }) {
-  const [paidOn, setPaidOn] = useState(today());
+  const [on, setOn] = useState(today());
+  const [amount, setAmount] = useState((i.balance_paise / 100).toFixed(2));
+  const [tds, setTds] = useState("");
   const [ref, setRef] = useState("");
   const [msg, setMsg] = useState("");
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    try { await launchApi.setPayment(session, i.id, { status: "paid", paid_on: paidOn, payment_ref: ref.trim() }); onDone(`${i.number} marked paid.`); }
-    catch (e2) { setMsg(err(e2)); }
+    const a = toPaise(amount), t = toPaise(tds);
+    if (Number.isNaN(a) || Number.isNaN(t) || a < 0 || t < 0 || a + t === 0) return setMsg("Enter the amount received and/or the TDS deducted, in rupees.");
+    try {
+      const out = await launchApi.recordReceipt(session, i.id, { received_on: on, amount_paise: a, tds_paise: t, ref: ref.trim(), note: "" });
+      onDone(out.status === "paid" ? `${i.number} is settled.` : `Payment recorded. ${rupees(out.balance_paise)} is still due on ${i.number}.`);
+    } catch (e2) { setMsg(err(e2)); }
   };
   return (
-    <form onSubmit={save} className="row-btns" aria-label={`Record payment for ${i.number}`}>
-      <label>Paid on<input type="date" value={paidOn} max={today()} onChange={(e) => setPaidOn(e.target.value)} required /></label>
-      <label>UTR, UPI or cheque number<input value={ref} onChange={(e) => setRef(e.target.value)} minLength={3} maxLength={120} required /></label>
-      <button className="btn sm">Save payment</button><button type="button" className="btn ghost sm" onClick={() => onDone("")}>Cancel</button>
+    <form onSubmit={save} aria-label={`Record payment for ${i.number}`}>
+      <div className="row-btns" style={{ alignItems: "flex-end" }}>
+        <label>Received on<input type="date" value={on} max={today()} onChange={(e) => setOn(e.target.value)} required /></label>
+        <label>Amount received (₹)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        <label>TDS deducted (₹)<input inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0" /></label>
+        <label>UTR, UPI or cheque number<input value={ref} onChange={(e) => setRef(e.target.value)} minLength={3} maxLength={120} required /></label>
+        <button className="btn sm">Save payment</button><button type="button" className="btn ghost sm" onClick={() => onDone("")}>Cancel</button>
+      </div>
+      <div className="inline" style={{ marginTop: 6 }}>{rupees(i.balance_paise)} is due. Hospitals often pay in parts and deduct TDS (usually 10% of the fee): enter the TDS too, it counts towards the invoice. Keep the TDS certificate (Form 16A) for your income-tax return.</div>
       {msg && <div className="msg err" role="alert">{msg}</div>}
     </form>
   );
@@ -148,7 +223,7 @@ export default function Billing({ session }: { session: Session }) {
     catch (e) { setMsg({ ok: false, text: err(e) }); }
   };
   const unpay = async (i: Invoice) => {
-    if (!(await confirmAction(`Mark ${i.number} as unpaid again (for example, the payment bounced)?`, "Mark unpaid"))) return;
+    if (!(await confirmAction(`Mark ${i.number} as unpaid again (for example, the payment bounced)? Every payment recorded against it is removed. To remove only one, open the invoice.`, "Mark unpaid"))) return;
     try { await launchApi.setPayment(session, i.id, { status: "issued" }); done(`${i.number} is unpaid again.`); }
     catch (e) { setMsg({ ok: false, text: err(e) }); }
   };
@@ -188,24 +263,26 @@ export default function Billing({ session }: { session: Session }) {
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status" style={{ marginBottom: 12 }}>{msg.text}</div>}
       <div className="card" style={{ padding: 0 }} role="region" aria-label="Invoices" tabIndex={0}>
         <table>
-          <thead><tr><th>Invoice</th>{owner && <th>Clinic</th>}<th>Period</th><th>Total</th><th>Status</th><th /></tr></thead>
-          <tbody>{invoices.length === 0 && <tr><td colSpan={6} className="empty">No invoices yet.</td></tr>}
+          <thead><tr><th>Invoice</th>{owner && <th>Clinic</th>}<th>Period</th><th>Total</th><th>Still due</th><th>Status</th><th /></tr></thead>
+          <tbody>{invoices.length === 0 && <tr><td colSpan={7} className="empty">No invoices yet.</td></tr>}
             {invoices.map((i) => (<Fragment key={i.id}>
               <tr>
                 <td className="mono">{i.number}</td>{owner && <td>{i.clinic_name}</td>}
-                <td>{i.period_start} to {i.period_end}</td><td>{rupees(i.total_paise)}</td><td><Status i={i} /></td>
+                <td>{i.period_start} to {i.period_end}</td><td>{rupees(i.total_paise)}</td>
+                <td>{i.status === "void" ? "–" : rupees(i.balance_paise)}</td><td><Status i={i} /></td>
                 <td style={{ textAlign: "right" }}><div className="row-btns" style={{ justifyContent: "flex-end" }}>
                   <Link className="btn ghost sm" to={`/billing/invoices/${i.id}`}>View / print</Link>
                   {owner && i.status === "issued" && <><button className="btn sm" onClick={() => setPaying(i.id)}>Record payment</button>
-                    <button className="btn ghost sm" onClick={() => setVoiding(i.id)}>Void</button></>}
+                    {i.balance_paise === i.total_paise && <button className="btn ghost sm" onClick={() => setVoiding(i.id)}>Void</button>}</>}
                   {owner && i.status === "paid" && <button className="btn ghost sm" onClick={() => unpay(i)}>Mark unpaid</button>}
                 </div></td>
               </tr>
-              {paying === i.id && <tr><td colSpan={6}><PaymentForm session={session} i={i} onDone={done} /></td></tr>}
-              {voiding === i.id && <tr><td colSpan={6}><VoidForm session={session} i={i} onDone={done} /></td></tr>}
+              {paying === i.id && <tr><td colSpan={7}><PaymentForm session={session} i={i} onDone={done} /></td></tr>}
+              {voiding === i.id && <tr><td colSpan={7}><VoidForm session={session} i={i} onDone={done} /></td></tr>}
             </Fragment>))}</tbody>
         </table>
       </div>
+      <Report session={session} owner={owner} />
     </>
   );
 }

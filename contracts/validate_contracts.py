@@ -14,7 +14,7 @@ spec = yaml.safe_load((C / "openapi.yaml").read_text())
 documented = {(m.upper(), path) for path, ops in spec["paths"].items() for m in ops if m in ("get", "post", "put", "patch", "delete")}
 served = set()
 for go in (ROOT / "services/api/internal/server").glob("*.go"):
-    for m, path in re.findall(r'HandleFunc\("(GET|POST|PUT|PATCH|DELETE) (/v1/[^"]+)"', go.read_text()):
+    for m, path in re.findall(r'HandleFunc\("(GET|POST|PUT|PATCH|DELETE) (/v1/[^"]+|/metrics)"', go.read_text()):
         served.add((m, path))
 for missing in sorted(served - documented):
     errors += 1; print("ERR route not in openapi.yaml:", *missing)

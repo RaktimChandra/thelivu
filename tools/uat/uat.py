@@ -100,7 +100,7 @@ with sync_playwright() as p:
         form.get_by_role("button", name="Add clinic").click()
         expect(page.get_by_role("cell", name="UAT Clinic Madurai")).to_be_visible()
 
-    @scenario(page, 2, "Owner adds the clinic's admin")
+    @scenario(page, 2, "Owner invites the clinic's admin by email; she chooses her own password")
     def _():
         page.get_by_role("link", name="Staff").click()
         form = page.locator("form", has=page.get_by_role("heading", name="Add a staff member"))
@@ -108,9 +108,29 @@ with sync_playwright() as p:
         form.get_by_label("Name").fill("Dr. Kavitha S")
         form.get_by_label("Work email").fill("kavitha@uat.test")
         form.get_by_label("Role").select_option("clinic_admin")
-        form.get_by_label(re.compile("^First password")).fill("uat clinic admin pass")
-        form.get_by_role("button", name="Add").click()
-        expect(page.get_by_role("cell", name="kavitha@uat.test")).to_be_visible()
+        expect(form.get_by_label(re.compile("Email them an invitation"))).to_be_checked()   # the default: nobody types her password
+        form.get_by_role("button", name="Send invitation").click()
+        expect(page.get_by_text(re.compile("An invitation is on its way to kavitha@uat.test"))).to_be_visible()
+        expect(page.locator("tr", has_text="kavitha@uat.test").get_by_text("invited", exact=True)).to_be_visible()
+        link = None
+        for _ in range(40):   # the API's development mailer writes the email to its log
+            m = re.findall(r"(#/reset-password\?token=[A-Za-z0-9_-]{43}&welcome=1)", open("/tmp/thelivu-uat-api.log").read())
+            if m:
+                link = m[-1]
+                break
+            time.sleep(0.25)
+        assert link, "invitation email not sent"
+        # She opens the email on her own computer: a separate browser, not signed in.
+        her = browser.new_context(viewport={"width": 1360, "height": 900}).new_page()
+        her.goto(WEB + "/" + link)
+        expect(her.get_by_text("Welcome: choose your password")).to_be_visible()
+        her.get_by_label(re.compile("^Password \\(12")).fill("uat clinic admin pass")
+        her.get_by_label("Password again").fill("uat clinic admin pass")
+        her.get_by_role("button", name="Set my password").click()
+        expect(her.get_by_text(re.compile("Your account is ready"))).to_be_visible()
+        her.context.close()
+        page.reload()
+        expect(page.locator("tr", has_text="kavitha@uat.test").get_by_text("active", exact=True)).to_be_visible()
 
     @scenario(page, 3, "Owner fills in and publishes the agreements and the patient notice")
     def _():
@@ -271,10 +291,13 @@ with sync_playwright() as p:
         page.locator("tr", has_text="UAT Clinic Madurai").get_by_role("button", name="Issue invoice").click()
         page.locator(".confirm-box .btn:not(.ghost)").click()
         expect(page.get_by_text(re.compile("issued for ₹14,160.00"))).to_be_visible()   # 12,000 + 9% CGST + 9% SGST
+        # The hospital deducts 10% TDS on the fee (₹1,200) and pays the rest.
         page.get_by_role("button", name="Record payment").click()
+        page.get_by_label(re.compile("^Amount received")).fill("12960")
+        page.get_by_label(re.compile("^TDS deducted")).fill("1200")
         page.get_by_label("UTR, UPI or cheque number").fill("UTR 552019")
         page.get_by_role("button", name="Save payment").click()
-        expect(page.get_by_text(re.compile("^paid "))).to_be_visible()
+        expect(page.get_by_text(re.compile("^settled "))).to_be_visible()
         _, tok = api("POST", "/v1/auth/staff/login", body={"email": "kavitha@uat.test", "password": "uat clinic admin pass"})
         code, inv = api("GET", "/v1/billing/invoices", tok["access_token"])
         assert code == 200 and len(inv["invoices"]) == 1 and inv["invoices"][0]["status"] == "paid", inv
@@ -284,12 +307,14 @@ with sync_playwright() as p:
         sign_out(page)
         page.get_by_role("button", name="Forgot your password?").click()
         page.get_by_label("Email").fill("kavitha@uat.test")
+        links = lambda: re.findall(r"(#/reset-password\?token=[A-Za-z0-9_-]{43})(?!&)", open("/tmp/thelivu-uat-api.log").read())
+        before = len(links())   # her invitation link is already in the log: wait for a new one
         page.get_by_role("button", name="Send reset link").click()
         expect(page.get_by_text(re.compile("a reset link is on its way"))).to_be_visible()
         link = None
         for _ in range(40):   # the API's development mailer writes the email to its log
-            m = re.findall(r"(#/reset-password\?token=[A-Za-z0-9_-]{43})", open("/tmp/thelivu-uat-api.log").read())
-            if m:
+            m = links()
+            if len(m) > before:
                 link = m[-1]
                 break
             time.sleep(0.25)

@@ -38,3 +38,32 @@ func TestTemplatesKeepHealthDataOut(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestInviteAndEscalationWording(t *testing.T) {
+	s, b := InviteEmail("Asha", "SRM MCH&RC", "https://p.in/#/reset-password?token=abc", 72)
+	if s != "Your Thelivu clinic portal account" || !strings.Contains(b, "72 hours") || !strings.Contains(b, "for SRM MCH&RC") || !strings.HasPrefix(b, "Hello Asha,") {
+		t.Fatal(b)
+	}
+	if _, b = AdminLinkEmail("", "https://p.in/x", 30); !strings.HasPrefix(b, "Hello there,") || !strings.Contains(b, "30 minutes") {
+		t.Fatal(b)
+	}
+	s, b = EscalationEmail(1, "Clinic A", "not_well", "MEE-0412-K7", 25, "https://p.in/")
+	if !strings.Contains(s, "25 hours") || !strings.Contains(b, "MEE-0412-K7") || !strings.Contains(b, "https://p.in/#/alerts") {
+		t.Fatal(s, b)
+	}
+	if s, _ = EscalationEmail(2, "Bad\r\nBcc: x@y", "not_well", "P", 1, "p"); strings.ContainsAny(s, "\r\n") {
+		t.Fatal("subject spans lines")
+	}
+	s, b = EscalationEmail(2, "Clinic A", "missed_days", "P-1a2b3c4d", 49, "https://p.in")
+	if !strings.Contains(s, "Clinic A") || !strings.Contains(b, "P-1a2b3c4d") || strings.Contains(b, "MEE-") || !strings.Contains(b, "/#/clinics") {
+		t.Fatal(s, b)
+	}
+	if _, b = EscalationEmail(1, "C", "unknown_kind", "X", 1, "p"); !strings.Contains(b, "raised an alert") {
+		t.Fatal(b)
+	}
+	for _, sub := range []string{s} {
+		if strings.ContainsAny(sub, "\r\n") {
+			t.Fatal("header injection")
+		}
+	}
+}

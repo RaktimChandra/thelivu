@@ -4,6 +4,8 @@
 package telemetry
 
 import (
+	"github.com/RaktimChandra/thelivu/services/api/internal/appver"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -42,7 +44,10 @@ type Trial struct {
 	Stimulus      json.RawMessage `json:"stimulus"`
 	Response      json.RawMessage `json:"response"`
 	RecordedAt    string          `json:"recorded_at"`
-	SchemaVersion string          `json:"schema_version"`
+	// ClockSkewS: seconds added to RecordedAt because the phone's clock was wrong
+	// (set by the API from the upload's clock header; never read from the body).
+	ClockSkewS    *int   `json:"-"`
+	SchemaVersion string `json:"schema_version"`
 }
 
 type Batch struct {
@@ -129,12 +134,12 @@ func Insert(ctx context.Context, tx pgx.Tx, clinicID, patientID string, b *Batch
 		}
 		batch.Queue(`insert into trials (event_id, clinic_id, patient_id, session_id, module_id, module_version,
 			theme_id, level, idx, practice, outcome, correct, rt_ms, t_onset_ms, soft_goal_ms, stair_success,
-			stimulus, response, recorded_at, schema_version, scored, n, n_correct)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+			stimulus, response, recorded_at, schema_version, scored, n, n_correct, clock_skew_s)
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
 			on conflict (event_id) do nothing`,
 			t.EventID, clinicID, patientID, t.SessionID, t.ModuleID, t.ModuleVersion, t.ThemeID, t.Level, t.Index,
 			t.Practice, t.Outcome, t.Correct, rt, t.TOnsetMs, t.SoftGoalMs, t.StairSuccess,
-			orEmpty(t.Stimulus), orEmpty(t.Response), t.RecordedAt, t.SchemaVersion, scored, n, nc)
+			orEmpty(t.Stimulus), orEmpty(t.Response), t.RecordedAt, t.SchemaVersion, scored, n, nc, t.ClockSkewS)
 	}
 	res := tx.SendBatch(ctx, batch)
 	defer res.Close()
@@ -147,4 +152,13 @@ func Insert(ctx context.Context, tx pgx.Tx, clinicID, patientID string, b *Batch
 		n += tag.RowsAffected()
 	}
 	return n, nil
+}
+
+// ShiftClock corrects every row's recorded_at by d (server time minus phone time).
+func (b *Batch) ShiftClock(d time.Duration) {
+	sec := int(d.Seconds())
+	for i := range b.Trials {
+		b.Trials[i].RecordedAt = appver.Shift(b.Trials[i].RecordedAt, d)
+		b.Trials[i].ClockSkewS = &sec
+	}
 }

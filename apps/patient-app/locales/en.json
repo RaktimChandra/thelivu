@@ -212,5 +212,17 @@
   "privacy.saved": "Saved. You can change these at any time.",
   "privacy.none": "Your clinic has not published a notice yet. Ask your clinic how your information is used.",
   "privacy.offline": "Connect to the internet to see your notice and choices.",
-  "settings.your_data": "Your data"
+  "settings.your_data": "Your data",
+  "credits.title": "Credits and licences",
+  "credits.intro": "Thelivu is built with the help of free pictures, fonts and software. Thank you to their makers.",
+  "credits.pictures": "Pictures and icons: Twemoji, by Twitter, Inc. and other contributors, licensed under CC-BY 4.0 (creativecommons.org/licenses/by/4.0). Some pictures were adapted.",
+  "credits.fonts": "Fonts: Baloo 2 and Baloo Thambi 2 by Ek Type; Mukta and Mukta Malar by Ek Type. SIL Open Font License 1.1.",
+  "credits.engine": "Made with the Godot Engine (godotengine.org/license), MIT licence. Its notice is below.",
+  "credits.content": "Logo, games, stories, names and situations: Thelivu. All people, shops and messages in the games are fictional.",
+  "credits.games": "Each game",
+  "settings.credits": "Credits and licences",
+  "signin.update": "This version of Thelivu is too old for your clinic. Please update the app, then sign in. Your clinic can help.",
+  "home.update": "Please update Thelivu. Your training still works and is kept safely on this phone until the update sends it.",
+  "settings.update": "Update needed: your clinic now needs Thelivu {min} or newer.",
+  "settings.queue_full": "Many records are waiting to be sent. Connect to the internet soon so your clinic sees your training."
 }

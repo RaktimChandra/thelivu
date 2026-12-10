@@ -1,0 +1,3 @@
+# The backup image needs only backup.sh: never send .env or backups/ to the Docker daemon.
+*
+!backup.sh

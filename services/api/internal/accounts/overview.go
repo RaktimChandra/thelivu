@@ -55,8 +55,9 @@ func GetOverview(ctx context.Context, tx pgx.Tx, today time.Time) (Overview, err
 		       from patient_days d join patients p on p.id = d.patient_id cross join t where d.day > t.d - 30 group by d.clinic_id),
 		al as (select clinic_id, count(*) n from alerts where acknowledged_at is null group by clinic_id),
 		st as (select clinic_id, count(*) n from staff where disabled_at is null and clinic_id is not null group by clinic_id),
-		inv as (select clinic_id, sum(total_paise) filter (where status = 'issued') outstanding,
-		               count(*) filter (where status = 'issued' and due_on < (select d from t)) overdue from invoices group by clinic_id)
+		inv as (select i.clinic_id, sum(x.balance_paise) filter (where i.status = 'issued') outstanding,
+		               count(*) filter (where i.status = 'issued' and x.balance_paise > 0 and i.due_on < (select d from t)) overdue
+		          from invoices i join invoice_balances x on x.invoice_id = i.id group by i.clinic_id)
 		select c.id, c.name, c.city, c.status, c.plan, coalesce(pc.enrolled, 0)::int, coalesce(pc.active, 0)::int,
 		       coalesce(rd.played7, 0)::int, coalesce(rd.trials30, 0)::bigint, coalesce(al.n, 0)::int, coalesce(st.n, 0)::int,
 		       (select to_char(max(d.last_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from patient_days d

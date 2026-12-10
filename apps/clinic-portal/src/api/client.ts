@@ -199,9 +199,9 @@ export const api = {
   staff: async (s: Session): Promise<Staff[]> => {
     if (s.demo) {
       return (demoStaffRows ??= [
-        { id: "demo-me", clinic_id: "demo", email: "demo.admin@clinic.example", name: "Dr. Demo", role: "clinic_admin", disabled: false, two_factor: true, created_at: "2026-11-02T09:00:00Z" },
-        { id: demoId(), clinic_id: "demo", email: "priya.r@clinic.example", name: "Priya R. (OT)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-11-03T09:00:00Z" },
-        { id: demoId(), clinic_id: "demo", email: "arun.k@clinic.example", name: "Arun K. (psychologist)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-11-05T09:00:00Z" },
+        { id: "demo-me", clinic_id: "demo", email: "demo.admin@clinic.example", name: "Dr. Demo", role: "clinic_admin", disabled: false, two_factor: true, created_at: "2026-11-02T09:00:00Z", last_sign_in_at: new Date().toISOString() },
+        { id: demoId(), clinic_id: "demo", email: "priya.r@clinic.example", name: "Priya R. (OT)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-11-03T09:00:00Z", last_sign_in_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+        { id: demoId(), clinic_id: "demo", email: "arun.k@clinic.example", name: "Arun K. (psychologist)", role: "clinician", disabled: false, two_factor: false, created_at: "2026-08-05T09:00:00Z", last_sign_in_at: new Date(Date.now() - 104 * 864e5).toISOString() },
       ]);
     }
     return (await call<{ staff: Staff[] }>(s, "GET", "/v1/staff")).staff;
@@ -210,10 +210,16 @@ export const api = {
     if (s.demo) {
       const rows = await api.staff(s);
       if (rows.some((r) => r.email === p.email.toLowerCase())) throw new ApiError(409, "That email already has an account.");
-      rows.push({ id: demoId(), clinic_id: p.clinic_id ?? "demo", email: p.email.toLowerCase(), name: p.name, role: p.role, disabled: false, two_factor: false, created_at: new Date().toISOString() });
+      rows.push({ id: demoId(), clinic_id: p.clinic_id ?? "demo", email: p.email.toLowerCase(), name: p.name, role: p.role, disabled: false, two_factor: false,
+        created_at: new Date().toISOString(), last_sign_in_at: null, invite_pending: !!p.invite });
       return;
     }
     await call(s, "POST", "/v1/staff", p);
+  },
+  /** Email a colleague a link to set their password (a fresh invitation if they never set one). */
+  sendStaffLink: async (s: Session, id: string): Promise<"invite" | "password_reset"> => {
+    if (s.demo) return (await api.staff(s)).find((r) => r.id === id)?.invite_pending ? "invite" : "password_reset";
+    return (await call<{ kind: "invite" | "password_reset" }>(s, "POST", `/v1/staff/${id}/send-link`)).kind;
   },
   disableStaff: async (s: Session, id: string): Promise<void> => {
     if (s.demo) {

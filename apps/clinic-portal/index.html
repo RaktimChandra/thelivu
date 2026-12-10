@@ -11,6 +11,21 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="font: 16px system-ui, sans-serif; max-width: 560px; margin: 48px auto; padding: 0 16px">The Thelivu clinic portal needs JavaScript. Please switch it on, or use another browser.</p></noscript>
+    <!-- Browsers too old for the portal (GAP G-082): say so plainly instead of showing a blank page.
+         The portal needs Chrome or Edge 92+, Firefox 90+ or Safari 15.4+ (released 2021-22). -->
+    <script>
+      (function () {
+        var ok = false;
+        try { ok = typeof Promise !== "undefined" && typeof fetch === "function" && typeof [].at === "function" && typeof Object.hasOwn === "function" && new Function("return a => a?.b ?? 1")()({}) === 1; } catch (e) { ok = false; }
+        if (!ok) {
+          document.getElementById("root").innerHTML = '<div style="font: 16px system-ui, sans-serif; max-width: 560px; margin: 48px auto; padding: 0 16px; line-height: 1.5">' +
+            '<h1 style="font-size: 22px">Please use a newer browser</h1><p>This browser is too old for the Thelivu clinic portal, so it cannot show patients\' records safely.</p>' +
+            '<p>Use a current version of <b>Google Chrome</b>, <b>Microsoft Edge</b>, <b>Firefox</b> or <b>Safari</b>. If this is a hospital computer, ask your IT team to update the browser.</p></div>';
+          window.__thelivuUnsupported = true;
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

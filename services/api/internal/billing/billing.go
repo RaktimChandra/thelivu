@@ -103,6 +103,7 @@ type Account struct {
 	GSTBasisPoints  int     `json:"gst_bp"`
 	PatientLimit    *int    `json:"patient_limit"`
 	NextPeriodStart *string `json:"next_period_start"`
+	PONumber        string  `json:"po_number"`
 	Enrolled        int     `json:"enrolled"`
 	Outstanding     int64   `json:"outstanding_paise"`
 	Overdue         int     `json:"overdue_invoices"`
@@ -119,6 +120,9 @@ type AccountIn struct {
 	GSTBasisPoints  int     `json:"gst_bp"`
 	PatientLimit    *int    `json:"patient_limit"`
 	NextPeriodStart *string `json:"next_period_start"`
+	// PONumber: the hospital's purchase order, printed on every invoice from now on
+	// (GAP G-131). Hospitals' accounts teams usually refuse an invoice without it.
+	PONumber string `json:"po_number"`
 }
 
 func (a AccountIn) Validate() string {
@@ -139,6 +143,8 @@ func (a AccountIn) Validate() string {
 		return "GST rate is 0 to 28%"
 	case a.PatientLimit != nil && *a.PatientLimit < 1:
 		return "patient limit is at least 1, or empty for no limit"
+	case len(a.PONumber) > 60 || strings.ContainsAny(a.PONumber, "\r\n"):
+		return "purchase order number is one line, at most 60 characters"
 	}
 	if a.BillingEmail != "" {
 		if m, err := mail.ParseAddress(a.BillingEmail); err != nil || m.Address != a.BillingEmail {
@@ -154,15 +160,17 @@ func (a AccountIn) Validate() string {
 }
 
 const accountCols = `b.clinic_id, c.name, c.status, b.legal_name, b.address, b.state_code, b.gstin, b.billing_email::text,
-	b.monthly_fee_paise, b.cycle_months, b.gst_bp, b.patient_limit, to_char(b.next_period_start, 'YYYY-MM-DD'),
+	b.monthly_fee_paise, b.cycle_months, b.gst_bp, b.patient_limit, to_char(b.next_period_start, 'YYYY-MM-DD'), b.po_number,
 	(select count(*) from patients p where p.clinic_id = b.clinic_id and p.status in ('active', 'paused'))::int,
-	(select coalesce(sum(i.total_paise), 0) from invoices i where i.clinic_id = b.clinic_id and i.status = 'issued')::bigint,
-	(select count(*) from invoices i where i.clinic_id = b.clinic_id and i.status = 'issued' and i.due_on < $1)::int`
+	(select coalesce(sum(x.balance_paise), 0) from invoices i join invoice_balances x on x.invoice_id = i.id
+	  where i.clinic_id = b.clinic_id and i.status = 'issued')::bigint,
+	(select count(*) from invoices i join invoice_balances x on x.invoice_id = i.id
+	  where i.clinic_id = b.clinic_id and i.status = 'issued' and i.due_on < $1 and x.balance_paise > 0)::int`
 
 func scanAccount(r pgx.Row) (Account, error) {
 	var a Account
 	err := r.Scan(&a.ClinicID, &a.ClinicName, &a.ClinicStatus, &a.LegalName, &a.Address, &a.StateCode, &a.GSTIN, &a.BillingEmail,
-		&a.MonthlyFee, &a.CycleMonths, &a.GSTBasisPoints, &a.PatientLimit, &a.NextPeriodStart, &a.Enrolled, &a.Outstanding, &a.Overdue)
+		&a.MonthlyFee, &a.CycleMonths, &a.GSTBasisPoints, &a.PatientLimit, &a.NextPeriodStart, &a.PONumber, &a.Enrolled, &a.Outstanding, &a.Overdue)
 	return a, err
 }
 
@@ -204,9 +212,9 @@ func PutAccount(ctx context.Context, tx pgx.Tx, clinicID string, a AccountIn) er
 	}
 	tag, err := tx.Exec(ctx, `update billing_accounts set legal_name = $2, address = $3, state_code = $4, gstin = $5,
 		billing_email = $6, monthly_fee_paise = $7, cycle_months = $8, gst_bp = $9, patient_limit = $10,
-		next_period_start = $11::date, updated_at = now() where clinic_id = $1`,
+		next_period_start = $11::date, po_number = $12, updated_at = now() where clinic_id = $1`,
 		clinicID, strings.TrimSpace(a.LegalName), strings.TrimSpace(a.Address), a.StateCode, a.GSTIN, email,
-		a.MonthlyFee, a.CycleMonths, a.GSTBasisPoints, a.PatientLimit, next)
+		a.MonthlyFee, a.CycleMonths, a.GSTBasisPoints, a.PatientLimit, next, strings.TrimSpace(a.PONumber))
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -246,6 +254,37 @@ type Invoice struct {
 	PaymentRef  string `json:"payment_ref"`
 	VoidReason  string `json:"void_reason"`
 	PaymentNote string `json:"payment_note"`
+	PONumber    string `json:"po_number"`
+	// What has come in against the invoice (migration 0016): payments received,
+	// tax the hospital deducted at source, credit notes, and what is left to pay.
+	Received int64 `json:"received_paise"`
+	TDS      int64 `json:"tds_paise"`
+	Credited int64 `json:"credited_paise"`
+	Balance  int64 `json:"balance_paise"`
+	// Filled by GetInvoice only.
+	Payments    []Payment    `json:"payments,omitempty"`
+	CreditNotes []CreditNote `json:"credit_notes,omitempty"`
+}
+
+type Payment struct {
+	ID         int64  `json:"id"`
+	ReceivedOn string `json:"received_on"`
+	Amount     int64  `json:"amount_paise"`
+	TDS        int64  `json:"tds_paise"`
+	Ref        string `json:"ref"`
+	Note       string `json:"note"`
+}
+
+type CreditNote struct {
+	ID       string `json:"id"`
+	Number   string `json:"number"`
+	IssuedOn string `json:"issued_on"`
+	Subtotal int64  `json:"subtotal_paise"`
+	CGST     int64  `json:"cgst_paise"`
+	SGST     int64  `json:"sgst_paise"`
+	IGST     int64  `json:"igst_paise"`
+	Total    int64  `json:"total_paise"`
+	Reason   string `json:"reason"`
 }
 
 // FinancialYear returns the Indian financial year (April to March) of d, as
@@ -295,15 +334,15 @@ func Issue(ctx context.Context, tx pgx.Tx, clinicID string, today time.Time) (In
 		return inv, fmt.Errorf("%w: fill in your business name, address and state under Billing settings", ErrNotReady)
 	}
 	var b struct {
-		name, legal, addr, state, gstin, status string
-		fee                                     int64
-		cycle, bp                               int
-		next                                    *time.Time
+		name, legal, addr, state, gstin, status, po string
+		fee                                         int64
+		cycle, bp                                   int
+		next                                        *time.Time
 	}
 	err = tx.QueryRow(ctx, `select c.name, c.status, b.legal_name, b.address, b.state_code, b.gstin, b.monthly_fee_paise,
-		b.cycle_months, b.gst_bp, b.next_period_start from billing_accounts b join clinics c on c.id = b.clinic_id
+		b.cycle_months, b.gst_bp, b.next_period_start, b.po_number from billing_accounts b join clinics c on c.id = b.clinic_id
 		where b.clinic_id = $1 for update of b`, clinicID).
-		Scan(&b.name, &b.status, &b.legal, &b.addr, &b.state, &b.gstin, &b.fee, &b.cycle, &b.bp, &b.next)
+		Scan(&b.name, &b.status, &b.legal, &b.addr, &b.state, &b.gstin, &b.fee, &b.cycle, &b.bp, &b.next, &b.po)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return inv, ErrNotFound
 	}
@@ -350,12 +389,14 @@ func Issue(ctx context.Context, tx pgx.Tx, clinicID string, today time.Time) (In
 		Buyer:   Party{Name: b.legal, Address: b.addr, GSTIN: b.gstin, StateCode: b.state},
 		SACCode: set.SACCode, Status: "issued", IssuedOn: today.Format("2006-01-02"),
 		DueOn: today.AddDate(0, 0, set.PaymentTermsDays).Format("2006-01-02"), PaymentNote: set.PaymentNote,
+		PONumber: b.po,
 	}
+	inv.Balance = inv.Total
 	err = tx.QueryRow(ctx, `insert into invoices (clinic_id, number, period_start, period_end, subtotal_paise, cgst_paise,
-		sgst_paise, igst_paise, total_paise, gst_bp, seller, buyer, sac_code, issued_on, due_on)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning id`,
+		sgst_paise, igst_paise, total_paise, gst_bp, seller, buyer, sac_code, issued_on, due_on, po_number)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning id`,
 		clinicID, inv.Number, inv.PeriodStart, inv.PeriodEnd, inv.Subtotal, cgst, sgst, igst, inv.Total, bp,
-		withTitle(inv.Seller, title, set.PaymentNote), inv.Buyer, inv.SACCode, inv.IssuedOn, inv.DueOn).Scan(&inv.ID)
+		withTitle(inv.Seller, title, set.PaymentNote), inv.Buyer, inv.SACCode, inv.IssuedOn, inv.DueOn, inv.PONumber).Scan(&inv.ID)
 	if err != nil {
 		return inv, err
 	}
@@ -376,20 +417,22 @@ const invoiceCols = `i.id, i.clinic_id, c.name, i.number, i.seller->>'title', to
 	i.seller->>'name', i.seller->>'address', i.seller->>'gstin', i.seller->>'state_code',
 	i.buyer->>'name', i.buyer->>'address', i.buyer->>'gstin', i.buyer->>'state_code', i.sac_code, i.status,
 	to_char(i.issued_on, 'YYYY-MM-DD'), to_char(i.due_on, 'YYYY-MM-DD'), coalesce(to_char(i.paid_on, 'YYYY-MM-DD'), ''),
-	i.payment_ref, i.void_reason, coalesce(i.seller->>'payment_note', '')`
+	i.payment_ref, i.void_reason, coalesce(i.seller->>'payment_note', ''), i.po_number,
+	x.received_paise, x.tds_paise, x.credited_paise, x.balance_paise`
 
 func scanInvoice(r pgx.Row) (Invoice, error) {
 	var i Invoice
 	err := r.Scan(&i.ID, &i.ClinicID, &i.ClinicName, &i.Number, &i.Title, &i.PeriodStart, &i.PeriodEnd, &i.Subtotal, &i.CGST,
 		&i.SGST, &i.IGST, &i.Total, &i.GSTBP, &i.Seller.Name, &i.Seller.Address, &i.Seller.GSTIN, &i.Seller.StateCode,
 		&i.Buyer.Name, &i.Buyer.Address, &i.Buyer.GSTIN, &i.Buyer.StateCode, &i.SACCode, &i.Status, &i.IssuedOn, &i.DueOn,
-		&i.PaidOn, &i.PaymentRef, &i.VoidReason, &i.PaymentNote)
+		&i.PaidOn, &i.PaymentRef, &i.VoidReason, &i.PaymentNote, &i.PONumber, &i.Received, &i.TDS, &i.Credited, &i.Balance)
 	return i, err
 }
 
 // ListInvoices: the owner sees every clinic's invoices, a clinic admin their own.
 func ListInvoices(ctx context.Context, tx pgx.Tx, clinicID string) ([]Invoice, error) {
 	rows, err := tx.Query(ctx, `select `+invoiceCols+` from invoices i join clinics c on c.id = i.clinic_id
+		join invoice_balances x on x.invoice_id = i.id
 		where $1 = '' or i.clinic_id = nullif($1, '')::uuid order by i.issued_on desc, i.number desc limit 500`, clinicID)
 	if err != nil {
 		return nil, err
@@ -398,10 +441,34 @@ func ListInvoices(ctx context.Context, tx pgx.Tx, clinicID string) ([]Invoice, e
 }
 
 func GetInvoice(ctx context.Context, tx pgx.Tx, id string) (Invoice, error) {
-	i, err := scanInvoice(tx.QueryRow(ctx, `select `+invoiceCols+` from invoices i join clinics c on c.id = i.clinic_id where i.id = $1`, id))
+	i, err := scanInvoice(tx.QueryRow(ctx, `select `+invoiceCols+` from invoices i join clinics c on c.id = i.clinic_id
+		join invoice_balances x on x.invoice_id = i.id where i.id = $1`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return i, ErrNotFound
 	}
+	if err != nil {
+		return i, err
+	}
+	rows, err := tx.Query(ctx, `select id, to_char(received_on, 'YYYY-MM-DD'), amount_paise, tds_paise, ref, note
+		from invoice_payments where invoice_id = $1 order by received_on, id`, id)
+	if err != nil {
+		return i, err
+	}
+	if i.Payments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Payment, error) {
+		var p Payment
+		return p, r.Scan(&p.ID, &p.ReceivedOn, &p.Amount, &p.TDS, &p.Ref, &p.Note)
+	}); err != nil {
+		return i, err
+	}
+	rows, err = tx.Query(ctx, `select id, number, to_char(issued_on, 'YYYY-MM-DD'), subtotal_paise, cgst_paise, sgst_paise,
+		igst_paise, total_paise, reason from credit_notes where invoice_id = $1 order by issued_on, number`, id)
+	if err != nil {
+		return i, err
+	}
+	i.CreditNotes, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (CreditNote, error) {
+		var c CreditNote
+		return c, r.Scan(&c.ID, &c.Number, &c.IssuedOn, &c.Subtotal, &c.CGST, &c.SGST, &c.IGST, &c.Total, &c.Reason)
+	})
 	return i, err
 }
 
@@ -435,26 +502,200 @@ func (p PaymentIn) Validate(today time.Time) string {
 	return ""
 }
 
-func SetPayment(ctx context.Context, tx pgx.Tx, id string, p PaymentIn) error {
-	var tag interface{ RowsAffected() int64 }
-	var err error
+// SetPayment keeps the simple one-step actions of the Billing page: "paid" records
+// the whole remaining balance as one payment; "issued" removes every payment of
+// the invoice (the money bounced); "void" cancels an invoice nothing was received
+// or credited against.
+func SetPayment(ctx context.Context, tx pgx.Tx, id string, p PaymentIn, by string) error {
 	switch p.Status {
 	case "paid":
-		tag, err = tx.Exec(ctx, `update invoices set status = 'paid', paid_on = $2, payment_ref = $3 where id = $1 and status <> 'void'`,
-			id, p.PaidOn, strings.TrimSpace(p.PaymentRef))
+		var balance int64
+		var clinic string
+		err := tx.QueryRow(ctx, `select x.balance_paise, i.clinic_id::text from invoices i join invoice_balances x on x.invoice_id = i.id
+			where i.id = $1 and i.status <> 'void' for update of i`, id).Scan(&balance, &clinic)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if balance > 0 {
+			if _, err := tx.Exec(ctx, `insert into invoice_payments (invoice_id, clinic_id, received_on, amount_paise, ref, recorded_by)
+				values ($1, $2, $3, $4, $5, $6)`, id, clinic, p.PaidOn, balance, strings.TrimSpace(p.PaymentRef), by); err != nil {
+				return err
+			}
+		}
+		return settle(ctx, tx, id)
 	case "issued":
-		tag, err = tx.Exec(ctx, `update invoices set status = 'issued', paid_on = null, payment_ref = '' where id = $1 and status = 'paid'`, id)
+		var paid bool
+		if err := tx.QueryRow(ctx, `select status = 'paid' from invoices where id = $1`, id).Scan(&paid); errors.Is(err, pgx.ErrNoRows) || (err == nil && !paid) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `delete from invoice_payments where invoice_id = $1`, id); err != nil {
+			return err
+		}
+		return settle(ctx, tx, id)
 	case "void":
-		tag, err = tx.Exec(ctx, `update invoices set status = 'void', void_reason = $2 where id = $1 and status = 'issued'`,
-			id, strings.TrimSpace(p.VoidReason))
-	}
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+		tag, err := tx.Exec(ctx, `update invoices set status = 'void', void_reason = $2 where id = $1 and status = 'issued'
+			and not exists (select 1 from invoice_payments p where p.invoice_id = $1)
+			and not exists (select 1 from credit_notes c where c.invoice_id = $1)`, id, strings.TrimSpace(p.VoidReason))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			var exists bool
+			_ = tx.QueryRow(ctx, `select exists (select 1 from invoices where id = $1 and status = 'issued')`, id).Scan(&exists)
+			if exists {
+				return fmt.Errorf("%w: money was received or a credit note issued against this invoice; issue a credit note instead of voiding it", ErrNotReady)
+			}
+			return ErrNotFound
+		}
 	}
 	return nil
+}
+
+func settle(ctx context.Context, tx pgx.Tx, id string) error {
+	var status string
+	return tx.QueryRow(ctx, `select invoice_settle($1)`, id).Scan(&status)
+}
+
+// ---------------------------------------------------------------- part payments and TDS (GAP G-122)
+
+// ReceiptIn is one payment as it arrives: hospitals often pay in parts, and deduct
+// tax at source (TDS, usually 10% of the fee under section 194J) before paying.
+// Both the money received and the TDS count towards the invoice.
+type ReceiptIn struct {
+	ReceivedOn string `json:"received_on"`
+	Amount     int64  `json:"amount_paise"`
+	TDS        int64  `json:"tds_paise"`
+	Ref        string `json:"ref"`
+	Note       string `json:"note"`
+}
+
+func (p ReceiptIn) Validate(today time.Time) string {
+	d, err := time.Parse("2006-01-02", p.ReceivedOn)
+	switch {
+	case err != nil || d.After(today):
+		return "received_on is a date (YYYY-MM-DD), not in the future"
+	case p.Amount < 0 || p.TDS < 0 || p.Amount+p.TDS <= 0:
+		return "enter the amount received and/or the TDS deducted, in paise, more than 0"
+	case len(strings.TrimSpace(p.Ref)) < 3 || len(p.Ref) > 120:
+		return "payment reference (UTR, UPI or cheque number) is 3 to 120 characters"
+	case len(p.Note) > 300:
+		return "note is at most 300 characters"
+	}
+	return ""
+}
+
+// RecordReceipt adds a payment to an open invoice; more than the balance is refused.
+func RecordReceipt(ctx context.Context, tx pgx.Tx, invoiceID string, p ReceiptIn, by string) (Invoice, error) {
+	var balance int64
+	var clinic, status string
+	err := tx.QueryRow(ctx, `select x.balance_paise, i.clinic_id::text, i.status from invoices i join invoice_balances x on x.invoice_id = i.id
+		where i.id = $1 for update of i`, invoiceID).Scan(&balance, &clinic, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Invoice{}, ErrNotFound
+	}
+	if err != nil {
+		return Invoice{}, err
+	}
+	switch {
+	case status == "void":
+		return Invoice{}, fmt.Errorf("%w: this invoice is void", ErrNotReady)
+	case p.Amount+p.TDS > balance:
+		return Invoice{}, fmt.Errorf("%w: that is more than the %s still due on this invoice", ErrNotReady, Rupees(balance))
+	}
+	if _, err := tx.Exec(ctx, `insert into invoice_payments (invoice_id, clinic_id, received_on, amount_paise, tds_paise, ref, note, recorded_by)
+		values ($1, $2, $3, $4, $5, $6, $7, $8)`, invoiceID, clinic, p.ReceivedOn, p.Amount, p.TDS, strings.TrimSpace(p.Ref),
+		strings.TrimSpace(p.Note), by); err != nil {
+		return Invoice{}, err
+	}
+	if err := settle(ctx, tx, invoiceID); err != nil {
+		return Invoice{}, err
+	}
+	return GetInvoice(ctx, tx, invoiceID)
+}
+
+// RemoveReceipt takes back one payment recorded by mistake (or one that bounced).
+// Returns the invoice it belonged to.
+func RemoveReceipt(ctx context.Context, tx pgx.Tx, id int64) (string, string, error) {
+	var invoice, clinic string
+	err := tx.QueryRow(ctx, `delete from invoice_payments where id = $1 returning invoice_id::text, clinic_id::text`, id).Scan(&invoice, &clinic)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", err
+	}
+	return invoice, clinic, settle(ctx, tx, invoice)
+}
+
+// ---------------------------------------------------------------- credit notes (GAP G-121)
+
+type CreditIn struct {
+	Subtotal int64  `json:"subtotal_paise"` // before GST; the tax is worked out like the invoice's
+	Reason   string `json:"reason"`
+}
+
+func (c CreditIn) Validate() string {
+	switch {
+	case c.Subtotal <= 0:
+		return "the amount to credit, before GST, is more than 0 (in paise)"
+	case len(strings.TrimSpace(c.Reason)) < 5 || len(c.Reason) > 300:
+		return "say why (5 to 300 characters): it is printed on the credit note"
+	}
+	return ""
+}
+
+// IssueCreditNote reduces an invoice: its GST is split as on the invoice (CGST and
+// SGST, or IGST) at the invoice's rate, and the credit notes of an invoice can never
+// add up to more than the invoice. Numbered per financial year: TLVC/2627/00001.
+func IssueCreditNote(ctx context.Context, tx pgx.Tx, invoiceID string, c CreditIn, today time.Time, by string) (CreditNote, error) {
+	var out CreditNote
+	var clinic, status string
+	var total, cgst, igst, credited int64
+	var bp int
+	err := tx.QueryRow(ctx, `select i.clinic_id::text, i.status, i.total_paise, i.cgst_paise, i.igst_paise, i.gst_bp, x.credited_paise
+		from invoices i join invoice_balances x on x.invoice_id = i.id where i.id = $1 for update of i`, invoiceID).
+		Scan(&clinic, &status, &total, &cgst, &igst, &bp, &credited)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, ErrNotFound
+	}
+	if err != nil {
+		return out, err
+	}
+	if status == "void" {
+		return out, fmt.Errorf("%w: this invoice is void; a credit note is for an invoice that stands", ErrNotReady)
+	}
+	sameState := igst == 0
+	cg, sg, ig := Taxes(c.Subtotal, bp, sameState)
+	if bp == 0 || (cgst == 0 && igst == 0) {
+		cg, sg, ig = 0, 0, 0
+	}
+	sum := c.Subtotal + cg + sg + ig
+	if credited+sum > total {
+		return out, fmt.Errorf("%w: credit notes cannot add up to more than the invoice; at most %s more can be credited", ErrNotReady, Rupees(total-credited))
+	}
+	set, err := GetSettings(ctx, tx)
+	if err != nil {
+		return out, err
+	}
+	fy, short := FinancialYear(today)
+	var seq int
+	if err := tx.QueryRow(ctx, `insert into invoice_counters (fy, last) values ($1, 1)
+		on conflict (fy) do update set last = invoice_counters.last + 1 returning last`, "CN-"+fy).Scan(&seq); err != nil {
+		return out, err
+	}
+	out = CreditNote{Number: fmt.Sprintf("%sC/%s/%05d", set.InvoicePrefix, short, seq), IssuedOn: today.Format("2006-01-02"),
+		Subtotal: c.Subtotal, CGST: cg, SGST: sg, IGST: ig, Total: sum, Reason: strings.TrimSpace(c.Reason)}
+	if err := tx.QueryRow(ctx, `insert into credit_notes (invoice_id, clinic_id, number, issued_on, subtotal_paise, cgst_paise,
+		sgst_paise, igst_paise, total_paise, reason, created_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+		invoiceID, clinic, out.Number, out.IssuedOn, out.Subtotal, cg, sg, ig, sum, out.Reason, by).Scan(&out.ID); err != nil {
+		return out, err
+	}
+	return out, settle(ctx, tx, invoiceID)
 }
 
 // IssueIfDue issues the clinic's next invoice only if its period has started; two

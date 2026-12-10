@@ -212,5 +212,17 @@
   "privacy.saved": "सहेज लिया। आप इन्हें कभी भी बदल सकते हैं।",
   "privacy.none": "आपके क्लिनिक ने अभी सूचना प्रकाशित नहीं की है। अपने क्लिनिक से पूछें कि आपकी जानकारी का उपयोग कैसे होता है।",
   "privacy.offline": "अपनी सूचना और पसंद देखने के लिए इंटरनेट से जुड़ें।",
-  "settings.your_data": "आपकी जानकारी"
+  "settings.your_data": "आपकी जानकारी",
+  "credits.title": "आभार और लाइसेंस",
+  "credits.intro": "Thelivu मुफ़्त चित्रों, फ़ॉन्ट और सॉफ़्टवेयर की मदद से बना है। इन्हें बनाने वालों का धन्यवाद।",
+  "credits.pictures": "चित्र और आइकन: Twemoji, Twitter, Inc. और अन्य योगदानकर्ता, CC-BY 4.0 लाइसेंस के तहत (creativecommons.org/licenses/by/4.0)। कुछ चित्रों में बदलाव किया गया है।",
+  "credits.fonts": "फ़ॉन्ट: Baloo 2 और Baloo Thambi 2 (Ek Type); Mukta और Mukta Malar (Ek Type)। SIL Open Font License 1.1।",
+  "credits.engine": "Godot Engine से बनाया गया (godotengine.org/license), MIT लाइसेंस। इसकी सूचना नीचे है।",
+  "credits.content": "लोगो, खेल, कहानियाँ, नाम और स्थितियाँ: Thelivu। खेलों में सभी लोग, दुकानें और संदेश काल्पनिक हैं।",
+  "credits.games": "हर खेल",
+  "settings.credits": "आभार और लाइसेंस",
+  "signin.update": "Thelivu का यह संस्करण आपके क्लिनिक के लिए पुराना है। कृपया ऐप अपडेट करें, फिर साइन इन करें। आपका क्लिनिक मदद करेगा।",
+  "home.update": "कृपया Thelivu अपडेट करें। आपका अभ्यास चलता रहेगा और अपडेट होने तक इस फ़ोन पर सुरक्षित रहेगा।",
+  "settings.update": "अपडेट ज़रूरी: आपके क्लिनिक को अब Thelivu {min} या नया संस्करण चाहिए।",
+  "settings.queue_full": "भेजने के लिए बहुत से रिकॉर्ड बाकी हैं। जल्द इंटरनेट से जुड़ें ताकि क्लिनिक आपका अभ्यास देख सके।"
 }

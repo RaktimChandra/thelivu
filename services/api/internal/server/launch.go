@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,6 +57,10 @@ func (s *Server) launchRoutes(mux *http.ServeMux, req func([]string, http.Handle
 	mux.HandleFunc("GET /v1/billing/invoices", req(admins, s.listInvoices))
 	mux.HandleFunc("GET /v1/billing/invoices/{id}", req(admins, s.getInvoice))
 	mux.HandleFunc("PUT /v1/billing/invoices/{id}/payment", req(platform, s.setInvoicePayment))
+	mux.HandleFunc("POST /v1/billing/invoices/{id}/receipts", req(platform, s.recordReceipt))
+	mux.HandleFunc("POST /v1/billing/receipts/{id}/remove", req(platform, s.removeReceipt))
+	mux.HandleFunc("POST /v1/billing/invoices/{id}/credit-notes", req(platform, s.issueCreditNote))
+	mux.HandleFunc("GET /v1/billing/report", req(admins, s.billingReport))
 }
 
 // ---------------------------------------------------------------- password reset
@@ -361,7 +367,7 @@ func (s *Server) setInvoicePayment(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		if err := billing.SetPayment(r.Context(), tx, id, in); err != nil {
+		if err := billing.SetPayment(r.Context(), tx, id, in, p.Subject); err != nil {
 			return err
 		}
 		var clinic string
@@ -375,4 +381,142 @@ func (s *Server) setInvoicePayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// recordReceipt: a payment as it arrives, in part and with TDS (GAP G-122).
+func (s *Server) recordReceipt(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in billing.ReceiptIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(s.today()); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid payment", msg)
+		return
+	}
+	id := r.PathValue("id")
+	var out billing.Invoice
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = billing.RecordReceipt(r.Context(), tx, id, in, p.Subject); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, out.ClinicID, "receipt", "invoice", id)
+	})
+	if err != nil {
+		s.billingFail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, out)
+}
+
+func (s *Server) removeReceipt(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if n := len(strings.TrimSpace(in.Reason)); n < 5 || n > 300 {
+		httpx.Problem(w, r, 422, "Invalid reason", "say why the payment is removed (5 to 300 characters), e.g. cheque bounced")
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
+		return
+	}
+	err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		invoice, clinic, err := billing.RemoveReceipt(r.Context(), tx, id)
+		if err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, clinic, "receipt_removed:"+strings.TrimSpace(in.Reason), "invoice", invoice)
+	})
+	if err != nil {
+		s.billingFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// issueCreditNote reduces an invoice (GAP G-121).
+func (s *Server) issueCreditNote(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in billing.CreditIn
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if msg := in.Validate(); msg != "" {
+		httpx.Problem(w, r, 422, "Invalid credit note", msg)
+		return
+	}
+	id := r.PathValue("id")
+	var out billing.CreditNote
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if out, err = billing.IssueCreditNote(r.Context(), tx, id, in, s.today(), p.Subject); err != nil {
+			return err
+		}
+		var clinic string
+		if err = tx.QueryRow(r.Context(), `select clinic_id::text from invoices where id = $1`, id).Scan(&clinic); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, clinic, "credit_note:"+out.Number, "invoice", id)
+	})
+	if err != nil {
+		s.billingFail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, out)
+}
+
+// billingReport: ?from=YYYY-MM-DD&to=YYYY-MM-DD&kind=monthly|register&format=json|csv (GAP G-132).
+func (s *Server) billingReport(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	q := r.URL.Query()
+	from, to, msg := billing.ReportRange(q.Get("from"), q.Get("to"))
+	if msg != "" {
+		httpx.Problem(w, r, 422, "Invalid period", msg)
+		return
+	}
+	kind := q.Get("kind")
+	if kind == "" {
+		kind = "monthly"
+	}
+	if kind != "monthly" && kind != "register" {
+		httpx.Problem(w, r, 422, "Invalid report", "kind is monthly or register")
+		return
+	}
+	var monthly []billing.MonthRow
+	var register []billing.RegisterRow
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		if kind == "monthly" {
+			monthly, err = billing.Monthly(r.Context(), tx, from, to)
+		} else {
+			register, err = billing.Register(r.Context(), tx, from, to)
+		}
+		if err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "report:"+kind, "billing", from.Format("2006-01-02")+".."+to.Format("2006-01-02"))
+	})
+	if err != nil {
+		s.billingFail(w, r, err)
+		return
+	}
+	if q.Get("format") == "csv" {
+		body := billing.MonthlyCSV(monthly)
+		if kind == "register" {
+			body = billing.RegisterCSV(register)
+		}
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="thelivu-%s-%s-to-%s.csv"`, kind, from.Format("2006-01-02"), to.Format("2006-01-02")))
+		_, _ = w.Write(body)
+		return
+	}
+	if kind == "register" {
+		httpx.JSON(w, 200, map[string]any{"register": nonNil(register)})
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"months": nonNil(monthly)})
 }

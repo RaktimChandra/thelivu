@@ -56,10 +56,26 @@ describe("Billing", () => {
     fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
     // ₹15,000 a month × 3 months = ₹45,000 + 9% CGST + 9% SGST = ₹53,100
     await waitFor(() => expect(screen.getAllByRole("status").some((x) => x.textContent?.includes(`issued for ${rupees(5310000)}`))).toBe(true));
+    // The hospital pays ₹40,000 now and deducts ₹4,500 TDS (10% of the fee).
     fireEvent.click(screen.getByText("Record payment"));
+    type(/Amount received/, "40,000");
+    type(/TDS deducted/, "4500");
     type(/UTR, UPI or cheque number/, "UTR 99812");
     fireEvent.click(screen.getByText("Save payment"));
-    expect(await screen.findByText(/^paid /)).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByRole("status").some((x) => x.textContent?.includes(`${rupees(860000)} is still due`))).toBe(true));
+    expect(screen.getByText(/part paid, ₹8,600.00 left/)).toBeTruthy();
+    expect(screen.queryByText("Void")).toBeNull(); // money came in: a credit note, not a void
+    // The rest: the amount offered is the balance.
+    fireEvent.click(screen.getByText("Record payment"));
+    expect((screen.getByLabelText(/Amount received/) as HTMLInputElement).value).toBe("8600.00");
+    type(/UTR, UPI or cheque number/, "UTR 99813");
+    fireEvent.click(screen.getByText("Save payment"));
+    expect(await screen.findByText(/^settled /)).toBeTruthy();
+    // The revenue report for this financial year.
+    fireEvent.click(screen.getByText("Show"));
+    const report = await screen.findByRole("region", { name: "Revenue report" });
+    await waitFor(() => expect(report.textContent).toContain(rupees(5310000)));
+    expect(report.textContent).toContain(rupees(450000)); // TDS
   });
   it("prints the invoice from its stored copy", async () => {
     const s = demoSession("platform_admin");
@@ -71,7 +87,32 @@ describe("Billing", () => {
     expect(await screen.findByText("Tax invoice")).toBeTruthy();
     expect(screen.getByText("CGST 9%")).toBeTruthy();
     expect(screen.getByText("SGST 9%")).toBeTruthy();
-    expect(screen.getByText(rupees(5310000))).toBeTruthy();
+    expect(screen.getAllByText(rupees(5310000)).length).toBeGreaterThan(0);
+    expect(screen.getByText("PO/SRM/2026/118")).toBeTruthy(); // the hospital's purchase order is printed
+    const paid = screen.getByRole("region", { name: "Payments and credit notes" });
+    expect(paid.textContent).toContain("incl. TDS ₹4,500.00");
+    expect(paid.textContent).toContain("Still due₹0.00");
+  });
+
+  it("issues a credit note, which reopens nothing it should not, and removes a payment with a reason", async () => {
+    const s = demoSession("platform_admin");
+    render(<MemoryRouter><Billing session={s} /></MemoryRouter>);
+    const id = (await screen.findAllByText("View / print"))[0].getAttribute("href")!.split("/").pop()!;
+    cleanup();
+    render(<MemoryRouter initialEntries={[`/billing/invoices/${id}`]}><Routes><Route path="/billing/invoices/:id" element={<InvoiceView session={s} />} /></Routes></MemoryRouter>);
+    // Remove the second payment: the invoice is open again for ₹8,600.
+    fireEvent.click(await screen.findByLabelText("Remove the payment UTR 99813"));
+    type(/Why remove the payment UTR 99813/, "cheque bounced");
+    fireEvent.click(screen.getAllByText("Remove").find((b) => b.tagName === "BUTTON" && b.closest("form"))!);
+    await screen.findByText(/the invoice is open again/);
+    // Credit ₹2,000 + 18% GST for days not delivered.
+    type(/Amount before GST/, "2000");
+    type(/Reason \(printed/, "2 days not delivered");
+    fireEvent.click(screen.getByText("Issue credit note", { selector: "button" }));
+    fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
+    expect(await screen.findByText(/Credit note TLVC\/\d{4}\/00001 issued for ₹2,360.00/)).toBeTruthy();
+    expect(screen.getByRole("article", { name: /Credit note TLVC/ }).textContent).toContain("CGST 9%");
+    expect(screen.getByRole("region", { name: "Payments and credit notes" }).textContent).toContain("Still due₹6,240.00");
   });
 });
 

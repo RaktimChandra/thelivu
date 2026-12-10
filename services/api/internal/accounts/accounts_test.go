@@ -59,3 +59,19 @@ func TestClinicValidate(t *testing.T) {
 		t.Fatal("unknown plan accepted")
 	}
 }
+
+func TestInviteNeedsNoPassword(t *testing.T) {
+	base := StaffIn{Email: "new@clinic.org", Name: "New Doctor", Role: "clinician"}
+	if msg := base.Validate(); msg == "" {
+		t.Fatal("without an invitation a password is required")
+	}
+	inv := base
+	inv.Invite = true
+	if msg := inv.Validate(); msg != "" {
+		t.Fatal(msg)
+	}
+	inv.Password = "typed by the admin anyway"
+	if msg := inv.Validate(); msg == "" {
+		t.Fatal("an invitation must not carry a password")
+	}
+}

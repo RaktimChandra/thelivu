@@ -46,6 +46,9 @@ func build() -> void:
 	var about := Ui.card(Ui.MIST, 22, 18, Ui.LINE)
 	about.add_child(Ui.label(I18n.t("settings.about", {"v": AppConfig.APP_VERSION, "sdk": AppConfig.SDK_VERSION}), Ui.SIZE_XS, Ui.MUTED))
 	b.add_child(about)
+	var credits := Ui.button(I18n.t("settings.credits"), "ghost", Ui.SIZE_S, 76)
+	credits.pressed.connect(func(): App.go("credits"))
+	b.add_child(credits)
 	if OS.is_debug_build():
 		var reset := Ui.button(I18n.t("settings.reset_demo"), "ghost", Ui.SIZE_S, 76)
 		reset.pressed.connect(func():
@@ -88,8 +91,12 @@ func _clinic_connection() -> Control:
 		if not Api.online_enabled():
 			status.text = I18n.t("settings.clinic_off")
 		else:
-			var waiting: int = Telemetry.pending_count() + Telemetry.pending_events()
+			var waiting: int = Telemetry.pending_count() + Telemetry.pending_events() + Telemetry.archived_count()
 			status.text = I18n.t("settings.clinic_on" if Api.token() != "" else "settings.clinic_signin", {"host": Api.base_url().replace("https://", ""), "n": waiting})
+			if Api.update_required() != "":
+				status.text += "\n" + I18n.t("settings.update", {"min": Api.update_required()})
+			elif Telemetry.backlog_large():
+				status.text += "\n" + I18n.t("settings.queue_full")
 	refresh.call()
 	v.add_child(status)
 	var field := LineEdit.new()

@@ -7,7 +7,33 @@ import { confirmAction } from "../lib/confirm";
 import type { Clinic, Session, Staff as StaffRow, StaffIn } from "../api/types";
 
 const ROLE = { platform_admin: "Platform admin", clinic_admin: "Clinic admin", clinician: "Clinician" } as const;
-const EMPTY: StaffIn = { email: "", name: "", role: "clinician", password: "" };
+const EMPTY: StaffIn = { email: "", name: "", role: "clinician", password: "", invite: true };
+/** Access reviews flag people who have not signed in for this long (GAP G-099). */
+export const IDLE_DAYS = 90;
+const DAY = 864e5;
+
+/** Days since the last sign-in, or null if never signed in. */
+export function idleDays(s: StaffRow, now = Date.now()): number | null {
+  if (!s.last_sign_in_at) return null;
+  return Math.floor((now - Date.parse(s.last_sign_in_at)) / DAY);
+}
+
+function lastSeen(s: StaffRow): string {
+  if (s.invite_pending) return "invited, password not set";
+  const d = idleDays(s);
+  if (d === null) return "never";
+  if (d <= 0) return "today";
+  if (d === 1) return "yesterday";
+  return `${d} days ago`;
+}
+
+/** Active people who should be reviewed: not signed in for IDLE_DAYS, or never since added that long ago. */
+export function needsReview(s: StaffRow, now = Date.now()): boolean {
+  if (s.disabled) return false;
+  const d = idleDays(s, now);
+  if (d !== null) return d >= IDLE_DAYS;
+  return now - Date.parse(s.created_at) >= IDLE_DAYS * DAY;
+}
 
 export default function Staff({ session }: { session: Session }) {
   const [rows, setRows] = useState<StaffRow[] | null>(null);
@@ -23,10 +49,12 @@ export default function Staff({ session }: { session: Session }) {
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (f.password.length < 12) return setMsg({ ok: false, text: "The first password needs at least 12 characters." });
+    if (!f.invite && f.password.length < 12) return setMsg({ ok: false, text: "The first password needs at least 12 characters." });
     try {
-      await api.addStaff(session, { ...f, email: f.email.trim(), name: f.name.trim(), clinic_id: platform ? f.clinic_id : undefined });
-      setMsg({ ok: true, text: `${f.name} can now sign in with ${f.email} and the first password. Ask them to change it from "My account".` });
+      await api.addStaff(session, { ...f, password: f.invite ? "" : f.password, email: f.email.trim(), name: f.name.trim(), clinic_id: platform ? f.clinic_id : undefined });
+      setMsg({ ok: true, text: f.invite
+        ? `An invitation is on its way to ${f.email.trim()}. ${f.name.trim()} chooses their own password with the link, which works for 3 days.`
+        : `${f.name} can now sign in with ${f.email} and the first password. Ask them to change it from "My account".` });
       setF(EMPTY);
       load();
     } catch (e2) {
@@ -39,6 +67,18 @@ export default function Staff({ session }: { session: Session }) {
       await api.disableStaff(session, s.id);
       setMsg({ ok: true, text: `${s.name} is disabled.` });
       load();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const sendLink = async (s: StaffRow) => {
+    const what = s.invite_pending ? "a new invitation" : "a link to set a new password";
+    if (!(await confirmAction(`Email ${s.name} ${what}? They choose the password themselves; you never see it. Their current sign-ins end when they use the link.`, "Send"))) return;
+    try {
+      const kind = await api.sendStaffLink(session, s.id);
+      setMsg({ ok: true, text: kind === "invite"
+        ? `A new invitation is on its way to ${s.email}. It works for 3 days.`
+        : `A set-password link is on its way to ${s.email}. It works for 30 minutes, once.` });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
@@ -71,13 +111,23 @@ export default function Staff({ session }: { session: Session }) {
     }
   };
   const clinicName = (id: string | null) => (id ? clinics.find((c) => c.id === id)?.name ?? "—" : "Platform");
+  const review = (rows ?? []).filter((s) => needsReview(s) && s.id !== session.userId);
 
   return (
     <>
       <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal. Clinicians see and manage patients; clinic admins also manage staff.</div></div></div>
+      {review.length > 0 && (
+        <div className="card review" role="note" style={{ marginBottom: 16 }}>
+          <h2>Access review</h2>
+          <p className="sub" style={{ margin: "4px 0 0" }}>
+            {review.length === 1 ? "1 person has" : `${review.length} people have`} not signed in for {IDLE_DAYS} days or more: {review.map((s) => s.name).join(", ")}.
+            If they have left or no longer need access, disable their account. Accounts nobody uses are a common way in for attackers.
+          </p>
+        </div>
+      )}
       <div className="card" style={{ padding: 0, marginBottom: 16 }}>
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th>{!platform && <th>Study arms</th>}<th>Status</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th>{!platform && <th>Study arms</th>}<th>Last sign-in</th><th>Status</th><th /></tr></thead>
           <tbody>{(rows ?? []).map((s) => (
             <tr key={s.id}>
               <td><b>{s.name}</b>{s.id === session.userId && <span className="sub"> (you)</span>}</td>
@@ -87,8 +137,12 @@ export default function Staff({ session }: { session: Session }) {
               <td>{s.two_factor ? <span className="pill ok">on</span> : <span className="pill no">off</span>}</td>
               {!platform && <td>{s.disabled ? "–" : <button className="btn ghost sm" onClick={() => toggleArm(s)}
                 aria-label={`${seesArm(s) ? "Hide" : "Show"} study arms for ${s.name}`}>{seesArm(s) ? "sees arms" : "blinded"}</button>}</td>}
-              <td>{s.disabled ? <span className="pill no">disabled</span> : <span className="pill ok">active</span>}</td>
+              <td>{s.disabled ? "–" : needsReview(s) ? <span className="pill warn" title={`Not signed in for ${IDLE_DAYS}+ days`}>{lastSeen(s)}</span> : lastSeen(s)}</td>
+              <td>{s.disabled ? <span className="pill no">disabled</span> : s.invite_pending ? <span className="pill warn">invited</span> : <span className="pill ok">active</span>}</td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                {!s.disabled && s.id !== session.userId && (platform || s.role !== "platform_admin") &&
+                  <button className="btn ghost sm" onClick={() => sendLink(s)} style={{ marginRight: 6 }}
+                    aria-label={`${s.invite_pending ? "Resend invitation to" : "Send a set-password link to"} ${s.name}`}>{s.invite_pending ? "Resend invite" : "Send password link"}</button>}
                 {!s.disabled && s.two_factor && s.id !== session.userId && (platform || s.role !== "platform_admin") &&
                   <button className="btn ghost sm" onClick={() => reset2fa(s)} style={{ marginRight: 6 }}>Reset two-factor</button>}
                 {!s.disabled && s.id !== session.userId && s.role !== "platform_admin" &&
@@ -111,9 +165,16 @@ export default function Staff({ session }: { session: Session }) {
                 <option value="" disabled>Choose…</option>{clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select></label>
             : <span />}
-          <label className="wide">First password (12+ characters; give it to them privately)<input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={12} maxLength={128} autoComplete="new-password" /></label>
+          <fieldset className="wide choice">
+            <legend>How they get their password</legend>
+            <label className="inline"><input type="radio" name="how" checked={!!f.invite} onChange={() => setF({ ...f, invite: true, password: "" })} />
+              Email them an invitation; they choose their own password (recommended)</label>
+            <label className="inline"><input type="radio" name="how" checked={!f.invite} onChange={() => setF({ ...f, invite: false })} />
+              I set a first password and give it to them privately</label>
+          </fieldset>
+          {!f.invite && <label className="wide">First password (12+ characters)<input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={12} maxLength={128} autoComplete="new-password" /></label>}
         </div>
-        <div style={{ marginTop: 14 }}><button className="btn">Add</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn">{f.invite ? "Send invitation" : "Add"}</button></div>
       </form>
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </>

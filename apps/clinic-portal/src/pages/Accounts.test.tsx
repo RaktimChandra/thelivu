@@ -32,6 +32,7 @@ describe("Staff", () => {
     expect(screen.getAllByText("Disable").length).toBe(2); // two colleagues, not yourself
     type(/^Name/, "Kavya S.");
     type(/Work email/, "kavya@clinic.example");
+    fireEvent.click(screen.getByLabelText(/I set a first password/));
     type(/First password/, "short");
     fireEvent.click(screen.getByText("Add"));
     expect((await screen.findByRole("status")).textContent).toContain("12 characters");
@@ -42,14 +43,45 @@ describe("Staff", () => {
     fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Kavya S. is disabled"));
   });
+
+  it("invites by email by default, so nobody types a colleague's password", async () => {
+    render(<Staff session={demoSession()} />);
+    await screen.findByText("Dr. Demo");
+    expect(screen.queryByLabelText(/First password/)).toBeNull();
+    type(/^Name/, "Nila V.");
+    type(/Work email/, "nila@clinic.example");
+    fireEvent.click(screen.getByText("Send invitation"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("An invitation is on its way to nila@clinic.example"));
+    expect(await screen.findByText("invited")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Resend invitation to Nila V."));
+    fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("A new invitation is on its way"));
+  });
+
+  it("flags people who have not signed in for 90 days and sends a password link", async () => {
+    render(<Staff session={demoSession()} />);
+    await screen.findByText("Dr. Demo");
+    const review = screen.getByRole("note");
+    expect(review.textContent).toContain("Arun K. (psychologist)");
+    expect(review.textContent).not.toContain("Priya");
+    expect(screen.getByText("104 days ago")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Send a set-password link to Priya R. (OT)"));
+    fireEvent.click(document.querySelector(".confirm-box .btn:not(.ghost)") as HTMLElement);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("works for 30 minutes"));
+  });
 });
 
 describe("Alerts", () => {
   it("records a follow-up note and clears the alert", async () => {
     render(<MemoryRouter><Alerts session={demoSession()} /></MemoryRouter>);
-    fireEvent.click(await screen.findByText("Record follow-up"));
-    type(/What was done/, "Called; resting today");
-    fireEvent.click(screen.getByText("Save"));
+    expect(await screen.findByText("Stopped playing")).toBeTruthy();
+    expect(screen.getByText("escalated")).toBeTruthy(); // open more than a day: the admins were emailed
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click((await screen.findAllByText("Record follow-up"))[0]);
+      type(/What was done/, "Called; resting today");
+      fireEvent.click(screen.getByText("Save"));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Recorded for"));
+    }
     expect(await screen.findByText("No open alerts.")).toBeTruthy();
   });
 });

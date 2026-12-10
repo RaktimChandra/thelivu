@@ -14,8 +14,14 @@ DB_APP_PASSWORD=$(openssl rand -hex 24)
 TOKEN_SECRET=$(openssl rand -hex 32)
 DATA_KEY=$(openssl rand -hex 32)
 MAIL_MODE=off
+METRICS_TOKEN=$(openssl rand -hex 32)
 ENV
-trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env' EXIT
+trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env backups/smoke.key' EXIT
+# A throwaway backup key, made with the backup image's own age.
+docker compose build backup
+mkdir -p backups
+docker compose run --rm --no-deps --entrypoint age-keygen backup > backups/smoke.key 2>/dev/null
+echo "BACKUP_AGE_RECIPIENT=$(grep -o 'age1[0-9a-z]*' backups/smoke.key)" >> .env
 docker compose up -d --build
 R="--resolve api.localhost:443:127.0.0.1 --resolve portal.localhost:443:127.0.0.1"
 for _ in $(seq 90); do curl -fsk $R https://api.localhost/readyz >/dev/null 2>&1 && break; sleep 2; done
@@ -31,6 +37,17 @@ code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/v1/auth/
 for _ in $(seq 12); do curl -sk $R -o /dev/null https://api.localhost/v1/auth/staff/login -H 'Content-Type: application/json' -d '{"email":"x@example.in","password":"y"}'; done
 code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/v1/auth/staff/login -H 'Content-Type: application/json' -d '{"email":"x@example.in","password":"y"}')
 [ "$code" = 429 ] || { echo "rate limit: expected 429, got $code"; exit 1; }
-# A backup was written.
-sleep 5; ls backups/thelivu-*.dump >/dev/null
-echo "PRODUCTION SMOKE PASS: HTTPS, API via proxy, headers, auth path, rate limit, backup"
+# A backup was written, encrypted, and opens with the key into a valid database dump.
+for _ in $(seq 30); do ls backups/thelivu-*.dump.age >/dev/null 2>&1 && break; sleep 2; done
+f=$(ls backups/thelivu-*.dump.age | head -1)
+head -c 21 "$f" | grep -q "age-encryption.org/v1" || { echo "backup is not encrypted"; exit 1; }
+docker compose run --rm --no-deps --entrypoint sh backup -c "age -d -i /backups/smoke.key /backups/$(basename "$f") | pg_restore --list" | grep -q "TABLE public patients" \
+  || { echo "backup does not decrypt to a database dump"; exit 1; }
+# Monitoring answers only with the token, and sees the backup; the scheduler is running.
+token=$(grep '^METRICS_TOKEN=' .env | cut -d= -f2)
+code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/metrics)
+[ "$code" = 404 ] || { echo "metrics without token: expected 404, got $code"; exit 1; }
+curl -fsk $R -H "Authorization: Bearer $token" https://api.localhost/metrics | grep -q '^thelivu_db_up 1' || { echo "metrics: database not up"; exit 1; }
+curl -fsk $R -H "Authorization: Bearer $token" https://api.localhost/metrics | grep -Eq 'job="backup"} [1-9]' || { echo "metrics: backup not recorded"; exit 1; }
+docker compose ps jobs --format '{{.State}}' | grep -q running || { echo "jobs service not running"; exit 1; }
+echo "PRODUCTION SMOKE PASS: HTTPS, API via proxy, headers, auth path, rate limit, encrypted backup that restores, metrics, scheduler"

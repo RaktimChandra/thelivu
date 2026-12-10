@@ -66,6 +66,7 @@ export function AccountPanel({ session, patient, onChanged }: { session: Session
             <select value={patient.language} onChange={(e) => patch({ language: e.target.value as PatientPatch["language"] }, "Language changed; the app picks it up at the next sign-in.")} aria-label="App language">
               <option value="ta">Tamil</option><option value="en">English</option><option value="hi">Hindi</option>
             </select>
+            <div className="inline" style={{ marginTop: 6 }}>App version: {patient.app_version ?? "older than 0.3.4, or not signed in yet"}</div>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); if (!/^\d{4,6}$/.test(pin)) { setMsg({ ok: false, text: "The PIN is 4 to 6 digits." }); return; }
             patch({ pin }, `New PIN set: ${pin}. Give it to the patient; their other sign-ins have ended.`); setPin(""); }}>

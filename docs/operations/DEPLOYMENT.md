@@ -73,15 +73,7 @@ The demo APK has no address, so it runs as an offline demo where any ID containi
 
 ## 6. Backups and restore
 
-The `backup` service writes `infra/production/backups/thelivu-<time>.dump` daily and keeps 14 days. **Copy these off the server** (for example to university storage) at least weekly; a backup on the same disk does not survive losing the VM.
-
-Restore into a fresh database:
-
-```bash
-docker compose exec -T db pg_restore -U postgres -d thelivu --clean --if-exists < backups/thelivu-YYYYMMDDTHHMMSSZ.dump
-```
-
-Test a restore once a month.
+The `backup` service dumps the database every night, **encrypts it with your age public key before it touches the disk**, keeps `BACKUP_KEEP_DAYS` (14) days in `infra/production/backups/`, and records each run so monitoring notices a missed or unencrypted backup. Setting up the key, copying backups off the server, restoring, and what to do if the key is lost: **`docs/operations/BACKUPS.md`**. Test a restore once a month.
 
 **How long to keep backups and logs.** DPDP Rules 2025 (rule 6) expect logs and data backups to be kept for at least one year to investigate breaches. Keep the off-server copies for a year (for example the first backup of each week), and keep the API's request logs in the provider's log service for a year. A patient erased in the portal stays in older backups until those age out; the erasure itself is in the audit trail, so a restore can be followed by repeating it. Say this in the clinic agreement's data section if counsel asks.
 
@@ -103,7 +95,7 @@ docker compose run --rm migrate retention -days 1095
 docker compose run --rm migrate retention -days 1095 -apply
 ```
 
-Run it from the host's cron once a month (for example `0 3 1 * * cd /srv/thelivu/infra/production && docker compose run --rm migrate retention -days 1095 -apply`). The `migrate` service already has the owner database URL it needs.
+To run it every month without the host's cron, set `RETENTION_DAYS=1095` (and `RETENTION_MODE`) in `.env` and restart: `docker compose up -d jobs`. The `jobs` service runs it on the 1st of each month at 03:00 India time and records the result.
 
 ## 6c. Email (before the first clinic)
 
@@ -124,16 +116,18 @@ Emails never contain health details: a patient is named only by their Thelivu ID
 1. In the portal, **Billing → Your business details**: legal name, address, state, GSTIN (if registered), SAC code (your accountant gives it), how to pay. Without a GSTIN, documents are issued as a *bill of supply* with no GST.
 2. For each clinic, **Edit**: legal name and address for the invoice, state, the clinic's GSTIN if it has one, billing email, monthly fee, how often you bill, patient limit.
 3. **Issue invoice** issues one billing period and emails the clinic's billing address. Record payments as they arrive (UTR, UPI or cheque number).
-4. To issue invoices automatically when each period starts, add to the host's cron:
+4. To issue invoices automatically when each period starts, set `BILLING_AUTO=1` in `.env` and run `docker compose up -d jobs`. The `jobs` service issues what is due every day at 02:30 India time (and once when it starts, to catch up after downtime), emails each invoice, and records the run. To see what is due without issuing: `docker compose run --rm api billing`.
+5. Hospitals usually need their **purchase-order number** on the invoice (clinic → Edit → PO number), pay in parts, and deduct **TDS** (usually 10%) before paying. Record each payment on the invoice with the amount received and the TDS; the invoice is settled when they add up. To correct an issued invoice, issue a **credit note** from the invoice page. **Revenue report** at the bottom of Billing: month-by-month figures, and an invoice register (CSV) for your accountant and the GST return.
 
-```bash
-# every morning at 07:10 IST: issue invoices that are due, email them
-10 7 * * * cd /srv/thelivu/infra/production && docker compose run --rm api billing -apply
-```
-
-Without `-apply` the command only lists clinics that are due. A clinic whose details are incomplete is skipped and named in the log; the others are still invoiced.
+A clinic whose details are incomplete is skipped and named in the log; the others are still invoiced. A clinic whose details are incomplete is skipped and named in the log; the others are still invoiced.
 
 Invoice numbers run without gaps within each Indian financial year (`TLV/2627/00001`). An issued invoice can never be edited or deleted, by anyone, including someone with direct database access: a mistake is **voided** with a reason and a new invoice issued. Show your accountant one invoice before the first real one goes out.
+
+## 6d-2. Monitoring and alerts (before the first clinic)
+
+1. Put a long random `METRICS_TOKEN` in `.env` (`openssl rand -hex 32`) and restart the API. `https://API_DOMAIN/metrics` then gives request counts and timings, database connections, the email queue, open and escalated alerts, database size, and when billing, retention and the backup last succeeded (no personal data).
+2. Install the free **ntfy** app on the owner's phone, subscribe to a long random topic, and put `ALERT_WEBHOOK=https://ntfy.sh/<that-topic>` in `.env` (Slack, Teams or Google Chat webhooks work too; `ALERT_EMAIL` if the host can send mail).
+3. Add `watch.sh` to the host's cron: `*/5 * * * * /srv/thelivu/infra/production/watch.sh >> /var/log/thelivu-watch.log 2>&1`. It messages when the API is down, the backup is late or unencrypted, a job failed, emails are failing, an alert is past escalation, the disk is 80% full or the certificate is not renewing, and again when all is well. Details: `docs/operations/MONITORING.md`.
 
 ## 6e. Cloud cost alerts (the day the account is opened)
 
