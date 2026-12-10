@@ -5,8 +5,8 @@ package patients
 
 import (
 	"context"
-	"strings"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
