@@ -166,6 +166,10 @@ export interface NewPatient {
   language: "en" | "ta" | "hi";
   study_arm: "intervention" | "control" | "none";
   pin: string;
+  /** Required for a patient under 18 on the day of enrolment. */
+  guardian_name?: string;
+  guardian_relation?: string;
+  guardian_consent?: boolean;
 }
 
 export interface PatientPatch {
@@ -195,6 +199,8 @@ export interface Staff {
   role: Role;
   disabled: boolean;
   two_factor: boolean;
+  /** May see and set study arms (the study coordinator). */
+  unblinded?: boolean;
   created_at: string;
 }
 
@@ -333,3 +339,6 @@ export type PaymentIn =
   | { status: "paid"; paid_on: string; payment_ref: string }
   | { status: "issued" }
   | { status: "void"; void_reason: string };
+
+/** What the signed-in person may see (blinding, owner pseudonyms). */
+export interface Access { study_arm: boolean; patient_names: boolean }

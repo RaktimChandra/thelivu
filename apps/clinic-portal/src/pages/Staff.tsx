@@ -2,6 +2,7 @@
 // disabled, never deleted, so the audit trail keeps who did what.
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { launchApi } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
 import type { Clinic, Session, Staff as StaffRow, StaffIn } from "../api/types";
 
@@ -52,6 +53,23 @@ export default function Staff({ session }: { session: Session }) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
   };
+  // Blinding (study): only staff marked here see and set patients' study arms.
+  const [, bump] = useState(0);
+  const seesArm = (s: StaffRow) => (session.demo ? launchApi.isDemoUnblinded(s.id) : !!s.unblinded);
+  const toggleArm = async (s: StaffRow) => {
+    const on = !seesArm(s);
+    const text = on ? `Let ${s.name} see and set patients' study arms? Do this only for the study coordinator, never for staff who assess patients.`
+      : `Hide study arms from ${s.name}?`;
+    if (!(await confirmAction(text, on ? "Show arms" : "Hide arms"))) return;
+    try {
+      await launchApi.setUnblinded(session, s.id, on);
+      setMsg({ ok: true, text: on ? `${s.name} can now see study arms.` : `${s.name} no longer sees study arms.` });
+      bump((n) => n + 1);
+      load();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
   const clinicName = (id: string | null) => (id ? clinics.find((c) => c.id === id)?.name ?? "—" : "Platform");
 
   return (
@@ -59,7 +77,7 @@ export default function Staff({ session }: { session: Session }) {
       <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal. Clinicians see and manage patients; clinic admins also manage staff.</div></div></div>
       <div className="card" style={{ padding: 0, marginBottom: 16 }}>
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th>{!platform && <th>Study arms</th>}<th>Status</th><th /></tr></thead>
           <tbody>{(rows ?? []).map((s) => (
             <tr key={s.id}>
               <td><b>{s.name}</b>{s.id === session.userId && <span className="sub"> (you)</span>}</td>
@@ -67,6 +85,8 @@ export default function Staff({ session }: { session: Session }) {
               <td>{ROLE[s.role]}</td>
               {platform && <td>{clinicName(s.clinic_id)}</td>}
               <td>{s.two_factor ? <span className="pill ok">on</span> : <span className="pill no">off</span>}</td>
+              {!platform && <td>{s.disabled ? "–" : <button className="btn ghost sm" onClick={() => toggleArm(s)}
+                aria-label={`${seesArm(s) ? "Hide" : "Show"} study arms for ${s.name}`}>{seesArm(s) ? "sees arms" : "blinded"}</button>}</td>}
               <td>{s.disabled ? <span className="pill no">disabled</span> : <span className="pill ok">active</span>}</td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 {!s.disabled && s.two_factor && s.id !== session.userId && (platform || s.role !== "platform_admin") &&

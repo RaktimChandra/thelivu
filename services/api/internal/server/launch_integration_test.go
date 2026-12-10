@@ -61,7 +61,7 @@ func TestIntegrationLaunch(t *testing.T) {
 	owner, err := pgx.Connect(ctx, ownerURL)
 	must(t, err)
 	defer owner.Close(ctx)
-	for _, f := range []string{"0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -316,15 +316,26 @@ func TestIntegrationLaunch(t *testing.T) {
 
 	// ------------------------------------------------ roster search and paging
 	t.Run("roster search and paging", func(t *testing.T) {
-		total := func(q string) float64 {
-			code, out := call("GET", "/v1/patients?"+q, tokRoot, nil)
+		var totalAs func(tok, q string) float64
+		total := func(q string) float64 { return totalAs(tokRoot, q) }
+		totalAs = func(tok, q string) float64 {
+			code, out := call("GET", "/v1/patients?"+q, tok, nil)
 			if code != 200 {
 				t.Fatalf("%s: %d %v", q, code, out)
 			}
 			return out["total"].(float64)
 		}
-		if total("q=mee") != 1 || total("q="+url.QueryEscape(strings.ToLower(strings.ReplaceAll(tid, "-", "")))) != 1 || total("q=zzz") != 0 {
-			t.Fatal("search by name or ID, any case, dashes optional")
+		if total("q=mee") != 0 {
+			t.Fatal("the owner sees no names by default, so cannot search by name")
+		}
+		if _, out := call("GET", "/v1/patients?q=mee", tokA, nil); out["total"].(float64) != 1 {
+			t.Fatal("the clinic searches by name")
+		}
+		if total("q="+tid[:3]) != 0 {
+			t.Fatal("the Thelivu ID holds name letters: the owner cannot search by it either")
+		}
+		if totalAs(tokA, "q="+url.QueryEscape(strings.ToLower(strings.ReplaceAll(tid, "-", "")))) != 1 || totalAs(tokA, "q=zzz") != 0 {
+			t.Fatal("the clinic searches by ID, any case, dashes optional")
 		}
 		if total("q="+url.QueryEscape("100%_")) != 0 || total("clinic="+clinicB) != 0 || total("clinic="+clinicA+"&limit=1&offset=0") != 1 {
 			t.Fatal("wildcards are literal; clinic filter")
@@ -341,6 +352,87 @@ func TestIntegrationLaunch(t *testing.T) {
 		_, out := call("GET", "/v1/patients?clinic="+clinicA, tokB, nil)
 		if out["total"].(float64) != 0 {
 			t.Fatal("clinic B asking for clinic A's roster gets nothing")
+		}
+	})
+
+	// ------------------------------------------------ blinding, owner pseudonyms, minors
+	t.Run("blinding, pseudonyms and minors", func(t *testing.T) {
+		_, out := call("GET", "/v1/patients", tokRoot, nil)
+		first := out["patients"].([]any)[0].(map[string]any)
+		pseud, _ := first["thelivu_id"].(string)
+		if !regexp.MustCompile(`^P-[0-9A-F]{8}$`).MatchString(pseud) || first["display_name"] != "Patient "+pseud {
+			t.Fatalf("the owner sees a pseudonym, not the name or the Thelivu ID: %v", first)
+		}
+		if total := func() float64 { _, o := call("GET", "/v1/patients?q="+pseud, tokRoot, nil); return o["total"].(float64) }(); total != 1 {
+			t.Fatal("the owner finds a patient by pseudonym")
+		}
+		_, audit := call("GET", "/v1/audit", tokRoot, nil)
+		if strings.Contains(fmtJSON(audit), "Meena") {
+			t.Fatal("the owner's audit trail must not show patient names either")
+		}
+		if code, _ := call("PUT", "/v1/platform/owner-identity", tokA, map[string]bool{"owner_sees_identity": true}); code != 403 {
+			t.Fatal("only the owner switches names on")
+		}
+		call("PUT", "/v1/platform/owner-identity", tokRoot, map[string]bool{"owner_sees_identity": true})
+		_, out = call("GET", "/v1/patients", tokRoot, nil)
+		if out["patients"].([]any)[0].(map[string]any)["display_name"] != "Meena" {
+			t.Fatal("names shown once switched on")
+		}
+		call("PUT", "/v1/platform/owner-identity", tokRoot, map[string]bool{"owner_sees_identity": false})
+
+		code, out := call("POST", "/v1/patients", tokDoc, map[string]string{"display_name": "Ravi", "date_of_birth": "1985-02-01", "pin": "8642", "study_arm": "intervention"})
+		if code != 403 || out["code"] != "blinded" {
+			t.Fatalf("a blinded clinician cannot set an arm: %d %v", code, out)
+		}
+		code, out = call("POST", "/v1/patients", tokDoc, map[string]string{"display_name": "Ravi", "date_of_birth": "1985-02-01", "pin": "8642"})
+		if code != 201 {
+			t.Fatalf("enrol without arm: %d %v", code, out)
+		}
+		ravi := out["id"].(string)
+		var docID string
+		must(t, owner.QueryRow(ctx, `select id from staff where email = 'doc@srm.test'`).Scan(&docID))
+		if code, _ := call("PUT", "/v1/staff/"+docID+"/unblinded", tokDoc, map[string]bool{"unblinded": true}); code != 403 {
+			t.Fatal("a clinician cannot unblind anyone")
+		}
+		if code, _ := call("PUT", "/v1/staff/"+docID+"/unblinded", tokA, map[string]bool{"unblinded": true}); code != 204 {
+			t.Fatal("the clinic admin unblinds the coordinator")
+		}
+		if code, _ := call("PATCH", "/v1/patients/"+ravi, tokDoc, map[string]string{"study_arm": "control"}); code != 204 {
+			t.Fatal("the unblinded coordinator sets the arm")
+		}
+		arms := func(tok string) any {
+			_, o := call("GET", "/v1/patients?q=ravi", tok, nil)
+			return o["patients"].([]any)[0].(map[string]any)["study_arm"]
+		}
+		if arms(tokDoc) != "control" || arms(tokA) != nil {
+			t.Fatalf("arm visible only to unblinded staff: doc %v admin %v", arms(tokDoc), arms(tokA))
+		}
+		if _, acc := call("GET", "/v1/me/access", tokA, nil); acc["study_arm"] != false || acc["patient_names"] != true {
+			t.Fatalf("access: %v", acc)
+		}
+		if code, _ := call("PATCH", "/v1/patients/"+ravi, tokA, map[string]string{"study_arm": "intervention"}); code != 403 {
+			t.Fatal("a blinded admin cannot change the arm")
+		}
+		_, exp := call("GET", "/v1/patients/"+ravi+"/export", tokA, nil)
+		if exp["patient"].(map[string]any)["study_arm"] != nil {
+			t.Fatal("a blinded export leaves the arm out")
+		}
+
+		child := time.Now().AddDate(-15, 0, 0).Format("2006-01-02")
+		code, out = call("POST", "/v1/patients", tokA, map[string]string{"display_name": "Kiran", "date_of_birth": child, "pin": "8642"})
+		if code != 422 || out["code"] != "guardian_required" {
+			t.Fatalf("a 15-year-old needs a guardian: %d %v", code, out)
+		}
+		code, out = call("POST", "/v1/patients", tokA, map[string]any{"display_name": "Kiran", "date_of_birth": child, "pin": "8642",
+			"guardian_name": "Lakshmi", "guardian_relation": "mother", "guardian_consent": true})
+		if code != 201 {
+			t.Fatalf("minor with guardian: %d %v", code, out)
+		}
+		var g string
+		must(t, owner.QueryRow(ctx, `select guardian_name from patients where id = $1 and minor_at_enrolment`, out["id"]).Scan(&g))
+		eighteen := time.Now().AddDate(-18, 0, 0).Format("2006-01-02")
+		if code, _ := call("POST", "/v1/patients", tokA, map[string]string{"display_name": "Anu", "date_of_birth": eighteen, "pin": "8642"}); code != 201 {
+			t.Fatal("18 today is an adult")
 		}
 	})
 
@@ -431,12 +523,14 @@ func TestIntegrationLaunch(t *testing.T) {
 		if code, _ := call("PUT", "/v1/billing/accounts/"+clinicA, tokRoot, acct("33", "", 500000, 3, &one)); code != 204 {
 			t.Fatal("set limit")
 		}
-		code, out := call("POST", "/v1/patients", tokA, map[string]string{"display_name": "Ravi", "date_of_birth": "1988-02-01", "pin": "8642"})
+		code, out := call("POST", "/v1/patients", tokA, map[string]string{"display_name": "Ravi Two", "date_of_birth": "1988-02-01", "pin": "8642"})
 		if code != 409 || out["code"] != "patient_limit" {
 			t.Fatalf("patient limit: %d %v", code, out)
 		}
 	})
 }
+
+func fmtJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func noErr(_ pgconn.CommandTag, err error) error { return err }
 

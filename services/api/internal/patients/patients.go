@@ -40,7 +40,9 @@ type Filter struct {
 }
 
 const rosterWhere = `from patients p join clinics c on c.id = p.clinic_id
-		where ($1 = '' or p.display_name ilike '%' || $1 || '%' escape '\' or replace(p.thelivu_id, '-', '') ilike '%' || replace($1, '-', '') || '%' escape '\')
+		where ($1 = '' or (app_may_see_identity() and (p.display_name ilike '%' || $1 || '%' escape '\'
+		                     or replace(p.thelivu_id, '-', '') ilike '%' || replace($1, '-', '') || '%' escape '\'))
+		     or (not app_may_see_identity() and patient_pseudonym(p.id) ilike '%' || $1 || '%' escape '\'))
 		  and ($2 = '' or p.clinic_id = nullif($2, '')::uuid)`
 
 // List returns one page of the roster and the number of patients matching f.
@@ -52,14 +54,16 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 	}
 	rows, err := tx.Query(ctx, `
 		with today as (select (now() at time zone 'Asia/Kolkata')::date d)
-		select p.id, p.thelivu_id, p.display_name, p.language, p.status, p.study_arm,
+		select p.id, case when app_may_see_identity() then p.thelivu_id else patient_pseudonym(p.id) end,
+		       case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end,
+		       p.language, p.status, case when app_may_see_arm() then p.study_arm end,
 		       (select max(pd.last_at) from patient_days pd where pd.patient_id = p.id),
 		       (select count(*) from patient_days pd, today where pd.patient_id = p.id and pd.day > today.d - 7)::int,
 		       coalesce((select pd.trials from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d), 0)::int,
 		       exists (select 1 from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
 		       p.clinic_id::text, c.name, p.created_at
-		`+rosterWhere+` order by c.name, p.display_name, p.id limit nullif($3, 0) offset $4`, q, f.Clinic, f.Limit, f.Offset)
+		`+rosterWhere+` order by c.name, case when app_may_see_identity() then p.display_name else patient_pseudonym(p.id) end, p.id limit nullif($3, 0) offset $4`, q, f.Clinic, f.Limit, f.Offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -79,14 +83,37 @@ type NewPatient struct {
 	Language    string `json:"language"`
 	StudyArm    string `json:"study_arm"`
 	PIN         string `json:"pin"`
+	// Required when the patient is under 18 on the day of enrolment (DPDP: verifiable
+	// consent of a parent or lawful guardian).
+	GuardianName     string `json:"guardian_name"`
+	GuardianRelation string `json:"guardian_relation"`
+	GuardianConsent  bool   `json:"guardian_consent"`
 }
 
-func Create(ctx context.Context, tx pgx.Tx, clinicID, thelivuID, pinHash string, n NewPatient, birthYear int) (string, error) {
+func Create(ctx context.Context, tx pgx.Tx, clinicID, thelivuID, pinHash string, n NewPatient, birthYear int, minor bool) (string, error) {
 	var id string
-	err := tx.QueryRow(ctx, `insert into patients (clinic_id, thelivu_id, display_name, birth_year, sex, language, study_arm, pin_hash)
-		values ($1, $2, $3, $4, nullif($5, ''), coalesce(nullif($6, ''), 'ta'), nullif($7, ''), $8) returning id`,
-		clinicID, thelivuID, n.DisplayName, birthYear, n.Sex, n.Language, n.StudyArm, pinHash).Scan(&id)
+	err := tx.QueryRow(ctx, `insert into patients (clinic_id, thelivu_id, display_name, birth_year, sex, language, study_arm, pin_hash,
+		minor_at_enrolment, guardian_name, guardian_relation)
+		values ($1, $2, $3, $4, nullif($5, ''), coalesce(nullif($6, ''), 'ta'), nullif($7, ''), $8, $9, nullif($10, ''), nullif($11, '')) returning id`,
+		clinicID, thelivuID, n.DisplayName, birthYear, n.Sex, n.Language, n.StudyArm, pinHash, minor,
+		strings.TrimSpace(n.GuardianName), strings.TrimSpace(n.GuardianRelation)).Scan(&id)
 	return id, err
+}
+
+// AgeOn returns completed years between the date of birth and day.
+func AgeOn(dob, day time.Time) int {
+	age := day.Year() - dob.Year()
+	if day.Month() < dob.Month() || (day.Month() == dob.Month() && day.Day() < dob.Day()) {
+		age--
+	}
+	return age
+}
+
+// MaySeeArm reports whether the caller may see and set study arms (blinding).
+func MaySeeArm(ctx context.Context, tx pgx.Tx) (bool, error) {
+	var ok bool
+	err := tx.QueryRow(ctx, `select app_may_see_arm()`).Scan(&ok)
+	return ok, err
 }
 
 type Day struct {

@@ -3,7 +3,7 @@
 // patients, and keeps billing changes in memory for the visit.
 import { API, ApiError, call, demoRows } from "./client";
 import { DEMO_CLINICS, isoDay } from "./mock";
-import type { BillingAccount, BillingAccountIn, BillingSettings, Invoice, Overview, PaymentIn, Session } from "./types";
+import type { Access, BillingAccount, BillingAccountIn, BillingSettings, Invoice, Overview, PaymentIn, Session } from "./types";
 
 async function publicPost(path: string, body: unknown): Promise<void> {
   const res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -21,6 +21,15 @@ export const resetPassword = (token: string, password: string) => publicPost("/v
 
 // ---------------------------------------------------------------- demo state
 let demoNotify = true;
+/** Demo: does the owner see names? Off by default, as in production (migration 0011). */
+export let demoOwnerNames = false;
+const demoUnblinded = new Set<string>(["demo-me"]);
+/** The owner's pseudonym for a patient in demo mode (the server derives it from the internal ID). */
+export function demoPseudonym(id: string): string {
+  let h = 2166136261;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return "P-" + h.toString(16).toUpperCase().padStart(8, "0");
+}
 let demoSettings: BillingSettings = {
   seller_name: "", seller_address: "", seller_gstin: "", seller_state_code: "33", sac_code: "",
   invoice_prefix: "TLV", payment_terms_days: 15, payment_note: "",
@@ -114,6 +123,20 @@ function demoOverview(s: Session): Overview {
 }
 
 export const launchApi = {
+  access: async (s: Session): Promise<Access> => {
+    if (!s.demo) return call<Access>(s, "GET", "/v1/me/access");
+    if (s.role === "platform_admin") return { study_arm: true, patient_names: demoOwnerNames };
+    return { study_arm: demoUnblinded.has(s.userId ?? ""), patient_names: true };
+  },
+  setOwnerNames: async (s: Session, on: boolean): Promise<void> => {
+    if (s.demo) { demoOwnerNames = on; return; }
+    return call<void>(s, "PUT", "/v1/platform/owner-identity", { owner_sees_identity: on });
+  },
+  setUnblinded: async (s: Session, staffId: string, on: boolean): Promise<void> => {
+    if (s.demo) { if (on) demoUnblinded.add(staffId); else demoUnblinded.delete(staffId); return; }
+    return call<void>(s, "PUT", `/v1/staff/${staffId}/unblinded`, { unblinded: on });
+  },
+  isDemoUnblinded: (id: string) => demoUnblinded.has(id),
   notifications: async (s: Session): Promise<boolean> =>
     s.demo ? demoNotify : (await call<{ alerts: boolean }>(s, "GET", "/v1/me/notifications")).alerts,
   setNotifications: async (s: Session, on: boolean): Promise<void> => {

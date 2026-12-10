@@ -135,3 +135,25 @@ describe("Idle sign-out", () => {
     vi.useRealTimers();
   });
 });
+
+describe("Blinding and minors", () => {
+  it("hides the study arm from blinded staff and asks for a guardian for a minor", async () => {
+    const { EnrolPatient, ageToday } = await import("../components/EnrolPatient");
+    expect(ageToday("2010-06-01", new Date("2026-12-10"))).toBe(16);
+    expect(ageToday("2008-12-10", new Date("2026-12-10"))).toBe(18);
+    const blinded = { ...demoSession(), userId: "someone-else" };
+    render(<EnrolPatient session={blinded} onDone={() => undefined} />);
+    await waitFor(() => expect(screen.queryByLabelText("Study arm")).toBeNull());
+    type(/Date of birth/, "2012-01-15");
+    expect(await screen.findByLabelText(/Parent or guardian's name/)).toBeTruthy();
+    type(/Name the patient uses/, "Kiran");
+    type(/PIN/, "4729");
+    type(/Parent or guardian's name/, "Lakshmi");
+    type(/Relationship/, "mother");
+    fireEvent.click(screen.getByText("Enrol"));   // consent not ticked
+    expect((await screen.findByRole("alert")).textContent).toContain("under 18");
+    cleanup();
+    render(<EnrolPatient session={demoSession()} onDone={() => undefined} />);
+    expect(await screen.findByLabelText("Study arm")).toBeTruthy();   // the demo admin is the coordinator
+  });
+});

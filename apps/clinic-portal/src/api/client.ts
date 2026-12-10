@@ -137,7 +137,11 @@ export const api = {
   /** One page of the roster (search by name or Thelivu ID) and how many patients match in all. */
   roster: async (s: Session, q = "", limit = ROSTER_PAGE): Promise<{ patients: PatientSummary[]; total: number }> => {
     if (s.demo) {
-      const all = demoRows().filter((r) => (s.role === "platform_admin" || r.clinic_id === "demo")
+      const owner = s.role === "platform_admin";
+      const { demoOwnerNames, demoPseudonym } = await import("./launch");
+      const masked = (r: PatientSummary): PatientSummary => owner && !demoOwnerNames
+        ? { ...r, thelivu_id: demoPseudonym(r.id), display_name: "Patient " + demoPseudonym(r.id) } : { ...r };
+      const all = demoRows().map(masked).filter((r) => (owner || r.clinic_id === "demo")
         && (r.display_name + r.thelivu_id.replaceAll("-", "")).toLowerCase().includes(q.toLowerCase().replaceAll("-", "")));
       return { patients: all.slice(0, limit).map((r) => ({ ...r })), total: all.length };
     }

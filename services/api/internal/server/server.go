@@ -115,6 +115,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, db.ErrRevoked):
 		httpx.Problem(w, r, http.StatusUnauthorized, "Signed out", "this sign-in is no longer valid; please sign in again")
+	case errors.Is(err, errBlinded):
+		httpx.JSON(w, http.StatusForbidden, map[string]any{"type": "about:blank", "title": "Blinded", "status": 403, "code": "blinded",
+			"detail": "only staff your clinic admin has marked as unblinded can see or set the study arm"})
 	case errors.Is(err, patients.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "42501":
@@ -487,6 +490,9 @@ func (s *Server) myOverrides(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- clinic portal
 
+// errBlinded: a blinded staff member tried to see or set a study arm (migration 0011).
+var errBlinded = errors.New("blinded")
+
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
@@ -536,6 +542,15 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, 422, "Invalid patient", "choose a PIN that is not one repeated digit or a simple run like 1234")
 		return
 	}
+	minor := patients.AgeOn(dob, s.today()) < 18
+	if minor {
+		g, rel := strings.TrimSpace(in.GuardianName), strings.TrimSpace(in.GuardianRelation)
+		if len(g) < 2 || len(g) > 120 || len(rel) < 2 || len(rel) > 60 || !in.GuardianConsent {
+			httpx.JSON(w, 422, map[string]any{"type": "about:blank", "title": "Guardian consent required", "status": 422, "code": "guardian_required",
+				"detail": "this patient is under 18: record the parent's or lawful guardian's name and relationship, and confirm they consented"})
+			return
+		}
+	}
 	hash, err := auth.HashSecret(in.PIN)
 	if err != nil {
 		s.fail(w, r, err)
@@ -547,11 +562,23 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+			if in.StudyArm == "intervention" || in.StudyArm == "control" {
+				if ok, e := patients.MaySeeArm(r.Context(), tx); e != nil || !ok {
+					if e == nil {
+						e = errBlinded
+					}
+					return e
+				}
+			}
 			var e error
-			if id, e = patients.Create(r.Context(), tx, p.ClinicID, tid, hash, in, dob.Year()); e != nil {
+			if id, e = patients.Create(r.Context(), tx, p.ClinicID, tid, hash, in, dob.Year(), minor); e != nil {
 				return e
 			}
-			return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "create", "patient", id)
+			action := "create"
+			if minor {
+				action = "create:minor_with_guardian_consent"
+			}
+			return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, action, "patient", id)
 		})
 		var pg *pgconn.PgError
 		if !(errors.As(err, &pg) && pg.Code == "23505") {

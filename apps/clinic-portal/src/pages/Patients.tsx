@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
+import { launchApi } from "../api/launch";
 import type { PatientSummary, Session } from "../api/types";
 import { Stat } from "../components/Stat";
 import { EnrolPatient } from "../components/EnrolPatient";
@@ -17,6 +18,9 @@ export default function Patients({ session }: { session: Session }) {
   const [clinic, setClinic] = useState("");
   const [total, setTotal] = useState(0);
   const [found, setFound] = useState<PatientSummary[] | null>(null);
+  // Blinding: the arm column shows only for staff allowed to see study arms.
+  const [canArm, setCanArm] = useState(false);
+  useEffect(() => { launchApi.access(session).then((a) => setCanArm(a.study_arm)).catch(() => setCanArm(false)); }, [session]);
   const owner = session.role === "platform_admin";
   const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
@@ -73,7 +77,7 @@ export default function Patients({ session }: { session: Session }) {
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead>
-            <tr><th>Patient</th>{owner && <th>Clinic</th>}<th>Thelivu ID</th><th>Today</th><th>Trials today</th><th>Last 7 days</th><th>Last active</th><th>Arm</th><th>Language</th></tr>
+            <tr><th>Patient</th>{owner && <th>Clinic</th>}<th>Thelivu ID</th><th>Today</th><th>Trials today</th><th>Last 7 days</th><th>Last active</th>{canArm && <th>Arm</th>}<th>Language</th></tr>
           </thead>
           <tbody>
             {shown.map((p) => (
@@ -85,7 +89,7 @@ export default function Patients({ session }: { session: Session }) {
                 <td>{p.trials_today}</td>
                 <td><span className="week" role="img" aria-label={`${p.days_active_7} of 7 days`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < p.days_active_7 ? "on" : ""} />)}</span> {p.days_active_7}/7</td>
                 <td>{ago(p.last_active)}</td>
-                <td style={{ textTransform: "capitalize" }}>{p.study_arm ?? "–"}</td>
+                {canArm && <td style={{ textTransform: "capitalize" }}>{p.study_arm ?? "–"}</td>}
                 <td>{LANG[p.language]}</td>
               </tr>
             ))}

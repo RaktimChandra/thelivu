@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.8.0
+  version: 2.9.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -268,8 +268,11 @@ paths:
                 date_of_birth: {type: string, format: date, description: Only the year is stored}
                 sex: {enum: [female, male, other, undisclosed]}
                 language: {enum: [en, ta, hi]}
-                study_arm: {enum: [intervention, control, none]}
+                study_arm: {enum: [intervention, control, none], description: 'intervention or control: unblinded staff only'}
                 pin: {type: string, pattern: '^[0-9]{4,6}$'}
+                guardian_name: {type: string, maxLength: 120, description: Required under 18}
+                guardian_relation: {type: string, maxLength: 60, description: Required under 18}
+                guardian_consent: {type: boolean, description: Required true under 18}
       responses:
         '201':
           description: Enrolled
@@ -877,6 +880,28 @@ paths:
         '204': {description: Saved}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/staff/{id}/unblinded:
+    put:
+      tags: [admin]
+      summary: Clinic admin lets a colleague see and set study arms (the study coordinator), or hides them again; audited
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [unblinded], properties: {unblinded: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/me/access:
+    get:
+      tags: [auth]
+      summary: What the signed-in staff member may see - study arms (blinding) and patients' names (the owner's pseudonymous view)
+      responses:
+        '200': {description: Access, content: {application/json: {schema: {type: object, properties: {study_arm: {type: boolean}, patient_names: {type: boolean}}}}}}
+  /v1/platform/owner-identity:
+    put:
+      tags: [admin]
+      summary: Owner chooses to see patients' names instead of pseudonyms (off by default; only after counsel confirms); audited
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [owner_sees_identity], properties: {owner_sees_identity: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -1041,6 +1066,7 @@ components:
         status: {type: string, enum: [active, paused, withdrawn]}
         language: {type: string, enum: [en, ta, hi]}
         pin: {type: string, pattern: '^[0-9]{4,6}$'}
+        study_arm: {type: string, enum: [intervention, control, none], description: Unblinded staff only}
     ConsentIn:
       type: object
       additionalProperties: false

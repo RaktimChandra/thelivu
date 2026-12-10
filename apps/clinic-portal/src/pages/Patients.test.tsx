@@ -15,11 +15,12 @@ describe("Patients page", () => {
 });
 
 describe("Owner roster", () => {
-  it("shows every clinic's patients with a clinic column and filter", async () => {
+  it("shows every clinic's patients, as pseudonyms, with a clinic column and filter", async () => {
     const { fireEvent, cleanup } = await import("@testing-library/react");
     cleanup();
     render(<MemoryRouter><Patients session={demoSession("platform_admin")} /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText("Revathi")).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/^Patient P-[0-9A-F]{8}$/).length).toBe(20));
+    expect(screen.queryByText("Revathi")).toBeNull();
     expect(screen.getAllByRole("row").length).toBe(21);
     expect(screen.getByRole("columnheader", { name: "Clinic" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Clinic"), { target: { value: "demo-2" } });

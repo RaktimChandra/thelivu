@@ -19,7 +19,9 @@ func ExportPatient(ctx context.Context, tx pgx.Tx, patientID string) (json.RawMe
 	select json_build_object(
 	  'exported_at', now(),
 	  'patient', (select row_to_json(p) from (
-	      select id, thelivu_id, display_name, birth_year, sex, language, study_arm, status, created_at, erased_at, erase_mode
+	      select id, thelivu_id, display_name, birth_year, sex, language,
+		             case when app_may_see_arm() then study_arm end as study_arm, status, created_at, erased_at, erase_mode,
+		             minor_at_enrolment, guardian_name, guardian_relation
 	      from patients where id = $1) p),
 	  'consents', coalesce((select json_agg(c order by c.recorded_at) from (
 	      select purpose, granted, version, given_by, representative, witness, method, recorded_at from consents where patient_id = $1) c), '[]'),
@@ -60,7 +62,7 @@ type AuditEntry struct {
 // platform admin sees all. before (optional) pages backwards by time.
 func AuditTrail(ctx context.Context, tx pgx.Tx, before *time.Time, limit int) ([]AuditEntry, error) {
 	rows, err := tx.Query(ctx, `
-		select a.at, a.actor_id, coalesce(s.name, p.display_name), a.actor_role, a.action, a.entity, a.entity_id
+		select a.at, a.actor_id, coalesce(s.name, case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end), a.actor_role, a.action, a.entity, a.entity_id
 		from audit_log a
 		left join staff s on s.id::text = a.actor_id
 		left join patients p on p.id::text = a.actor_id

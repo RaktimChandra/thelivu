@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { api } from "../api/client";
 import { launchApi } from "../api/launch";
+import { confirmAction } from "../lib/confirm";
 import type { Session } from "../api/types";
 
 export default function Account({ session, onToken }: { session: Session; onToken: (t: string) => void }) {
@@ -39,6 +40,7 @@ export default function Account({ session, onToken }: { session: Session; onToke
       </form>
       <TwoFactor session={session} onToken={onToken} />
       {(session.role === "clinic_admin" || session.role === "clinician") && <AlertEmails session={session} />}
+      {session.role === "platform_admin" && <OwnerNames session={session} />}
     </>
   );
 }
@@ -121,6 +123,33 @@ function AlertEmails({ session }: { session: Session }) {
       <div className="sub">An email when one of your clinic's patients presses "I'm not feeling well", or has not played for several days.</div>
       {on !== null && <label className="check" style={{ marginTop: 10 }}>
         <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Email me about alerts</label>}
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </div>
+  );
+}
+
+// Whether the owner sees patients' names. Off by default: the clinic is most likely
+// the data fiduciary and the owner its processor (GAP-REGISTER G-101).
+function OwnerNames({ session }: { session: Session }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { launchApi.access(session).then((a) => setOn(a.patient_names)).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) })); }, [session]);
+  const toggle = async (next: boolean) => {
+    if (next && !(await confirmAction("Show patients' names to the owner's accounts? Do this only after your lawyer has confirmed that the owner may see them. The change is recorded in the audit trail.", "Show names"))) return;
+    try {
+      await launchApi.setOwnerNames(session, next);
+      setOn(next);
+      setMsg({ ok: true, text: next ? "Owner accounts now see patients' names." : "Owner accounts now see pseudonyms (P-…) only." });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 520, marginTop: 16 }}>
+      <h2>Patients' names in the owner's view</h2>
+      <div className="sub">By default you see each patient as a pseudonym such as P-3F9A21C0. Clinics always see their own patients' names.</div>
+      {on !== null && <label className="check" style={{ marginTop: 10 }}>
+        <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Show patients' names to owner accounts</label>}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </div>
   );

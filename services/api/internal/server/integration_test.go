@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -67,6 +67,10 @@ func TestIntegration(t *testing.T) {
 		must(t, err)
 	}
 
+	// The clinic admin is the study coordinator here: allowed to see and set arms (migration 0011).
+	if _, err := owner.Exec(ctx, `update staff set unblinded = true where email = 'a@srm.test'`); err != nil {
+		t.Fatal(err)
+	}
 	u, _ := url.Parse(ownerURL)
 	u.User = url.UserPassword("thelivu_app", "app-test-pw")
 	pool, err := pgxpool.New(ctx, u.String())

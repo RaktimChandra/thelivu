@@ -36,6 +36,78 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
 	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
 	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
+	mux.HandleFunc("PUT /v1/staff/{id}/unblinded", req([]string{auth.RoleClinicAdmin}, s.setUnblinded))
+	mux.HandleFunc("GET /v1/me/access", req(staffRoles, s.myAccess))
+	mux.HandleFunc("PUT /v1/platform/owner-identity", req(platform, s.setOwnerIdentity))
+}
+
+// setUnblinded: a clinic admin marks a colleague as allowed to see study arms
+// (for example the trial coordinator). Audited.
+func (s *Server) setUnblinded(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		Unblinded *bool `json:"unblinded"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.Unblinded == nil {
+		httpx.Problem(w, r, 422, "Invalid setting", "send unblinded: true or false")
+		return
+	}
+	id := r.PathValue("id")
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := accounts.SetUnblinded(r.Context(), tx, id, *in.Unblinded); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "unblinded:"+strconv.FormatBool(*in.Unblinded), "staff", id)
+	})
+	if err != nil {
+		s.accountsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// myAccess tells the portal what the signed-in person may see.
+func (s *Server) myAccess(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var arm, names bool
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `select app_may_see_arm(), app_may_see_identity()`).Scan(&arm, &names)
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]bool{"study_arm": arm, "patient_names": names})
+}
+
+// setOwnerIdentity: the owner chooses to see patients' names (only after counsel
+// confirms the owner may; GAP-REGISTER G-101). Audited.
+func (s *Server) setOwnerIdentity(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var in struct {
+		OwnerSeesIdentity *bool `json:"owner_sees_identity"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.OwnerSeesIdentity == nil {
+		httpx.Problem(w, r, 422, "Invalid setting", "send owner_sees_identity: true or false")
+		return
+	}
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `update platform_settings set owner_sees_identity = $1, updated_at = now()`, *in.OwnerSeesIdentity); err != nil {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, "", "owner_sees_identity:"+strconv.FormatBool(*in.OwnerSeesIdentity), "platform", "settings")
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) accountsFail(w http.ResponseWriter, r *http.Request, err error) {
@@ -265,6 +337,14 @@ func (s *Server) patchPatient(w http.ResponseWriter, r *http.Request) {
 		action = "status:" + *in.Status
 	}
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if in.StudyArm != nil {
+			if ok, err := patients.MaySeeArm(r.Context(), tx); err != nil || !ok {
+				if err == nil {
+					err = errBlinded
+				}
+				return err
+			}
+		}
 		if err := accounts.UpdatePatient(r.Context(), tx, id, in, pinHash); err != nil {
 			return err
 		}

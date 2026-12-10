@@ -94,6 +94,7 @@ type Staff struct {
 	Role      string  `json:"role"`
 	Disabled  bool    `json:"disabled"`
 	TwoFactor bool    `json:"two_factor"`
+	Unblinded bool    `json:"unblinded"`
 	CreatedAt string  `json:"created_at"`
 }
 
@@ -133,7 +134,7 @@ func PasswordProblem(pw string) string {
 }
 
 func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
-	rows, err := tx.Query(ctx, `select id, clinic_id::text, email::text, name, role, disabled_at is not null, totp_secret is not null,
+	rows, err := tx.Query(ctx, `select id, clinic_id::text, email::text, name, role, disabled_at is not null, totp_secret is not null, unblinded,
 		to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
 		from staff order by disabled_at is not null, role, name`)
 	if err != nil {
@@ -141,7 +142,7 @@ func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Staff, error) {
 		var s Staff
-		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.TwoFactor, &s.CreatedAt)
+		err := r.Scan(&s.ID, &s.ClinicID, &s.Email, &s.Name, &s.Role, &s.Disabled, &s.TwoFactor, &s.Unblinded, &s.CreatedAt)
 		return s, err
 	})
 }
@@ -192,11 +193,15 @@ type PatientPatch struct {
 	Status   *string `json:"status"`   // active | paused | withdrawn
 	Language *string `json:"language"` // en | ta | hi
 	PIN      *string `json:"pin"`      // reset by the clinic when the patient forgets it
+	StudyArm *string `json:"study_arm"` // intervention | control | none; unblinded staff only (migration 0011)
 }
 
 func (p PatientPatch) Validate() string {
-	if p.Status == nil && p.Language == nil && p.PIN == nil {
-		return "send at least one of status, language, pin"
+	if p.Status == nil && p.Language == nil && p.PIN == nil && p.StudyArm == nil {
+		return "send at least one of status, language, pin, study_arm"
+	}
+	if p.StudyArm != nil && *p.StudyArm != "intervention" && *p.StudyArm != "control" && *p.StudyArm != "none" {
+		return "study_arm is intervention, control or none"
 	}
 	if p.Status != nil && *p.Status != "active" && *p.Status != "paused" && *p.Status != "withdrawn" {
 		return "status is active, paused or withdrawn"
@@ -220,8 +225,9 @@ func UpdatePatient(ctx context.Context, tx pgx.Tx, id string, p PatientPatch, pi
 		failed_logins = case when $4::text is null then failed_logins else 0 end,
 		locked_until = case when $4::text is null then locked_until else null end,
 		tokens_valid_after = case when $4::text is not null or coalesce($2, 'active') <> 'active'
-		                          then date_trunc('second', now()) else tokens_valid_after end
-		where id = $1`, id, p.Status, p.Language, pinHash)
+		                          then date_trunc('second', now()) else tokens_valid_after end,
+		study_arm = coalesce($5, study_arm)
+		where id = $1`, id, p.Status, p.Language, pinHash, p.StudyArm)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -231,6 +237,16 @@ func UpdatePatient(ctx context.Context, tx pgx.Tx, id string, p PatientPatch, pi
 // SignOutDevices ends every current sign-in of the patient (lost or shared phone).
 func SignOutDevices(ctx context.Context, tx pgx.Tx, id string) error {
 	tag, err := tx.Exec(ctx, `update patients set tokens_valid_after = date_trunc('second', now()) + interval '1 second' where id = $1`, id)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+// SetUnblinded marks a clinic staff member as allowed (or not) to see study arms.
+// Row-level security limits a clinic admin to their own clinic's staff.
+func SetUnblinded(ctx context.Context, tx pgx.Tx, id string, on bool) error {
+	tag, err := tx.Exec(ctx, `update staff set unblinded = $2 where id = $1 and role <> 'platform_admin'`, id, on)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
