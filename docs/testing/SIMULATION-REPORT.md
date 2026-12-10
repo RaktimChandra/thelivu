@@ -144,6 +144,24 @@ counts equal: yes
 API role sees 0 patients in the restored copy without a clinic (must be 0)
 ```
 
+## Re-run for release 0.4.2 (10 December 2026): 20 rounds × 50 checks
+
+Same 10 hospitals and 10,000 patients, fresh database, after the 0.4.2 changes. **All 20 rounds passed all 50 checks (1,000 of 1,000).** Speed at the real evening peak, p95 per round in milliseconds:
+
+| Request | Median | Worst |
+|---|---|---|
+| upload | 17 | 26 |
+| roster | 145 | 226 |
+| overview | 436 | 513 |
+| page | 11 | 14 |
+| owner | 200 | 244 |
+| upload (burst) | 239 | 270 |
+| roster (burst) | 2268 | 2773 |
+
+Every peak figure is well inside its target (C43–C47), and the same as the 50-round run. Restore drill: backup 14 s, restore 37 s for a 2.4 GB database, row counts equal, and the app's database role sees no patient in the restored copy until a clinic is set.
+
+Alongside it, the other suites were run on the same code: app 57 test groups (including the demo-finger tests on every game), API unit and integration tests, portal 35 tests, end-to-end, black-box 341 checks, UAT 15 journeys with no browser errors, and `tools/check.sh` all green.
+
 ## What this means, and what it does not show
 
 - **Correct under load.** Every round kept every hospital's data separate, counted every answer once, raised and emailed every alert to the right people with no names in emails, kept arms hidden from blinded staff and names hidden from the owner, refused forged, withdrawn and signed-out sign-ins, locked accounts after five wrong PINs, billed each period exactly once, and stayed within its patient limits.

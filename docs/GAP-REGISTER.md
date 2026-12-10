@@ -47,7 +47,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-023 | iPhone app | Some urban patients use iPhones; needs a Mac, an Apple developer account and testing | P3 | Owner, Dev |
 | G-024 | App size and first-launch time measured on a slow phone | A large download over mobile data puts people off at enrolment | P1 | Dev |
 | G-025 | Visible credits for fonts and Twemoji graphics (CC-BY 4.0 needs attribution) in the app's About screen | Licence breach if the attribution is only in the repository | P1 | Dev |
-| G-026 | Play listing, data-safety form, content rating, health-app declarations | Rejected or removed listing; health apps get extra review | P1 | Owner, Dev |
+| G-026 | Play listing, data-safety form, content rating, health-app declarations (the 512 px icon and 1024 × 500 feature graphic are ready in `docs/brand/`, 0.4.2; phone screenshots and the forms remain) | Rejected or removed listing; health apps get extra review | P1 | Owner, Dev |
 | G-027 | ✅ Distribution for the pilot without Play | `operations/PILOT-INSTALL.md`: checked APK, per-brand steps, battery settings, shared phones | — | Dev, Clinic |
 | G-028 | Rooted-device and tamper checks | Low risk here; only if cheating or data tampering appears | P3 | Dev |
 | G-029 | The 21 tasks' difficulty thresholds confirmed by the clinical team (decisions D1–D7) | Defaults are ours, not clinically owned | P0 | Clinical |
@@ -210,7 +210,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 |---|---|---|---|---|
 | G-156 | The legal entity that owns Thelivu (company or LLP, or the university) | Nobody can sign contracts, register GST or open the Play account | P0 | Owner |
 | G-157 | IP ownership agreement between the developer(s), the university and the owner | A dispute over who owns the code blocks a sale or investment | P0 | Owner, Counsel |
-| G-158 | Trademark for "Thelivu" (class 9 and 44) | Someone else registers it | P1 | Owner, Counsel |
+| G-158 | Trademark for "Thelivu" and the new logo mark (class 9 and 44; logo files in `docs/brand/`) | Someone else registers it | P1 | Owner, Counsel |
 | G-159 | GST registration, PAN, bank account, D-U-N-S number (for the Play organisation account) | No invoices with GST; no Play account | P1 | Owner |
 | G-160 | A lawyer's review of all seven legal templates (we drafted them) | Templates not reviewed by Indian counsel | P0 | Counsel |
 | G-161 | Clinic agreement terms matching what support can actually deliver (hours, response times) | Promises the team cannot keep | P1 | Owner, Counsel |
