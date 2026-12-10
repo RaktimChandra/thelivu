@@ -313,6 +313,36 @@ func TestIntegrationLaunch(t *testing.T) {
 		}
 	})
 
+	// ------------------------------------------------ roster search and paging
+	t.Run("roster search and paging", func(t *testing.T) {
+		total := func(q string) float64 {
+			code, out := call("GET", "/v1/patients?"+q, tokRoot, nil)
+			if code != 200 {
+				t.Fatalf("%s: %d %v", q, code, out)
+			}
+			return out["total"].(float64)
+		}
+		if total("q=mee") != 1 || total("q="+url.QueryEscape(strings.ToLower(strings.ReplaceAll(tid, "-", "")))) != 1 || total("q=zzz") != 0 {
+			t.Fatal("search by name or ID, any case, dashes optional")
+		}
+		if total("q="+url.QueryEscape("100%_")) != 0 || total("clinic="+clinicB) != 0 || total("clinic="+clinicA+"&limit=1&offset=0") != 1 {
+			t.Fatal("wildcards are literal; clinic filter")
+		}
+		if _, out := call("GET", "/v1/patients?limit=1&offset=1", tokRoot, nil); len(out["patients"].([]any)) != 0 || out["total"].(float64) != 1 {
+			t.Fatalf("offset past the end: %v", out)
+		}
+		if code, _ := call("GET", "/v1/patients?clinic=not-an-id", tokRoot, nil); code != 422 {
+			t.Fatal("bad clinic id")
+		}
+		if code, _ := call("GET", "/v1/patients?limit=99999", tokRoot, nil); code != 422 {
+			t.Fatal("limit cap")
+		}
+		_, out := call("GET", "/v1/patients?clinic="+clinicA, tokB, nil)
+		if out["total"].(float64) != 0 {
+			t.Fatal("clinic B asking for clinic A's roster gets nothing")
+		}
+	})
+
 	// ------------------------------------------------ billing
 	t.Run("billing", func(t *testing.T) {
 		if code, out := call("POST", "/v1/billing/accounts/"+clinicA+"/invoices", tokRoot, nil); code != 409 {

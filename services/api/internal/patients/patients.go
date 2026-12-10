@@ -5,6 +5,7 @@ package patients
 
 import (
 	"context"
+	"strings"
 	"errors"
 	"time"
 
@@ -30,7 +31,25 @@ type Summary struct {
 	EnrolledAt    time.Time  `json:"enrolled_at"`
 }
 
-func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
+// Filter narrows the roster. With Limit 0 every matching patient is returned.
+type Filter struct {
+	Q      string // part of the name or Thelivu ID, any case
+	Clinic string // one clinic (the owner's view); empty = every clinic the caller can see
+	Limit  int
+	Offset int
+}
+
+const rosterWhere = `from patients p join clinics c on c.id = p.clinic_id
+		where ($1 = '' or p.display_name ilike '%' || $1 || '%' escape '\' or replace(p.thelivu_id, '-', '') ilike '%' || replace($1, '-', '') || '%' escape '\')
+		  and ($2 = '' or p.clinic_id = nullif($2, '')::uuid)`
+
+// List returns one page of the roster and the number of patients matching f.
+func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
+	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(f.Q))
+	var total int
+	if err := tx.QueryRow(ctx, `select count(*)::int `+rosterWhere, q, f.Clinic).Scan(&total); err != nil {
+		return nil, 0, err
+	}
 	rows, err := tx.Query(ctx, `
 		with today as (select (now() at time zone 'Asia/Kolkata')::date d)
 		select p.id, p.thelivu_id, p.display_name, p.language, p.status, p.study_arm,
@@ -40,16 +59,17 @@ func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
 		       exists (select 1 from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
 		       p.clinic_id::text, c.name, p.created_at
-		from patients p join clinics c on c.id = p.clinic_id order by c.name, p.display_name`)
+		`+rosterWhere+` order by c.name, p.display_name, p.id limit nullif($3, 0) offset $4`, q, f.Clinic, f.Limit, f.Offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Summary, error) {
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Summary, error) {
 		var s Summary
 		err := r.Scan(&s.ID, &s.ThelivuID, &s.DisplayName, &s.Language, &s.Status, &s.StudyArm,
 			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName, &s.EnrolledAt)
 		return s, err
 	})
+	return list, total, err
 }
 
 type NewPatient struct {

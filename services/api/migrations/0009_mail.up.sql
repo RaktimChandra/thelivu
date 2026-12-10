@@ -109,7 +109,9 @@ begin
    where token_hash = p_hash and used_at is null and expires_at > now()
   returning staff_id into sid;
   if sid is null then return false; end if;
-  update staff set password_hash = p_password_hash, tokens_valid_after = date_trunc('second', now()),
+  -- Tokens carry whole seconds: ending sign-ins from the next second also ends one
+  -- issued earlier in this same second.
+  update staff set password_hash = p_password_hash, tokens_valid_after = date_trunc('second', now()) + interval '1 second',
                    failed_logins = 0, locked_until = null
    where id = sid and disabled_at is null
   returning clinic_id, role into cid, r;

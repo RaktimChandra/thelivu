@@ -238,6 +238,11 @@ paths:
     get:
       tags: [clinic]
       summary: Patient roster with today's activity (R2, R3, R10)
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 80}, description: 'Part of the name or Thelivu ID, any case, dashes optional'}
+        - {name: clinic, in: query, schema: {type: string, format: uuid}, description: 'Owner only: one clinic'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 5000}, description: '0 or absent: every match'}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
       responses:
         '200':
           description: Patients visible to the caller
@@ -247,6 +252,7 @@ paths:
                 type: object
                 properties:
                   patients: {type: array, items: {$ref: '#/components/schemas/PatientSummary'}}
+                  total: {type: integer, description: Patients matching the query in all pages}
     post:
       tags: [clinic]
       summary: Enrol a patient; returns the Thelivu ID derived from name + DOB (R1)

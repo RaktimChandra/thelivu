@@ -15,16 +15,25 @@ export default function Patients({ session }: { session: Session }) {
   const [enrolling, setEnrolling] = useState(false);
   const [reload, setReload] = useState(0);
   const [clinic, setClinic] = useState("");
+  const [total, setTotal] = useState(0);
+  const [found, setFound] = useState<PatientSummary[] | null>(null);
   const owner = session.role === "platform_admin";
   const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
   useEffect(() => {
-    api.patients(session).then(setRows).catch((e) => setError(String(e.message ?? e)));
+    api.roster(session).then((r) => { setRows(r.patients); setTotal(r.total); }).catch((e) => setError(String(e.message ?? e)));
   }, [session, reload]);
+  // Past one page (very large rosters), search asks the server instead of filtering what is loaded.
+  const partial = rows !== null && total > rows.length;
+  useEffect(() => {
+    if (!partial || q.trim().length < 2) { setFound(null); return; }
+    const t = setTimeout(() => api.roster(session, q.trim()).then((r) => setFound(r.patients)).catch(() => setFound(null)), 300);
+    return () => clearTimeout(t);
+  }, [partial, q, session]);
   const clinics = useMemo(() => [...new Map((rows ?? []).filter((p) => p.clinic_id).map((p) => [p.clinic_id!, p.clinic_name ?? ""])).entries()], [rows]);
   const shown = useMemo(
-    () => (rows ?? []).filter((p) => (p.display_name + p.thelivu_id).toLowerCase().includes(q.toLowerCase()) && (!clinic || p.clinic_id === clinic)),
-    [rows, q, clinic],
+    () => (found ?? rows ?? []).filter((p) => (p.display_name + p.thelivu_id.replaceAll("-", "")).toLowerCase().includes(q.toLowerCase().replaceAll("-", "")) && (!clinic || p.clinic_id === clinic)),
+    [rows, found, q, clinic],
   );
   if (error) return <div className="card msg err">Could not load patients: {error}</div>;
   if (!rows) return <div className="empty">Loading…</div>;
@@ -59,6 +68,8 @@ export default function Patients({ session }: { session: Session }) {
         <Stat k="Not seen for 3+ days" v={notSeen3} n="Consider a reminder call" warn={notSeen3 > 0} />
         <Stat k="Open safety alerts" v={alerts} n="'I'm not feeling well' presses" warn={alerts > 0} />
       </div>
+      {partial && <div className="msg" role="status" style={{ marginBottom: 8 }}>
+        Showing the first {rows.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} patients; the figures above count these. Search by name or Thelivu ID to find anyone.</div>}
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead>

@@ -101,3 +101,19 @@ describe("Password reset", () => {
     expect(screen.getByRole("alert").textContent).toContain("incomplete");
   });
 });
+
+describe("Large rosters", () => {
+  it("says when only the first page is loaded and searches on the server", async () => {
+    const { default: Patients } = await import("./Patients");
+    const row = (i: number) => ({ id: `id-${i}`, thelivu_id: `PAT-0101-A${i}`, display_name: `Patient ${i}`, language: "ta", status: "active", study_arm: null,
+      last_active: null, days_active_7: 0, trials_today: 0, signed_in_today: false, open_alerts: 0, clinic_id: "c1", clinic_name: "C1", enrolled_at: "2026-01-01T00:00:00Z" });
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      new Response(JSON.stringify(String(url).includes("q=Zara") ? { patients: [{ ...row(9), display_name: "Zara" }], total: 1 } : { patients: [row(1), row(2)], total: 12000 }),
+        { status: 200, headers: { "Content-Type": "application/json" } }));
+    render(<MemoryRouter><Patients session={{ token: "t", userId: "u", role: "platform_admin", name: "Owner" }} /></MemoryRouter>);
+    expect((await screen.findByRole("status")).textContent).toContain("first 2 of 12,000 patients");
+    fireEvent.change(screen.getByLabelText("Search patients"), { target: { value: "Zara" } });
+    expect(await screen.findByText("Zara")).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("limit=2000&q=Zara"))).toBe(true);
+  });
+});

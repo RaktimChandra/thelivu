@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -486,12 +487,23 @@ func (s *Server) myOverrides(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- clinic portal
 
+var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
 func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
+	qs := r.URL.Query()
+	f := patients.Filter{Q: qs.Get("q"), Clinic: qs.Get("clinic")}
+	f.Limit, _ = strconv.Atoi(qs.Get("limit"))
+	f.Offset, _ = strconv.Atoi(qs.Get("offset"))
+	if f.Limit < 0 || f.Limit > 5000 || f.Offset < 0 || len(f.Q) > 80 || (f.Clinic != "" && !uuidRe.MatchString(f.Clinic)) {
+		httpx.Problem(w, r, 422, "Invalid query", "limit is 1 to 5000, offset 0 or more, q at most 80 characters, clinic a clinic ID")
+		return
+	}
 	var list []patients.Summary
+	var total int
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
 		var err error
-		if list, err = patients.List(r.Context(), tx); err != nil {
+		if list, total, err = patients.List(r.Context(), tx, f); err != nil {
 			return err
 		}
 		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "list", "patients", "*")
@@ -500,7 +512,7 @@ func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"patients": list})
+	httpx.JSON(w, 200, map[string]any{"patients": nonNil(list), "total": total})
 }
 
 func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {

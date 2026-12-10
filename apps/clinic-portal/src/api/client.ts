@@ -129,11 +129,20 @@ const demoId = () => crypto.randomUUID();
 const demoOverrides = new Map<string, Override>();
 const demoConsents = new Map<string, Consent[]>();
 
+/** Patients loaded at once; past this the roster searches on the server. */
+export const ROSTER_PAGE = 2000;
+
 export const api = {
-  patients: async (s: Session): Promise<PatientSummary[]> =>
-    s.demo
-      ? demoRows().filter((r) => s.role === "platform_admin" || r.clinic_id === "demo").map((r) => ({ ...r }))
-      : (await call<{ patients: PatientSummary[] }>(s, "GET", "/v1/patients")).patients,
+  patients: async (s: Session): Promise<PatientSummary[]> => (await api.roster(s)).patients,
+  /** One page of the roster (search by name or Thelivu ID) and how many patients match in all. */
+  roster: async (s: Session, q = "", limit = ROSTER_PAGE): Promise<{ patients: PatientSummary[]; total: number }> => {
+    if (s.demo) {
+      const all = demoRows().filter((r) => (s.role === "platform_admin" || r.clinic_id === "demo")
+        && (r.display_name + r.thelivu_id.replaceAll("-", "")).toLowerCase().includes(q.toLowerCase().replaceAll("-", "")));
+      return { patients: all.slice(0, limit).map((r) => ({ ...r })), total: all.length };
+    }
+    return call(s, "GET", `/v1/patients?limit=${limit}&q=${encodeURIComponent(q)}`);
+  },
   activity: async (s: Session, id: string, days = 30): Promise<ActivityItem[]> =>
     s.demo ? mockActivity(id, days) : (await call<{ items: ActivityItem[] }>(s, "GET", `/v1/patients/${id}/activity?days=${days}`)).items,
   erase: async (s: Session, id: string, mode: "identifiers" | "all", reason: string): Promise<Erased> => {
