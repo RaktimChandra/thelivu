@@ -52,18 +52,26 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 	if err := tx.QueryRow(ctx, `select count(*)::int `+rosterWhere, q, f.Clinic).Scan(&total); err != nil {
 		return nil, 0, err
 	}
+	// One row per patient from the daily roll-up. The caller's rights (names, arms)
+	// are read once, not per row.
 	rows, err := tx.Query(ctx, `
-		with today as (select (now() at time zone 'Asia/Kolkata')::date d)
-		select p.id, case when app_may_see_identity() then p.thelivu_id else patient_pseudonym(p.id) end,
-		       case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end,
-		       p.language, p.status, case when app_may_see_arm() then p.study_arm end,
-		       (select max(pd.last_at) from patient_days pd where pd.patient_id = p.id),
-		       (select count(*) from patient_days pd, today where pd.patient_id = p.id and pd.day > today.d - 7)::int,
-		       coalesce((select pd.trials from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d), 0)::int,
-		       exists (select 1 from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d),
+		with today as (select (now() at time zone 'Asia/Kolkata')::date d),
+		acc as (select app_may_see_identity() as ident, app_may_see_arm() as arm),
+		page as (select p.id `+rosterWhere+`
+		         order by c.name, case when app_may_see_identity() then p.display_name else patient_pseudonym(p.id) end, p.id
+		         limit nullif($3, 0) offset $4)
+		select p.id, case when acc.ident then p.thelivu_id else patient_pseudonym(p.id) end,
+		       case when acc.ident then p.display_name else 'Patient ' || patient_pseudonym(p.id) end,
+		       p.language, p.status, case when acc.arm then p.study_arm end,
+		       (select pd.last_at from patient_days pd where pd.patient_id = p.id order by pd.day desc limit 1),
+		       coalesce(w.days7, 0)::int, coalesce(w.today_trials, 0)::int, coalesce(w.played_today, false),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
 		       p.clinic_id::text, c.name, p.created_at
-		`+rosterWhere+` order by c.name, case when app_may_see_identity() then p.display_name else patient_pseudonym(p.id) end, p.id limit nullif($3, 0) offset $4`, q, f.Clinic, f.Limit, f.Offset)
+		from page join patients p on p.id = page.id join clinics c on c.id = p.clinic_id cross join acc cross join today
+		left join lateral (select count(*) as days7, max(pd.trials) filter (where pd.day = today.d) as today_trials,
+		                          bool_or(pd.day = today.d) as played_today
+		                   from patient_days pd where pd.patient_id = p.id and pd.day > today.d - 7) w on true
+		order by c.name, case when acc.ident then p.display_name else patient_pseudonym(p.id) end, p.id`, q, f.Clinic, f.Limit, f.Offset)
 	if err != nil {
 		return nil, 0, err
 	}

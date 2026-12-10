@@ -44,19 +44,27 @@ type Overview struct {
 // stays fast with millions of trials. today is a date in Asia/Kolkata.
 func GetOverview(ctx context.Context, tx pgx.Tx, today time.Time) (Overview, error) {
 	var o Overview
-	rows, err := tx.Query(ctx, `select c.id, c.name, c.city, c.status, c.plan,
-		(select count(*) from patients p where p.clinic_id = c.id and p.status in ('active', 'paused'))::int,
-		(select count(*) from patients p where p.clinic_id = c.id and p.status = 'active')::int,
-		(select count(distinct d.patient_id) from patient_days d join patients p on p.id = d.patient_id
-		  where d.clinic_id = c.id and d.day > $1::date - 7 and p.status = 'active')::int,
-		(select coalesce(sum(d.trials), 0) from patient_days d where d.clinic_id = c.id and d.day > $1::date - 30)::bigint,
-		(select count(*) from alerts a where a.clinic_id = c.id and a.acknowledged_at is null)::int,
-		(select count(*) from staff s where s.clinic_id = c.id and s.disabled_at is null)::int,
-		(select to_char(max(d.last_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from patient_days d where d.clinic_id = c.id),
-		coalesce(b.monthly_fee_paise, 0), b.patient_limit,
-		(select coalesce(sum(i.total_paise), 0) from invoices i where i.clinic_id = c.id and i.status = 'issued')::bigint,
-		(select count(*) from invoices i where i.clinic_id = c.id and i.status = 'issued' and i.due_on < $1::date)::int
-		from clinics c left join billing_accounts b on b.clinic_id = c.id
+	// Grouped once per table rather than per clinic: the simulation (10 hospitals,
+	// 10,000 patients, 5 million answers) found per-clinic sub-queries took about a
+	// second. Row-level security still limits a clinic admin to their own clinic.
+	rows, err := tx.Query(ctx, `with t as (select $1::date d),
+		pc as (select clinic_id, count(*) filter (where status in ('active', 'paused')) enrolled,
+		              count(*) filter (where status = 'active') active from patients group by clinic_id),
+		rd as (select d.clinic_id, count(distinct d.patient_id) filter (where d.day > t.d - 7 and p.status = 'active') played7,
+		              sum(d.trials) trials30
+		       from patient_days d join patients p on p.id = d.patient_id cross join t where d.day > t.d - 30 group by d.clinic_id),
+		al as (select clinic_id, count(*) n from alerts where acknowledged_at is null group by clinic_id),
+		st as (select clinic_id, count(*) n from staff where disabled_at is null and clinic_id is not null group by clinic_id),
+		inv as (select clinic_id, sum(total_paise) filter (where status = 'issued') outstanding,
+		               count(*) filter (where status = 'issued' and due_on < (select d from t)) overdue from invoices group by clinic_id)
+		select c.id, c.name, c.city, c.status, c.plan, coalesce(pc.enrolled, 0)::int, coalesce(pc.active, 0)::int,
+		       coalesce(rd.played7, 0)::int, coalesce(rd.trials30, 0)::bigint, coalesce(al.n, 0)::int, coalesce(st.n, 0)::int,
+		       (select to_char(max(d.last_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from patient_days d
+		         where d.clinic_id = c.id and d.day = (select max(d2.day) from patient_days d2 where d2.clinic_id = c.id)),
+		       coalesce(b.monthly_fee_paise, 0), b.patient_limit, coalesce(inv.outstanding, 0)::bigint, coalesce(inv.overdue, 0)::int
+		from clinics c left join billing_accounts b on b.clinic_id = c.id left join pc on pc.clinic_id = c.id
+		left join rd on rd.clinic_id = c.id left join al on al.clinic_id = c.id left join st on st.clinic_id = c.id
+		left join inv on inv.clinic_id = c.id
 		order by c.status <> 'active', c.name`, today)
 	if err != nil {
 		return o, err
@@ -70,10 +78,11 @@ func GetOverview(ctx context.Context, tx pgx.Tx, today time.Time) (Overview, err
 	if err != nil {
 		return o, err
 	}
-	rows, err = tx.Query(ctx, `select to_char(g.day, 'YYYY-MM-DD'), count(distinct d.patient_id)::int, coalesce(sum(d.trials), 0)::bigint
-		from generate_series($1::date - 29, $1::date, interval '1 day') g(day)
-		left join patient_days d on d.day = g.day::date
-		group by g.day order by g.day`, today)
+	rows, err = tx.Query(ctx, `with agg as (select day, count(*)::int patients, sum(trials)::bigint trials from patient_days
+		                where day > $1::date - 30 and day <= $1::date group by day)
+		select to_char(g.day, 'YYYY-MM-DD'), coalesce(agg.patients, 0), coalesce(agg.trials, 0)
+		from generate_series($1::date - 29, $1::date, interval '1 day') g(day) left join agg on agg.day = g.day::date
+		order by g.day`, today)
 	if err != nil {
 		return o, err
 	}

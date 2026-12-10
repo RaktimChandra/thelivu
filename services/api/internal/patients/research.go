@@ -43,28 +43,51 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 		where not exists (select 1 from research_pseudonyms r where r.patient_id = p.id)`); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `
-		with consented as (
+	// Consenting patients first, in pseudonym order, then each one's trials in the
+	// window through the (patient_id, recorded_at) index, stopping at the limit.
+	// One join over all trials let row-level security's estimates choose nested
+	// sequential scans: 46 seconds for one day at 10,000 patients (simulation).
+	prow, err := tx.Query(ctx, `
+		with consented as materialized (
 		  select distinct on (patient_id) patient_id, granted
-		  from consents where purpose = $1 order by patient_id, recorded_at desc),
-		first as (select patient_id, min(recorded_at) as t0 from trials group by patient_id)
-		select r.pseudonym, t.module_id, t.level, t.practice, t.outcome, t.correct, t.scored, t.rt_ms,
-		       t.soft_goal_ms, t.stair_success, t.stimulus, t.response - 'own_idea', (t.recorded_at::date - f.t0::date)::int, coalesce(p.study_arm, '')
-		from trials t
-		join consented c on c.patient_id = t.patient_id and c.granted
-		join research_pseudonyms r on r.patient_id = t.patient_id
-		join first f on f.patient_id = t.patient_id
-		join patients p on p.id = t.patient_id
-		where t.recorded_at >= $2
-		order by r.pseudonym, t.recorded_at
-		limit $3`, purpose, since, limit)
+		  from consents where purpose = $1 order by patient_id, recorded_at desc)
+		select c.patient_id, r.pseudonym, coalesce(p.study_arm, '')
+		from consented c join research_pseudonyms r on r.patient_id = c.patient_id join patients p on p.id = c.patient_id
+		where c.granted order by r.pseudonym`, purpose)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ResearchTrial, error) {
-		var x ResearchTrial
-		err := r.Scan(&x.Pseudonym, &x.ModuleID, &x.Level, &x.Practice, &x.Outcome, &x.Correct, &x.Scored, &x.RTms,
-			&x.SoftGoalMs, &x.Quick, &x.Stimulus, &x.Response, &x.DayOffset, &x.StudyArm)
-		return x, err
+	type pt struct{ id, pseudonym, arm string }
+	pts, err := pgx.CollectRows(prow, func(r pgx.CollectableRow) (pt, error) {
+		var x pt
+		return x, r.Scan(&x.id, &x.pseudonym, &x.arm)
 	})
+	if err != nil {
+		return nil, err
+	}
+	var out []ResearchTrial
+	for _, p := range pts {
+		if len(out) >= limit {
+			break
+		}
+		rows, err := tx.Query(ctx, `
+			select t.module_id, t.level, t.practice, t.outcome, t.correct, t.scored, t.rt_ms, t.soft_goal_ms, t.stair_success,
+			       t.stimulus, t.response - 'own_idea',
+			       (t.recorded_at::date - (select min(t1.recorded_at) from trials t1 where t1.patient_id = $1)::date)::int
+			from trials t where t.patient_id = $1 and t.recorded_at >= $2 order by t.recorded_at limit $3`, p.id, since, limit-len(out))
+		if err != nil {
+			return nil, err
+		}
+		got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ResearchTrial, error) {
+			x := ResearchTrial{Pseudonym: p.pseudonym, StudyArm: p.arm}
+			err := r.Scan(&x.ModuleID, &x.Level, &x.Practice, &x.Outcome, &x.Correct, &x.Scored, &x.RTms,
+				&x.SoftGoalMs, &x.Quick, &x.Stimulus, &x.Response, &x.DayOffset)
+			return x, err
+		})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got...)
+	}
+	return out, nil
 }
