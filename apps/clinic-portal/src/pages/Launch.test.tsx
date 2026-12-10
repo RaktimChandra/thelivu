@@ -110,10 +110,28 @@ describe("Large rosters", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
       new Response(JSON.stringify(String(url).includes("q=Zara") ? { patients: [{ ...row(9), display_name: "Zara" }], total: 1 } : { patients: [row(1), row(2)], total: 12000 }),
         { status: 200, headers: { "Content-Type": "application/json" } }));
-    render(<MemoryRouter><Patients session={{ token: "t", userId: "u", role: "platform_admin", name: "Owner" }} /></MemoryRouter>);
+    render(<MemoryRouter><Patients session={{ token: "t", userId: "u", role: "platform_admin", name: "Owner", clinicId: "", demo: false }} /></MemoryRouter>);
     expect((await screen.findByRole("status")).textContent).toContain("first 2 of 12,000 patients");
     fireEvent.change(screen.getByLabelText("Search patients"), { target: { value: "Zara" } });
     expect(await screen.findByText("Zara")).toBeTruthy();
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("limit=2000&q=Zara"))).toBe(true);
+  });
+});
+
+describe("Idle sign-out", () => {
+  it("warns a minute before and signs out after the quiet spell", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    const { renderHook, act } = await import("@testing-library/react");
+    const { useIdle } = await import("../lib/useIdle");
+    const onTimeout = vi.fn();
+    const { result } = renderHook(() => useIdle(true, onTimeout, 2));
+    expect(result.current[0]).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(61_000); });
+    expect(result.current[0]).toBeGreaterThan(0);
+    act(() => result.current[1]());   // "Stay signed in"
+    expect(result.current[0]).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(121_000); });
+    expect(onTimeout).toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

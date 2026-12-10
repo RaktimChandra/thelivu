@@ -57,13 +57,19 @@ About 25 minutes: 3 to open, 8 for the phone app, 8 for the clinic portal, 3 for
 7. **Tick → Accept.** You're in the clinic's view.
    *Say:* "A clinic sees only its own patients. This is enforced inside the database itself, not only in the website, and I tested it by attacking it: another clinic's patient is simply 'not found'."
 8. **Safety alerts** page → "Record follow-up".
-   *Say:* "When a patient taps 'not feeling well', it appears here; staff record what they did."
+   *Say:* "When a patient taps 'not feeling well', it appears here and is emailed to the staff who keep alert emails on. The email names the patient only by their Thelivu ID; the details stay behind the login. If a patient stops training for three days, an alert is raised by itself."
+9. **Sign out → "Demo as platform admin" → Overview.**
+   *Say:* "This is your business at a glance: clinics, patients enrolled, how many actually trained this week, alerts nobody has followed up, contract value and unpaid invoices. 'Needs attention' tells you which clinic to call today."
+10. **Billing.** Fill in "Your business details" (any name and address; GSTIN `33ABCDE1234F1Z5` is a made-up example), click **Issue invoice** for the first clinic, then **View / print**.
+   *Say:* "Each clinic has its own fee and patient limit. Invoices are numbered per financial year with the right GST split, can be printed or saved as PDF, and can never be edited afterwards, only voided, so your accounts stay clean. If a clinic doesn't pay, its patients keep training; it just can't enrol beyond its plan."
+11. **Sign out → "Forgot your password?"** (just show the screen).
+   *Say:* "Staff reset their own password by email; the link works once, for 30 minutes."
 
 ---
 
 ## Part 4 · What is left (say this, show COSTS.md §1)
 
-> "The software is complete for a pilot and tested as thoroughly as I can test it without real servers and patients. What is left is not code, it is four kinds of things only you or the clinical team can do:
+> "The software is complete for a pilot, including billing, the owner's overview and email, and tested as thoroughly as I can without real servers and patients. I also wrote a list of 200 things that remain before thousands of patients use it daily, most of which are not code. What is left is not code, it is four kinds of things only you or the clinical team can do:
 > 1. **Money and accounts:** a cloud server in India, a domain, a Google Play account. About ₹5,000 to ₹10,000 a month for a pilot.
 > 2. **Legal:** a lawyer reviews the agreements and notice I drafted; you fill in your details and publish them. And one important question for a regulatory consultant: whether selling Thelivu to clinics makes it a medical device under the 2026 CDSCO guidance. For the research study it doesn't stop us.
 > 3. **Approvals:** the ethics committee, a security test by an outside firm.

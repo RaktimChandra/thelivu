@@ -35,7 +35,7 @@ The largest unknown is whether Thelivu counts as medical device software for sal
 | Ethics committee fee | A | As the institution charges | Institution |
 | Recorded voices, 3 languages (about 10–15 finished minutes each) | B | ₹30,000 – 1,00,000 | Market (Indian e-learning voice-over ₹500 – 2,000 a minute) plus editing |
 | Licensed face photographs (research licence) | B | Usually free for research; confirm with the database | Estimate |
-| Engineering for the features not yet built (alerts by SMS/email, staff password reset, billing, owner dashboard, paging, phone key storage): about 5–6 weeks | B | ₹1,00,000 – 3,00,000 if hired; time only if Raktim builds them | Estimate |
+| Engineering still to do after 0.4.0 (alert escalation, credit notes and TDS, invoice PDFs, blinding and need-to-know access, idle and age checks done; partitioning and monitoring at scale): about 6–8 weeks, see GAP-REGISTER.md | B | ₹1,00,000 – 3,00,000 if hired; time only if Raktim builds them | Estimate |
 | If medical device, Class A or B: government licence fee | B | ₹5,000 a site + ₹500 a device | Fixed (CDSCO fee schedule) |
 | If medical device: quality management system, notified-body audit, technical file, consultant | B | ₹3,00,000 – 10,00,000+ | Estimate (varies widely) |
 | Trademark "Thelivu" (optional) | B | ₹10,000 – 30,000 with attorney | Estimate |

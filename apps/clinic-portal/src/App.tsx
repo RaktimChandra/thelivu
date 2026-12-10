@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { IDLE_MINUTES, useIdle } from "./lib/useIdle";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { AGREEMENTS_EVENT, api, loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
 import type { Session } from "./api/types";
@@ -31,6 +32,10 @@ export default function App() {
   }, []);
   const nav = useNavigate();
   const loc = useLocation();
+  // Sign out after a quiet spell on real accounts (not in the synthetic demo).
+  const [idleEnded, setIdleEnded] = useState(false);
+  const onIdle = useCallback(() => { saveSession(null); setSession(null); setIdleEnded(true); }, []);
+  const [secondsLeft, stillHere] = useIdle(!!session && !session.demo, onIdle);
   useEffect(() => {
     // The server requires two-factor for this admin: send them to set it up.
     const on2fa = () => { setSession((s) => (s ? { ...s, needsTwoFactor: true } : s)); nav("/account"); };
@@ -48,7 +53,7 @@ export default function App() {
     return () => window.removeEventListener(AGREEMENTS_EVENT, on);
   }, [session?.token, staffRole, session?.needsTwoFactor]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!session && loc.pathname === "/reset-password") return <ResetPassword />;
-  if (!session) return <Login onSignIn={(s) => { setEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={ended ? "Your session ended. Please sign in again." : ""} />;
+  if (!session) return <Login onSignIn={(s) => { setEnded(false); setIdleEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={idleEnded ? `Signed out after ${IDLE_MINUTES} minutes without activity, to protect patient data on shared computers.` : ended ? "Your session ended. Please sign in again." : ""} />;
   if (gate) return <Agreements session={session} onDone={() => setGate(false)} onSignOut={signOut} />;
   const admin = session.role === "clinic_admin" || session.role === "platform_admin";
   return (
@@ -76,6 +81,11 @@ export default function App() {
         </div>
       </aside>
       <main className="main">
+        {secondsLeft !== null && <div className="confirm-back" role="alertdialog" aria-labelledby="idle-h" aria-describedby="idle-d">
+          <div className="card confirm-box"><h2 id="idle-h">Still there?</h2>
+            <p id="idle-d">For patient privacy you will be signed out in {secondsLeft} seconds.</p>
+            <div className="row-btns"><button className="btn" onClick={stillHere} autoFocus>Stay signed in</button>
+              <button className="btn ghost" onClick={signOut}>Sign out now</button></div></div></div>}
         {session.demo && <div className="demo-banner">Demo mode · all names and numbers are synthetic. No real participant data.</div>}
         <Suspense fallback={<div className="empty">Loading…</div>}>
         <Routes>

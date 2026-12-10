@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 1.0, 10 Dec 2026 |
 | Owner | Engineering (Raktim Chandra) |
-| Status | All three parts built and tested together: patient app 0.3.2 (21 client tasks), API 2.7.0, clinic portal; production hosting kit verified in CI |
+| Status | All three parts built and tested together: patient app 0.3.2 (21 client tasks), API 2.8.0 (release 0.4.0), clinic portal; production hosting kit verified in CI |
 
 ## 1. Context
 
@@ -82,7 +82,7 @@ Key properties:
 | `internal/httpx` | JSON, problem responses, CORS, security headers, request logging, rate limit |
 | `internal/server` | Routes (32), role checks, two-factor gate, error mapping |
 
-The contract is `contracts/openapi.yaml` (2.7.0, 45 routes). `contracts/validate_contracts.py` fails the build if a served route is undocumented (or the reverse) or if CORS does not allow a served method.
+The contract is `contracts/openapi.yaml` (2.8.0, 58 routes). Emails go through a database outbox sent by a worker in each API instance (ADR-0013); billing keeps per-clinic contracts and immutable GST invoices and never locks patients out (ADR-0014). `contracts/validate_contracts.py` fails the build if a served route is undocumented (or the reverse) or if CORS does not allow a served method.
 
 ## 5. Clinic portal
 

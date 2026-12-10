@@ -1,6 +1,6 @@
 # THL-ROADMAP-001 · From demo to a product clinics use every day
 
-Release 0.3.2 · 10 December 2026
+Release 0.4.0 · 10 December 2026 · the critical 200-item list of gaps is GAP-REGISTER.md
 
 This is every step left between today's demo and Thelivu running in many clinics with thousands of patients, owned and sold by the client. Steps are in the order to do them. Each one says **who**, **what**, **why**, **how** and **when**; the money for each is in `COSTS.md` (Thelivu-Cost-Estimate.docx).
 
@@ -10,14 +10,24 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 ## Where things stand
 
-**Done and tested:** the Android app (21 training tasks in Tamil, Hindi and English, offline, privacy notice and choices), the clinic portal (patients, progress, outcomes, activity, alerts, consent, accounts, audit, owner view of every clinic, notices and agreements), the server (45 endpoints, per-clinic isolation inside the database, two-factor sign-in, erasure, retention), production setup files (HTTPS, backups, smoke test), seven legal templates, and the documents. Tested with unit, integration, end-to-end, black-box security, load (2,000 patients, 7.2 million answers) and browser acceptance tests; all run automatically on every change.
+**Done and tested:** the Android app (21 training tasks in Tamil, Hindi and English, offline, privacy notice and choices), the clinic portal (patients, progress, outcomes, activity, alerts, consent, accounts, audit, owner view of every clinic, notices and agreements), the server (58 endpoints, email for password resets and alerts, missed-days alerts, billing with GST invoices, an owner overview, per-clinic isolation inside the database, two-factor sign-in, erasure, retention), production setup files (HTTPS, backups, smoke test), seven legal templates, and the documents. Tested with unit, integration, end-to-end, black-box security, load (2,000 patients, 7.2 million answers) and browser acceptance tests; all run automatically on every change.
 
 **Not done, because it needs money, accounts, approvals or people:** everything below.
 
-**Not built yet (software), listed honestly so nobody assumes it exists:**
+**Built in 0.4.0** (were missing in 0.3.2): alert emails to clinic staff and missed-days alerts; staff password reset by email; billing (per-clinic contracts, GST invoices, payments, patient limit); the owner's overview of totals; server-side search past 2,000 patients; sign-out after 15 idle minutes; the onboarding and support playbooks.
+
+**Still not built (software), listed honestly:**
 
 | Missing feature | Why it matters | When it is needed |
 |---|---|---|
+| SMS and WhatsApp alerts | Needs DLT registration (SMS) or WhatsApp Business approval first | After the pilot (GAP G-059, G-060) |
+| Alert escalation when nobody follows up | The biggest safety gap at scale | Before launch (G-061) |
+| Credit notes, part payments and TDS, invoice PDF by email | Hospitals pay net of TDS; accounts staff have no portal login | Before the second paying clinic (G-121 to G-123) |
+| Study blinding, need-to-know access, owner roles | Research integrity and DPDP least privilege | Before the study / launch (G-077, G-075, G-100) |
+| Partitioning, monitoring, point-in-time recovery | Needed at thousands of daily patients | Before scale (G-032, G-046, G-038) |
+| iPhone app; portal in Tamil and Hindi | Only if clinics ask | Later (G-023, G-080) |
+
+---|---|---|
 | Alerts by SMS or email to the clinic | Today a "not feeling well" press shows only in the portal; someone must be looking | Before the pilot (step 5.6) |
 | Password reset by email for staff | Today a clinic admin or the owner resets passwords | At launch to many clinics (step 7.3) |
 | Subscription billing and invoices | Today the owner invoices outside the system | At launch (step 7.4) |
@@ -155,15 +165,15 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 ## Phase 7 · Launch to more clinics · after the pilot
 
-**7.1 Onboarding playbook** (Owner): contract signed in the portal → clinic created → clinic admin added → admin accepts the agreements → staff added → training session → patients enrolled. About one hour per clinic.
+**7.1 Onboarding playbook** (Owner) · written: `operations/CLINIC-ONBOARDING.md`: contract signed in the portal → clinic created → clinic admin added → admin accepts the agreements → staff added → training session → patients enrolled. About one hour per clinic.
 
-**7.2 Support** (Owner): a support email and phone line, office hours, a response promise in the clinic agreement, a simple ticket list.
+**7.2 Support** (Owner) · playbook written: `operations/SUPPORT.md`: a support email and phone line, office hours, a response promise in the clinic agreement, a simple ticket list.
 
-**7.3 Staff password reset by email** (Dev, about 3 days + email provider).
+**7.3 Staff password reset by email** · built in 0.4.0. Owner: set up the email relay (DEPLOYMENT.md §6c).
 
-**7.4 Billing** (Owner decides, Dev builds or connects): invoices and payment links per clinic (Razorpay or an accounting tool); suspend for non-payment is already in the portal.
+**7.4 Billing** · built in 0.4.0 (DEPLOYMENT.md §6d). Owner: business details, each clinic's fee, accountant checks the first invoices. Still to add: credit notes, part payments, online payment links (GAP E).
 
-**7.5 Owner dashboard** (Dev, about 1 week): totals per clinic (active patients, minutes trained, alerts, adherence) as charts.
+**7.5 Owner dashboard** · built in 0.4.0 (Overview page). Still to add: trends over months, cohorts, revenue charts (G-088, G-089).
 
 **7.6 Release process** (Dev): every release tagged, tested in CI, tried on two phones, then Play internal → production; database migrations run first; notes to clinics.
 
@@ -173,7 +183,7 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 ## Phase 8 · Scale to thousands · as numbers grow
 
-**8.1 Paging and search on the server for the owner's patient list** (Dev, 2–3 days) before about 10,000 patients.
+**8.1 Paging and search on the server for the owner's patient list** · built in 0.4.0.
 
 **8.2 Two API servers behind a load balancer** (Dev): for uptime during updates and failures.
 

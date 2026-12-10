@@ -3,6 +3,13 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P25 Launch features, playbooks and the gap register; release 0.4.0
+
+- **Built:** email outbox and worker (SMTP over TLS only), staff password reset by email, alert emails and missed-days alerts, owner Overview, billing with GST invoices, payments, voids and a patient limit, the daily billing job, roster search and paging on the server, idle sign-out. Migrations 0009–0010, API 2.8.0 (58 endpoints).
+- **Found and fixed in review:** a reset did not end a sign-in from the same second; missed-days alerts and the billing job could run twice at once; the billing form collapsed while typing; the overview counted erased patients as playing.
+- **Tests:** API integration (launch suite and a billing race test), unit tests for billing and mail, portal 34 tests, black-box 324/324, UAT 15/15, axe on the new pages, end-to-end.
+- **Docs:** CLINIC-ONBOARDING.md, SUPPORT.md, guides (how Thelivu helps, clinician, patient, content and materials), ADR-0013 and ADR-0014, DEPLOYMENT §6c–6d, GAP-REGISTER.md (200 items, 35 still P0).
+
 ## 2026-12-10 · P24 Owner-managed notices and agreements, patient choices, erasure, monitoring; release 0.3.2
 
 - **Notices and agreements** (migration 0006, OpenAPI 2.5.0): the owner drafts from seven shipped templates (patient notice in Tamil, Hindi, English; clinic agreement; data processing agreement; staff terms; study consent form), fills the blanks and publishes; publishing is refused while a blank remains and freezes the text. Clinic staff cannot use the portal until they and their clinic admin accept the current versions; clinicians cannot accept for the clinic. Every acceptance is kept.

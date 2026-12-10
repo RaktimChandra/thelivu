@@ -97,7 +97,7 @@ function demoOverview(s: Session): Overview {
     return {
       clinic_id: c.id, name: c.name, city: "Chennai", status: "active" as const, plan: c.id === "demo" ? "standard" : "research",
       enrolled: a.enrolled, active: mine.filter((r) => r.status === "active").length,
-      played_7d: mine.filter((r) => r.days_active_7 > 0).length,
+      played_7d: mine.filter((r) => r.status === "active" && r.days_active_7 > 0).length,
       trials_30d: mine.reduce((n, r) => n + r.days_active_7 * 4 * 55, 0),
       open_alerts: mine.reduce((n, r) => n + r.open_alerts, 0), staff: c.id === "demo" ? 3 : 2, last_activity: last,
       monthly_fee_paise: a.monthly_fee_paise, patient_limit: a.patient_limit, outstanding_paise: a.outstanding_paise, overdue_invoices: a.overdue_invoices,

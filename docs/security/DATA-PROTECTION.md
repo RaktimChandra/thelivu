@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Current as of 10 Dec 2026 (API 2.7.0, migrations 0001–0008, app 0.3.2) |
+| Status | Current as of 10 Dec 2026 (API 2.8.0, migrations 0001–0010, app 0.3.2) |
 | Owner | Raktim Chandra (engineering) · data-protection decisions: SRM MCH&RC / SCARF study team and the operator's counsel |
 | Scope | Patient app (Android), clinic portal (web), API, PostgreSQL, research export |
 
@@ -83,6 +83,15 @@ Acknowledging a notice is not consent; only the ticked choices and the signed fo
 
 - **Erasure on request** (DPDP Act s.12): a clinic admin or the owner erases a **withdrawn** patient from the patient's page. *Identifiers* removes name, birth year, sex, PIN and alert free text and keeps de-identified training data the study must retain; *Everything* also deletes trials, events, sessions, alerts and overrides. Consent and acceptance records and the audit trail stay as evidence. The erasure is audited under the patient's clinic with its reason and counts, and is final: the database refuses any later change and the patient can never sign in again.
 - **Retention:** `api retention -days N [-mode identifiers|all] [-apply]` lists, or erases, patients withdrawn more than N days ago, through the same code and audit. N must be at least 365 (DPDP Rules rule 8(3) keeps personal data and processing logs for at least a year). It does nothing until the study decides a period and someone schedules it (docs/operations/DEPLOYMENT.md).
+
+## 5c. Email, password reset and billing (0.4.0)
+
+- **Emails carry no health data.** Alert emails name the patient by Thelivu ID only and send the reader to the portal; reset emails carry a link; invoice emails carry the number, amount and due date. Staff choose whether to receive alert emails.
+- **Outbox:** emails are queued in the database; the API role can add to the queue but not read it. A sent reset email's link is wiped; sent emails are deleted after 30 days. SMTP is TLS-only; production refuses to start with the development mailer.
+- **Password reset:** a 256-bit random token, stored only as SHA-256, single use, 30 minutes; the request answers the same for unknown addresses; at most 3 emails an hour per account and the sign-in rate limit apply; a reset ends every existing sign-in and keeps two-factor on; requests and resets are audited.
+- **Billing data** (legal names, addresses, GSTINs, fees) is business data of clinics, not patient data. Only the owner changes it; a clinic admin reads their own. Issued invoices cannot be changed by any database role.
+- **Email provider** (for example Amazon SES, Mumbai) is a processor: list it in the data processing agreement and the notice (GAP G-110).
+- **Idle sign-out:** the portal signs out real accounts after 15 minutes without activity, with a one-minute warning.
 
 ## 6. Research use and model training
 

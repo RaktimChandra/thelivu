@@ -1,4 +1,4 @@
-# THL-TEST-002 · Test report, release 0.3.2
+# THL-TEST-002 · Test report, release 0.4.0
 
 10 December 2026 · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
 
@@ -6,17 +6,17 @@
 
 | Kind of testing | What it checks | Result |
 |---|---|---|
-| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 55 test groups pass; API unit tests pass; portal 25 tests pass |
-| Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions | Pass |
-| Code coverage | Share of code run by the tests | API 80.5 % of statements; portal 79.7 % of statements |
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 55 test groups pass; API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 34 tests pass |
+| Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions, plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
+| Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
-| Black-box security | HTTP only, 259 checks: 42 routes × 5 roles, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 259 / 259 pass |
-| Acceptance (UAT), in a browser | 12 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 12 / 12 pass, no browser errors |
+| Black-box security | HTTP only, 324 checks: 53 routes × 5 roles, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 324 / 324 pass |
+| Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors |
 | Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
-| Accessibility | axe WCAG 2.1 AA on all 10 portal pages (sign-in, roster, patient page, alerts, staff, clinics, audit, account, notices and agreements, acceptance screen) | No violations |
+| Accessibility | axe WCAG 2.1 AA on all 10 portal pages of 0.3.2 and the 5 new ones (overview, billing, invoice, password reset, account with alert emails) | No violations |
 | Dependency vulnerabilities | `govulncheck` (Go), `npm audit` (portal) | None found |
 | Secret scan (manual) | Files and full git history for keys, tokens, passwords, the signing key | None found |
-| Contract | Every served route is documented in OpenAPI 2.7.0 and allowed by CORS; example payloads match their schemas | Pass |
+| Contract | Every served route is documented in OpenAPI 2.8.0 and allowed by CORS; example payloads match their schemas | Pass |
 | Visual review (manual) | App screens in three languages on a phone-sized web build; portal pages | Reviewed; issues found are fixed (section 4) |
 | Phone test plan (manual, to do) | 69 checks on real Android phones | For the clinical team (PHONE-TEST-PLAN) |
 
@@ -45,9 +45,16 @@
 9. Clinic downloads everything held about the patient.
 10. Patient withdraws; clinic erases the identifying data; sign-in stops.
 11. Owner sees every clinic, every acceptance and the audit trail.
-12. Owner suspends the clinic; its staff can no longer sign in.
+12. Owner's overview shows totals, the 30-day trend and what needs attention.
+13. Owner sets up billing, issues a GST invoice and records the payment; the clinic admin sees it.
+14. A clinic admin forgets the password, resets it by email and signs in.
+15. Owner suspends the clinic; its staff can no longer sign in.
 
 ## 4. Defects found by this round and fixed
+
+Release 0.4.0 review: a password reset did not end a sign-in issued in the same second; missed-days alerts and the billing job could each run twice at once on two servers; the business-details form collapsed while typing; the overview counted withdrawn or erased patients as "played this week". All fixed, with tests.
+
+Release 0.3.2 review:
 
 | # | Found by | Defect | Fix |
 |---|---|---|---|

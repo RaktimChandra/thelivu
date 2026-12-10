@@ -1,6 +1,6 @@
 # THL-HANDOVER-001 · What is left, who does it, why, how and when
 
-Release 0.3.2 · 10 December 2026 · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
+Release 0.4.0 · 10 December 2026 (Android app 0.3.2, unchanged) · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
 
 Everything that can be built and tested without your accounts, your money or the clinical and legal teams' decisions is done and tested. This list is the rest, in the order to do it. Each item says **who**, **why**, **how** and **when**.
 
@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.3.2 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.0 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.3.2` → **Create new tag: v0.3.2 on publish**. Target: **main**.
-3. Title: `Thelivu 0.3.2 (demo)`.
+2. **Choose a tag** → type `v0.4.0` → **Create new tag: v0.4.0 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.0 (demo)`.
 4. Description: paste the release notes from section L.
 5. **Attach binaries**: drag in `thelivu-demo-0.3.2.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.3.2 thelivu-demo-0.3.2.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.3.2 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.0 thelivu-demo-0.3.2.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.0 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,10 +187,19 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.3.2 (paste into the GitHub release)
+## L. Release notes for v0.4.0 (paste into the GitHub release)
 
 ```
-Thelivu 0.3.2 (demo)
+Thelivu 0.4.0 (demo)
+
+New in 0.4.0 (server and portal; the Android app is 0.3.2, unchanged):
+- Overview for the owner: totals per clinic, patients who played each of the last 30 days, and what needs attention (alerts waiting, low engagement, overdue invoices, plan limits).
+- Billing: each clinic's fee, cycle and patient limit; numbered GST invoices (CGST+SGST or IGST; bill of supply without a GSTIN), printable; payments and voids recorded; a daily job issues invoices when a period starts. Patients are never locked out for non-payment.
+- Staff password reset by email (30-minute single-use link), alert emails to clinic staff (patient named by Thelivu ID only), and alerts for patients who stop training.
+- Roster search on the server past 2,000 patients; sign-out after 15 idle minutes on real accounts.
+- API 2.8.0 (58 endpoints), migrations 0009-0010. Clinic onboarding and support playbooks, guides, and a 200-item gap register.
+
+From 0.3.2:
 
 - Owner and clinics: the platform owner sees every clinic's patients (clinic column and filter) and each patient's full activity timeline.
 - Notices and agreements: the owner drafts, fills in and publishes the clinic agreement, data processing agreement, staff terms, the patient notice (Tamil, Hindi, English) and the study consent form; clinic staff must accept the current versions before using the portal; every acceptance is kept.
@@ -198,7 +207,7 @@ Thelivu 0.3.2 (demo)
 - Consent records who signed (patient or legal representative) and any impartial witness.
 - Erasure of withdrawn patients (name and details only, or everything), final and audited; a retention command with a one-year floor; deletes limited to clinic admins and the owner.
 - Fixes: emotion faces' open mouth could fail to draw; timers could fire into closed screens; sign-in now goes through the notice and the comfort check.
-- API 2.7.0 (45 endpoints), migrations 0006-0007.
+- API 2.7.0 (45 endpoints), migrations 0006-0007 (0.3.2).
 
 Demo APK: offline; sign in with THL-DEMO-01 / 2468. Signed with the demo key: not for the Play Store or the study.
 SHA-256: f19a81f9918eb92dbbb790c74a4ad0a33d2f636e0fdd00b34a20a34d3c2450c5
