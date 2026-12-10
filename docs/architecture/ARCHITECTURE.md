@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 1.0, 10 Dec 2026 |
 | Owner | Engineering (Raktim Chandra) |
-| Status | All three parts built and tested together: patient app 0.3.2 (21 client tasks), API 2.6.0, clinic portal; production hosting kit verified in CI |
+| Status | All three parts built and tested together: patient app 0.3.2 (21 client tasks), API 2.7.0, clinic portal; production hosting kit verified in CI |
 
 ## 1. Context
 
@@ -75,14 +75,14 @@ Key properties:
 | --- | --- |
 | `internal/auth` | Tokens (HS256), bcrypt secrets, Thelivu IDs, weak-PIN check |
 | `internal/db` | Tenant-scoped transactions, session check |
-| `internal/migrate` + `migrations/` | Embedded SQL migrations (0001 schema and RLS, 0002 events and research pseudonyms, 0003 accounts and revocation, 0004 alert follow-up, 0005 two-factor, 0006 notices, agreements and consent detail, 0007 erasure, retention and delete rights) with advisory lock |
+| `internal/migrate` + `migrations/` | Embedded SQL migrations (0001 schema and RLS, 0002 events and research pseudonyms, 0003 accounts and revocation, 0004 alert follow-up, 0005 two-factor, 0006 notices, agreements and consent detail, 0007 erasure, retention and delete rights, 0008 daily roll-up for the roster) with advisory lock |
 | `internal/telemetry`, `internal/events` | Validate and store trial and event batches (idempotent) |
 | `internal/patients` | Roster, progress, three outcomes, overrides, consent, research export, audit |
 | `internal/accounts` | Clinics, staff, passwords, patient account state |
 | `internal/httpx` | JSON, problem responses, CORS, security headers, request logging, rate limit |
 | `internal/server` | Routes (32), role checks, two-factor gate, error mapping |
 
-The contract is `contracts/openapi.yaml` (2.6.0, 45 routes). `contracts/validate_contracts.py` fails the build if a served route is undocumented (or the reverse) or if CORS does not allow a served method.
+The contract is `contracts/openapi.yaml` (2.7.0, 45 routes). `contracts/validate_contracts.py` fails the build if a served route is undocumented (or the reverse) or if CORS does not allow a served method.
 
 ## 5. Clinic portal
 

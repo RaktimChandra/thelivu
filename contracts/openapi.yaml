@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.6.0
+  version: 2.7.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic

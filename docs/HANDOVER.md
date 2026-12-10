@@ -198,7 +198,7 @@ Thelivu 0.3.2 (demo)
 - Consent records who signed (patient or legal representative) and any impartial witness.
 - Erasure of withdrawn patients (name and details only, or everything), final and audited; a retention command with a one-year floor; deletes limited to clinic admins and the owner.
 - Fixes: emotion faces' open mouth could fail to draw; timers could fire into closed screens; sign-in now goes through the notice and the comfort check.
-- API 2.6.0 (45 endpoints), migrations 0006-0007.
+- API 2.7.0 (45 endpoints), migrations 0006-0007.
 
 Demo APK: offline; sign in with THL-DEMO-01 / 2468. Signed with the demo key: not for the Play Store or the study.
 SHA-256: f19a81f9918eb92dbbb790c74a4ad0a33d2f636e0fdd00b34a20a34d3c2450c5

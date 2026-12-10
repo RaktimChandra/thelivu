@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Engineering draft, 10 Dec 2026, for the platform owner, the study PI, counsel and the ethics committee to review and sign |
-| System | Thelivu 0.3.2: patient app (Android), clinic portal, API 2.6.0, PostgreSQL |
+| System | Thelivu 0.3.2: patient app (Android), clinic portal, API 2.7.0, PostgreSQL |
 | Why a DPIA | Health data (mental health) of people who may at times have reduced capacity, processed at scale across clinics, with a research and model-training use. A DPIA is good practice now and is required of a Significant Data Fiduciary under DPDP Act s.10 if the government so notifies. |
 
 ## 1. The processing

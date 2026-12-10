@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Current as of 10 Dec 2026 (API 2.6.0, migrations 0001–0007, app 0.3.2) |
+| Status | Current as of 10 Dec 2026 (API 2.7.0, migrations 0001–0008, app 0.3.2) |
 | Owner | Raktim Chandra (engineering) · data-protection decisions: SRM MCH&RC / SCARF study team and the operator's counsel |
 | Scope | Patient app (Android), clinic portal (web), API, PostgreSQL, research export |
 
