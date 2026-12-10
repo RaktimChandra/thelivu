@@ -79,13 +79,16 @@ adm_b = login_staff("admin.b@bb.test", "blackbox password one")
 
 def enrol(tok, name, pin):
     code, j, _ = call("POST", "/v1/patients", tok, {"display_name": name, "date_of_birth": "1990-03-04", "sex": "female",
-                                                    "language": "ta", "study_arm": "intervention", "pin": pin})
+                                                    "language": "ta", "pin": pin})
     assert code == 201, (code, j)
     c2, pl, _ = call("POST", "/v1/auth/patient/login", body={"thelivu_id": j["thelivu_id"], "pin": pin})
     assert c2 == 200, (c2, pl)
     return j["id"], j["thelivu_id"], pl["access_token"]
 
 
+# Blinding (0.4.1): a clinic admin not marked unblinded cannot set a study arm.
+code, j, _ = call("POST", "/v1/patients", clin_a, {"display_name": "Arm Probe", "date_of_birth": "1980-01-01", "pin": "4826", "study_arm": "intervention"})
+check(f"a blinded admin cannot set a study arm -> {code}", code == 403 and j.get("code") == "blinded", json.dumps(j)[:160])
 pid_a, tid_a, pat_a = enrol(clin_a, "Blackbox Patient A", "4826")
 code, _, _ = call("POST", "/v1/alerts".replace("/v1/alerts", "/v1/me/alerts"), pat_a, {"kind": "not_well", "context": "bb"})
 assert code == 201, code
@@ -244,7 +247,7 @@ for bad in ["1' or '1'='1", "../../etc/passwd", "%27%20or%201%3D1"]:
 code, j, _ = call("GET", "/v1/research/trials?purpose=research'%20or%201=1--&since=2020-01-01", owner)
 check(f"SQL in a query parameter -> {code}", code in (400, 422), str(j)[:120])
 xss = "<script>alert(1)</script>"
-code, j, _ = call("POST", "/v1/patients", clin_a, {"display_name": xss, "date_of_birth": "1991-01-01", "sex": "male", "language": "en", "study_arm": "control", "pin": "5927"})
+code, j, _ = call("POST", "/v1/patients", clin_a, {"display_name": xss, "date_of_birth": "1991-01-01", "sex": "male", "language": "en", "pin": "5927"})
 if code == 201:
     _, roster, hdr = call("GET", "/v1/patients", clin_a)
     stored = [p["display_name"] for p in roster["patients"] if p["id"] == j["id"]]

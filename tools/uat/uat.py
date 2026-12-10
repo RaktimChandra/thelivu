@@ -149,7 +149,7 @@ with sync_playwright() as p:
         form.get_by_label("Date of birth").fill("1988-07-14")
         form.get_by_label("Sex").select_option("female")
         form.get_by_label("App language").select_option("ta")
-        form.get_by_label("Study arm").select_option("intervention")
+        assert form.get_by_label("Study arm").count() == 0, "a blinded admin must not see the study arm"
         form.get_by_label(re.compile("^PIN")).fill("58241")
         form.get_by_role("button", name="Enrol").click()
         expect(page.get_by_role("heading", name="Hand-over card")).to_be_visible()

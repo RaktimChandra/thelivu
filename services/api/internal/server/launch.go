@@ -139,6 +139,11 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, http.StatusBadRequest, "Link not valid", "this reset link is incomplete, used or expired; ask for a new one")
 		return
 	}
+	// Sign-ins are ended from the start of the next whole second (tokens carry
+	// whole seconds). Answer only once that second has begun, so a sign-in made
+	// right after the reset is never mistaken for an old one (found by UAT-14).
+	now := time.Now()
+	time.Sleep(now.Truncate(time.Second).Add(time.Second + 250*time.Millisecond).Sub(now))
 	w.WriteHeader(http.StatusNoContent)
 }
 

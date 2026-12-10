@@ -1,4 +1,4 @@
-# THL-TEST-002 · Test report, release 0.4.0
+# THL-TEST-002 · Test report, release 0.4.1
 
 10 December 2026 · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
 
@@ -6,11 +6,12 @@
 
 | Kind of testing | What it checks | Result |
 |---|---|---|
-| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 55 test groups pass; API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 34 tests pass |
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 55 test groups pass; API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 35 tests pass |
 | Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions, plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
 | Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
-| Black-box security | HTTP only, 324 checks: 53 routes × 5 roles, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 324 / 324 pass |
+| System at scale | 10 hospitals, 10,000 patients, 50 rounds × 50 checks against a real API and database, peak-rate speed checks, restore drill (`SIMULATION-REPORT.md`) | 2,500 / 2,500 pass |
+| Black-box security | HTTP only, 340 checks: 56 routes × 5 roles, blinding, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 340 / 340 pass |
 | Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors |
 | Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
 | Accessibility | axe WCAG 2.1 AA on all 10 portal pages of 0.3.2 and the 5 new ones (overview, billing, invoice, password reset, account with alert emails) | No violations |
@@ -51,6 +52,8 @@
 15. Owner suspends the clinic; its staff can no longer sign in.
 
 ## 4. Defects found by this round and fixed
+
+Release 0.4.1: the 10,000-patient simulation (`SIMULATION-REPORT.md`, 2,500 of 2,500 checks after the fixes) found three slow queries (roster, overview, research export) and that a billing period could be invoiced twice; UAT found that signing in within a second of a password reset was treated as an old sign-in. All fixed, with tests.
 
 Release 0.4.0 review: a password reset did not end a sign-in issued in the same second; missed-days alerts and the billing job could each run twice at once on two servers; the business-details form collapsed while typing; the overview counted withdrawn or erased patients as "played this week". All fixed, with tests.
 

@@ -30,7 +30,8 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     for lang in ("ta", "hi"):
         for frag in [f"screen={s}" for s in screens] + [f"play={g}&level=3" for g in games]:
-            pg.goto(f"http://127.0.0.1:4210/index.html#{frag}&lang={lang}")
+            pg.goto("about:blank")
+            pg.goto(f"http://127.0.0.1:4210/index.html?v={n}#{frag}&lang={lang}")
             pg.wait_for_timeout(6000)
             name = frag.split("=")[1].split("&")[0]
             pg.screenshot(path=str(out / f"{lang}-{name}.png"))
