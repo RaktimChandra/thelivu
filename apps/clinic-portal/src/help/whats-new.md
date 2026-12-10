@@ -14,7 +14,9 @@ Written for clinic staff. The newest release is first. Your administrator may al
 - **Send a password link** to a colleague who cannot sign in.
 - **Access review.** The Staff page shows when each person last signed in and flags anyone not seen for 90 days.
 - **Owner access.** The Audit trail lists every time the service owner opened one of your patients' records.
-- **Billing:** invoices show your purchase-order number; part payments and TDS are recorded; credit notes are issued for corrections; a revenue report and invoice register can be downloaded.
+- **Your own missed-days alert.** On Safety alerts, choose after how many days without training a patient raises an alert (or switch it off).
+- **Audit search.** Search the audit trail by name, action or record, pick dates, and download it as a spreadsheet.
+- **Billing:** invoices show your purchase-order number; part payments and TDS are recorded; credit notes are issued for corrections; a revenue report and invoice register can be downloaded; reminders go out 7, 15 and 30 days after an invoice's due date while something is still owed.
 
 **On patients' phones (app 0.3.4)**
 - If a phone's clock is wrong, training is still recorded at the right time.

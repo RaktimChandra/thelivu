@@ -28,6 +28,7 @@ Patients → Enrol patient → name they use, date of birth, language, a 4–6 d
 - New colleague: Staff → Add → "Email them an invitation". They choose their own password with the link (valid 3 days). Nobody types or shares a password.
 - A colleague cannot sign in: Staff → "Send password link" (valid 30 minutes, once).
 - Access review: the Staff page lists anyone who has not signed in for 90 days. If they have left, disable them.
-- Audit trail: the top card lists every time the service owner opened one of your patients' records. Ask the owner about any you did not expect.
+- Audit trail: the top card lists every time the service owner opened one of your patients' records. Ask the owner about any you did not expect. Search it, or download it as a spreadsheet.
+- Missed-days alert: Safety alerts → "Alert us when a patient has not trained for…" (or never).
 
 **Never** share your login, or put patient names in emails or chat. Use the Thelivu ID.

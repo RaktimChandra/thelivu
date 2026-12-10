@@ -1,4 +1,4 @@
-# THL-TEST-002 · Test report, release 0.4.2 (app 0.3.3)
+# THL-TEST-002 · Test report, release 0.4.3 (app 0.3.4)
 
 10 December 2026 · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
 
@@ -6,7 +6,7 @@
 
 | Kind of testing | What it checks | Result |
 |---|---|---|
-| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 57 test groups pass (incl. the demo-finger tests on every game); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 35 tests pass |
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 61 test groups pass (incl. the demo-finger tests on every game, the offline-queue archive, version and clock headers); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 35 tests pass |
 | Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions, plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
 | Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
@@ -52,6 +52,8 @@
 15. Owner suspends the clinic; its staff can no longer sign in.
 
 ## 4. Defects found by this round and fixed
+
+Release 0.4.3: a phone whose clock ran more than 10 minutes fast had every training row refused by the server (found while closing G-010; now corrected and recorded). A clinic administrator's request to change another clinic's setting was applied to their own clinic (found by its integration test before release; now refused). The billing and report dates in the portal used UTC, so after midnight in India they showed the previous day (now local).
 
 Release 0.4.2: the client's demo video showed the instructions finger halfway to the row it pressed (an older APK). Fixed in the shared demo code for every game, with tests that fail on the old code; the finger also fades out between taps so it never rests over something it will not press.
 

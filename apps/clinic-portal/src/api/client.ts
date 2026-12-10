@@ -3,7 +3,7 @@
 import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
   ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
-  Session, Staff, StaffIn,
+  ClinicSettings, Session, Staff, StaffIn,
 } from "./types";
 
 export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
@@ -103,6 +103,19 @@ let demoPatientRows: PatientSummary[] | null = null;
 export const demoRows = () => (demoPatientRows ??= [...mockPatients(), ...mockPatients(new Date(), 1)]);
 let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
+const demoClinicSettings: ClinicSettings = { clinic_id: "demo", missed_days: null, default_missed_days: 3 };
+
+export interface AuditFilter { q?: string; from?: string; to?: string; format?: "csv" }
+function auditQuery(f: AuditFilter, before?: string): string {
+  const p = new URLSearchParams();
+  if (before) p.set("before", before);
+  if (f.q?.trim()) p.set("q", f.q.trim());
+  if (f.from) p.set("from", f.from);
+  if (f.to) p.set("to", f.to);
+  if (f.format) p.set("format", f.format);
+  const q = p.toString();
+  return q ? `?${q}` : "";
+}
 let demoClinicRows: Clinic[] | null = null;
 let demoTwoFactor = false;
 
@@ -296,15 +309,33 @@ export const api = {
     }
     return call(s, "GET", `/v1/patients/${id}/export`);
   },
-  audit: async (s: Session, before?: string): Promise<AuditEntry[]> => {
+  audit: async (s: Session, before?: string, f: AuditFilter = {}): Promise<AuditEntry[]> => {
     if (s.demo) {
       const now = Date.now();
       const acts: [string, string][] = [["read", "patient_outcomes"], ["override:d2_sort_deliveries", "patient"], ["consent_granted:research", "patient"], ["list", "patients"], ["create", "patient"], ["acknowledge", "alert"]];
-      return before ? [] : acts.flatMap((a, i) => [0, 1, 2].map((k) => ({ at: new Date(now - (i * 3 + k) * 3.7e6).toISOString(), actor_id: "demo",
+      const all = acts.flatMap((a, i) => [0, 1, 2].map((k) => ({ at: new Date(now - (i * 3 + k) * 3.7e6).toISOString(), actor_id: "demo",
         actor_name: k === 1 ? "Priya R. (OT)" : "Dr. Demo", actor_role: k === 1 ? "clinician" : "clinic_admin", action: a[0], entity: a[1], entity_id: "demo" })));
+      const q = (f.q ?? "").toLowerCase();
+      return before ? [] : all.filter((e) => !q || [e.actor_name, e.action, e.entity, e.entity_id].some((x) => x.toLowerCase().includes(q)));
     }
-    const q = before ? `?before=${encodeURIComponent(before)}` : "";
-    return (await call<{ entries: AuditEntry[] }>(s, "GET", `/v1/audit${q}`)).entries;
+    return (await call<{ entries: AuditEntry[] }>(s, "GET", `/v1/audit${auditQuery(f, before)}`)).entries;
+  },
+  /** The filtered audit trail as a CSV file (up to 10,000 entries; the download is audited). */
+  auditCsv: async (s: Session, f: AuditFilter): Promise<Blob> => {
+    if (s.demo) {
+      const rows = await api.audit(s, undefined, f);
+      return new Blob(["When (UTC),Who,Role,Action,Record type,Record ID\n" + rows.map((e) => [e.at, e.actor_name ?? e.actor_id, e.actor_role, e.action, e.entity, e.entity_id].join(",")).join("\n") + "\n"], { type: "text/csv" });
+    }
+    const res = await fetch(`${API}/v1/audit${auditQuery({ ...f, format: "csv" })}`, { headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new ApiError(res.status, res.statusText);
+    return res.blob();
+  },
+  /** After how many days without training a clinic's patient raises an alert (null: the service's default; 0: off). */
+  clinicSettings: async (s: Session): Promise<ClinicSettings> =>
+    s.demo ? { ...demoClinicSettings } : call<ClinicSettings>(s, "GET", "/v1/clinic/settings"),
+  setMissedDays: async (s: Session, days: number | null): Promise<void> => {
+    if (s.demo) { demoClinicSettings.missed_days = days; return; }
+    return call<void>(s, "PUT", "/v1/clinic/settings", { missed_days: days });
   },
   legalTemplates: async (s: Session): Promise<LegalTemplate[]> =>
     s.demo ? (await loadDemoLegal(), TEMPLATES) : (await call<{ templates: LegalTemplate[] }>(s, "GET", "/v1/legal/templates")).templates,

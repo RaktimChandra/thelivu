@@ -33,7 +33,14 @@
 | "I can't enrol a patient" with "Patient limit reached" | The clinic is at its plan's limit. Withdraw patients who have finished, or the owner raises the limit on **Billing → Edit**. |
 | Clinic asks for a patient's data | Patient page → **Download all data** (JSON). That answers a patient's access request. |
 | Patient wants their data deleted | Withdraw the patient, then a clinic admin uses **Erase** on the patient page. Explain that de-identified study data may be kept if the consent allowed it. |
-| Invoice question | Owner: **Billing**. A wrong invoice is voided with a reason and a new one issued; invoices are never edited. |
+| Invoice question | Owner: **Billing**. An invoice nothing was paid against can be voided with a reason and a new one issued. Once money came in, correct it with a **credit note** on the invoice page. Invoices are never edited. |
+| Hospital paid less because of TDS | Record the payment with the amount received **and** the TDS deducted; both count. Ask for the TDS certificate (Form 16A) each quarter for the income-tax return. |
+| Hospital says it never got the invoice or reminder | Owner: **Email delivery**: is the billing email blocked or failing? Fix the address under Billing → Edit, unblock it, **Send again**. |
+| New staff member's invitation expired | Clinic admin: **Staff → Resend invite** (valid 3 days). |
+| Staff member cannot sign in and "Forgot password" email does not come | Owner: **Email delivery**: their address may be blocked after a bounce. Correct or unblock it, then the clinic admin uses **Send password link**. |
+| Patient's app says "Please update Thelivu" | The server's minimum version was raised. Help them update from the Play Store (or install the new APK). Their training is kept on the phone and sent after the update. |
+| A patient's training shows on the wrong day | The phone's clock was wrong when it played, then corrected later. From app 0.3.4 the server corrects a wrong clock at upload; the shift is stored with each row (`clock_skew_s`). |
+| Clinic wants fewer or more "stopped playing" alerts | Clinic admin: **Safety alerts** → "Alert us when a patient has not trained for…". |
 
 ## 4. Runbook for the engineer (second line)
 

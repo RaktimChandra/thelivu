@@ -583,6 +583,10 @@ paths:
       parameters:
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 200}}
         - {name: before, in: query, schema: {type: string, format: date-time}, description: page backwards from this time}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}, description: 'search names, actions, record types and IDs (% and _ are literal)'}
+        - {name: from, in: query, schema: {type: string, format: date}, description: India date}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'India date, inclusive'}
+        - {name: format, in: query, schema: {type: string, enum: [json, csv]}, description: 'csv downloads up to 10,000 entries; the download is audited'}
       responses:
         '200':
           description: Entries
@@ -948,6 +952,22 @@ paths:
                 properties:
                   days: {type: integer}
                   access: {type: array, items: {type: object, properties: {at: {type: string, format: date-time}, owner: {type: string}, action: {type: string}, what: {type: string}, patient: {type: string}, clinic: {type: string}}}}
+  /v1/clinic/settings:
+    get:
+      tags: [accounts]
+      summary: The clinic's own settings - after how many days without training a patient raises an alert (clinic admin - own clinic; owner - ?clinic=)
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}, description: Owner only; a clinic admin may pass only their own clinic}]
+      responses:
+        '200': {description: Settings, content: {application/json: {schema: {type: object, properties: {clinic_id: {type: string, format: uuid}, missed_days: {type: [integer, 'null']}, default_missed_days: {type: integer}}}}}}
+    put:
+      tags: [accounts]
+      summary: Set the missed-days alert (0 = off, null = the service's default); audited
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {missed_days: {type: [integer, 'null'], minimum: 0, maximum: 30}}}}}}
+      responses:
+        '204': {description: Saved}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/platform/mail:
     get:
       tags: [ops]

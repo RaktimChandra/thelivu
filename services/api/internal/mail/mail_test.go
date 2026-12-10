@@ -67,3 +67,13 @@ func TestInviteAndEscalationWording(t *testing.T) {
 		}
 	}
 }
+
+func TestReminderEmail(t *testing.T) {
+	s, b := ReminderEmail("SRM", "TLV/2627/00004", "₹11,800.00", "2026-12-01", 7, 1, "https://p.in/")
+	if !strings.HasPrefix(s, "Reminder:") || !strings.Contains(b, "₹11,800.00") || !strings.Contains(b, "7 days after") || !strings.Contains(b, "https://p.in/#/billing") {
+		t.Fatal(s, b)
+	}
+	if s, _ = ReminderEmail("SRM", "TLV/2627/00004", "₹1", "2026-12-01", 31, 3, "p"); !strings.HasPrefix(s, "Final reminder") || !strings.Contains(s, "31 days") {
+		t.Fatal(s)
+	}
+}

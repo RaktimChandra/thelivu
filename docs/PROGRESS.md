@@ -3,6 +3,16 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-11 · P28 Release 0.4.3 (app 0.3.4): 33 more gap items closed
+
+- **Staff and safety:** invitations by email, admin-sent password links, last sign-in with a 90-day access review; alerts nobody followed up escalate to the clinic's admins and then the owner; each clinic sets its own missed-days alert; owner access to patient records listed for each clinic; audit search and CSV.
+- **Mail:** SES bounces and complaints block addresses; Email delivery page; warning on the Overview.
+- **App 0.3.4 and data:** version header and 426 update gate (queue kept); phone-clock correction (rows used to be refused); offline archive past 30,000 rows; credits screen.
+- **Billing:** PO numbers, part payments with TDS, credit notes, overdue reminders, revenue report and invoice register.
+- **Portal:** printable progress report, Help with release notes, old-browser notice, app version per patient.
+- **Operations:** scheduler, encrypted backups (restore tested), /metrics, watch.sh, staging and release process, API versioning policy; tests for midnight IST and the financial-year change.
+- Migrations 0014-0018; API 2.10.0, 76 routes.
+
 ## 2026-12-10 · P27 Demo finger fixed for good, new logo; release 0.4.2 (app 0.3.3)
 
 - **Client report:** in the APK shown at the last meeting (late November), the instructions demo of "Quick Find" tapped the right row while the finger was drawn halfway to it. Cause: the finger's position ignored that the demo is shrunk into its card. The 9 December code divided by the demo's own scale, which still breaks if a parent is scaled. Now the target is mapped through the full transform chain every frame of the glide; the press happens only where the finger is; the finger fades out between taps.

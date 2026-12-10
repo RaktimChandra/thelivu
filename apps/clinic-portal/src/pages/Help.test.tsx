@@ -49,3 +49,31 @@ describe("Progress report", () => {
       firstLevel: 2, lastLevel: 4, firstAcc: 0.66, lastAcc: 0.78 }]);
   });
 });
+
+import Alerts from "./Alerts";
+import { MemoryRouter } from "react-router";
+
+describe("Missed-days alert setting", () => {
+  it("lets a clinic admin choose the number of days or switch it off", async () => {
+    render(<MemoryRouter><Alerts session={demoSession()} /></MemoryRouter>);
+    const sel = await screen.findByLabelText("Missed-days alert");
+    fireEvent.change(sel, { target: { value: "5" } });
+    expect(await screen.findByText("Saved: an alert after 5 days without training.")).toBeTruthy();
+    fireEvent.change(sel, { target: { value: "0" } });
+    expect(await screen.findByText("Missed-days alerts are off for your clinic.")).toBeTruthy();
+    cleanup();
+    render(<MemoryRouter><Alerts session={{ ...demoSession(), role: "clinician" }} /></MemoryRouter>);
+    await screen.findByText("Safety alerts");
+    expect(screen.queryByLabelText("Missed-days alert")).toBeNull(); // clinicians do not set it
+  });
+});
+
+describe("Audit search", () => {
+  it("searches the trail", async () => {
+    render(<Audit session={demoSession()} />);
+    expect((await screen.findAllByText("Priya R. (OT)")).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText(/^Search \(name/), { target: { value: "export" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("No entries yet.")).toBeTruthy();
+  });
+});

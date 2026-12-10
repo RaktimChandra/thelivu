@@ -1,6 +1,6 @@
 # THL-HANDOVER-001 · What is left, who does it, why, how and when
 
-Release 0.4.2 · 10 December 2026 (Android app 0.3.3) · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
+Release 0.4.3 · 11 December 2026 (Android app 0.3.4) · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
 
 Everything that can be built and tested without your accounts, your money or the clinical and legal teams' decisions is done and tested. This list is the rest, in the order to do it. Each item says **who**, **why**, **how** and **when**.
 
@@ -29,11 +29,11 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 **How:**
 
-1. Send `thelivu-demo-0.3.3.apk` to the phone (WhatsApp as a *document*, email, Google Drive or a USB cable).
+1. Send `thelivu-demo-0.3.4.apk` to the phone (WhatsApp as a *document*, email, Google Drive or a USB cable).
 2. On the phone, tap the file. If Android asks, allow *Install unknown apps* for that app (WhatsApp, Files or Chrome).
 3. Google Play Protect may warn about an unknown developer, because the demo key is not a Play Store key. Tap *More details → Install anyway*.
 4. Open **Thelivu**, choose a language, sign in with **`THL-DEMO-01`** and PIN **`2468`**. The app now shows the **privacy notice** in the chosen language with three optional choices (all off), then the comfort check, then home. Demo IDs containing `DEMO` show two weeks of sample history; any other ID with 4 or more characters starts a fresh profile.
-5. If an earlier 0.3.x is already on the phone, 0.3.3 installs over it and keeps the progress (it shows the notice once).
+5. If an earlier 0.3.x is already on the phone, 0.3.4 installs over it and keeps the progress (it shows the notice once).
 
 **Good to know:** the app works fully offline. *Settings → Your data* reopens the notice and choices. If the phone has no Tamil or Hindi text-to-speech voice, the words appear on screen.
 
@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.2 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.3 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.2` → **Create new tag: v0.4.2 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.2 (demo)`.
+2. **Choose a tag** → type `v0.4.3` → **Create new tag: v0.4.3 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.3 (demo)`.
 4. Description: paste the release notes from section L.
-5. **Attach binaries**: drag in `thelivu-demo-0.3.3.apk`.
+5. **Attach binaries**: drag in `thelivu-demo-0.3.4.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.2 thelivu-demo-0.3.3.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.2 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.3 thelivu-demo-0.3.4.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.3 (demo)" --notes-file notes.md`
 
 ---
 
@@ -73,7 +73,7 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 **Why it is a manual step:** on the Free plan a project's visibility can only be set in the Netlify dashboard; uploading first would make it public for a while.
 
 1. `app.netlify.com` → **Team settings → General → Visitor access → Default project visibility** → **Private** → Save.
-2. Unzip `Thelivu-Web-Demo-0.3.3.zip` (in the delivery: `02-Patient-App-Web-Demo`) into a folder.
+2. Unzip `Thelivu-Web-Demo-0.3.4.zip` (in the delivery: `02-Patient-App-Web-Demo`) into a folder.
 3. **Projects → Add new project → Deploy manually** → drag the **folder** in.
 4. Check the project's **Project configuration → General → Visitor access** says **Private**.
 
@@ -183,16 +183,28 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 | Android Keystore for the on-phone key | The local key sits in app storage | Small Godot Android plugin (about a day) |
 | Admin two-factor on | Production default | Check `REQUIRE_ADMIN_2FA=1` in `.env` |
 | Rate limit at the load balancer | The app's limit is per server | Provider's WAF rule |
-| Monitoring that reaches a person | Breach clocks | Uptime monitor on `https://api.<domain>/readyz` with phone alerts |
+| Monitoring that reaches a person | Breach clocks | Built in from 0.4.3: `METRICS_TOKEN` + `watch.sh` → ntfy on the owner's phone (`docs/operations/MONITORING.md`) |
 
 ---
 
-## L. Release notes for v0.4.2 (paste into the GitHub release)
+## L. Release notes for v0.4.3 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.2 (demo) · Android app 0.3.3
+Thelivu 0.4.3 (demo) · Android app 0.3.4
 
-New in 0.4.2:
+New in 0.4.3:
+- Staff: invite by email (they choose their own password); admins send password links; last sign-in and a 90-day access review.
+- Safety: alerts nobody follows up go to the clinic's admins after a day, then to the owner; each clinic sets its own missed-days alert.
+- Transparency: every time the owner opens a patient record is listed on that clinic's Audit page; the audit trail can be searched and downloaded.
+- Email health: bounces and complaints stop mail to an address; the owner's Email delivery page shows failures and resends; a warning on the Overview.
+- Billing: purchase-order numbers, part payments with TDS, credit notes, reminders at 7/15/30 days overdue, a revenue report and invoice register (CSV).
+- Portal: a progress report to print for the case file; a Help page with the guide and these notes; a plain message on browsers too old for the portal.
+- App 0.3.4: sends its version (old apps can be asked to update without losing training); a wrong phone clock no longer loses data; a phone offline for weeks keeps everything; credits and licences screen.
+- Operations: built-in scheduler (billing daily, retention monthly), backups encrypted with age (restore tested), /metrics and watch.sh alerts to a phone, staging and release process.
+- Tests: midnight and 31 March in India time; black-box 409 checks; UAT 15 journeys; 20-round 10,000-patient simulation.
+- API 2.10.0 (76 endpoints), migrations 0014-0018.
+
+From 0.4.2:
 - Instruction demos: the demo finger always lands on the button it presses, at any size (the client saw it halfway to the right row in an earlier APK); it follows its target while moving and fades out between taps. Two new tests check every game's demo, including on the real instructions screen.
 - New Thelivu logo (a lens of clarity with rising steps): app icon (standard, adaptive, Android 13 themed), splash screen, language and sign-in screens, portal, web demo, store graphics. Brand guide: docs/brand/BRAND.md.
 

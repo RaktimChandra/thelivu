@@ -1,7 +1,7 @@
 // Audit trail: who read or changed what, newest first. Clinic admins see their
 // clinic; the platform admin sees all. Rows cannot be edited or deleted.
 import { useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, type AuditFilter } from "../api/client";
 import { launchApi } from "../api/launch";
 import type { AuditEntry, OwnerAccess, Session } from "../api/types";
 
@@ -83,6 +83,8 @@ export function describe(e: AuditEntry): string {
     case "receipt_removed invoice": return `removed a payment (${a})`;
     case "credit_note invoice": return `issued credit note ${a}`;
     case "report billing": return `opened the revenue report (${words(a)})`;
+    case "export audit": return "downloaded the audit trail";
+    case "missed_days clinic": return a === "default" ? "set missed-days alerts to the service's default" : a === "0" ? "switched missed-days alerts off" : `set missed-days alerts to ${a} days`;
   }
   return `${words(verb)} ${words(e.entity)}${a ? ` (${words(a)})` : ""}`;
 }
@@ -91,15 +93,35 @@ export default function Audit({ session }: { session: Session }) {
   const [rows, setRows] = useState<AuditEntry[]>([]);
   const [more, setMore] = useState(true);
   const [error, setError] = useState("");
-  const load = (before?: string) => api.audit(session, before)
-    .then((r) => { setRows((x) => (before ? [...x, ...r] : r)); setMore(r.length >= 200); })
+  const [f, setF] = useState<AuditFilter>({ q: "", from: "", to: "" });
+  const load = (before?: string, filter = f) => api.audit(session, before, filter)
+    .then((r) => { setRows((x) => (before ? [...x, ...r] : r)); setMore(r.length >= 200); setError(""); })
     .catch((e) => setError(String(e.message ?? e)));
   useEffect(() => { load(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
+  const download = async () => {
+    try {
+      const blob = await api.auditCsv(session, f);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "thelivu-audit.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
   return (
     <>
       <div className="head"><div><h1>Audit trail</h1><div className="sub">Every view and change of patient data, consent, accounts and exports. Entries cannot be edited or deleted.</div></div></div>
       {error && <div className="card msg err">{error}</div>}
       <OwnerAccessCard session={session} />
+      <form className="row-btns" style={{ marginBottom: 12, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); load(undefined, f); }}
+        role="search" aria-label="Search the audit trail">
+        <label style={{ flex: 1, minWidth: 220 }}>Search (name, action, record ID)<input value={f.q} maxLength={100}
+          onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="e.g. Priya, export, erase" /></label>
+        <label>From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+        <label>To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+        <button className="btn sm">Search</button>
+        <button type="button" className="btn ghost sm" onClick={download}>Download CSV</button>
+      </form>
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead><tr><th>When</th><th>Who</th><th>Role</th><th>What</th><th>Record</th></tr></thead>
@@ -116,6 +138,7 @@ export default function Audit({ session }: { session: Session }) {
         {rows.length === 0 && !error && <div className="empty">No entries yet.</div>}
       </div>
       {more && rows.length > 0 && <div style={{ marginTop: 12 }}><button className="btn ghost" onClick={() => load(rows[rows.length - 1].at)}>Show older</button></div>}
+      <p className="sub" style={{ marginTop: 12 }}>The download holds up to 10,000 entries matching the search, and is itself recorded in the audit trail.</p>
     </>
   );
 }

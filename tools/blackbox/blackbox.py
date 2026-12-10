@@ -175,6 +175,8 @@ ROUTES = [
     ("POST", "/v1/billing/receipts/1/remove", {"owner"}, {}),
     ("POST", f"/v1/billing/invoices/{FAKE}/credit-notes", {"owner"}, {}),
     ("GET", "/v1/billing/report?from=2026-04-01&to=2027-03-31", ADMINS, None),
+    ("GET", "/v1/clinic/settings", ADMINS, None),
+    ("PUT", "/v1/clinic/settings", ADMINS, {"missed_days": 3}),
 ]
 print(f"A. {len(ROUTES)} routes x {len(ROLES)} roles")
 for method, path, allowed, body in ROUTES:

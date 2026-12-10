@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
-import type { Alert, Session } from "../api/types";
+import type { Alert, ClinicSettings, Session } from "../api/types";
 import { ago } from "../lib/format";
 
 const KIND: Record<string, string> = {
@@ -9,6 +9,36 @@ const KIND: Record<string, string> = {
   missed_days: "Stopped playing",
   performance_drop: "Performance drop",
 };
+
+/** A clinic admin chooses when a patient who stops training raises an alert (GAP G-063). */
+function MissedDaysSetting({ session }: { session: Session }) {
+  const [cs, setCs] = useState<ClinicSettings | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api.clinicSettings(session).then(setCs).catch(() => undefined); }, [session]);
+  if (!cs) return null;
+  const value = cs.missed_days === null ? "default" : String(cs.missed_days);
+  const change = async (v: string) => {
+    const days = v === "default" ? null : Number(v);
+    try {
+      await api.setMissedDays(session, days);
+      setCs({ ...cs, missed_days: days });
+      setMsg(days === 0 ? "Missed-days alerts are off for your clinic." : `Saved: an alert after ${days ?? cs.default_missed_days} days without training.`);
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+  };
+  return (
+    <div className="card" style={{ marginBottom: 12 }}>
+      <label className="row-btns" style={{ alignItems: "center" }}>
+        <span>Alert us when a patient has not trained for</span>
+        <select value={value} onChange={(e) => change(e.target.value)} aria-label="Missed-days alert">
+          <option value="default">{cs.default_missed_days ? `${cs.default_missed_days} days (the service's default)` : "the service's default (off)"}</option>
+          {[2, 3, 4, 5, 7, 10, 14].map((d) => <option key={d} value={d}>{d} days</option>)}
+          <option value="0">never (off)</option>
+        </select>
+      </label>
+      {msg && <div className="msg ok" role="status" style={{ marginTop: 8 }}>{msg}</div>}
+    </div>
+  );
+}
 
 // Open safety alerts. A clinician follows the clinic's safety protocol, then records
 // briefly what was done; the alert leaves this list and the note stays in the record.
@@ -38,6 +68,7 @@ export default function Alerts({ session }: { session: Session }) {
     <>
       <div className="head"><div><h1>Safety alerts</h1><div className="sub">Raised when a patient taps "I'm not feeling well" or stops playing for several days. Follow your clinic's safety protocol, then record what was done. An alert left open for a day is emailed to your clinic's administrators, and after two days to the service owner.</div></div></div>
       {error && <div className="card msg err">{error}</div>}
+      {session.role === "clinic_admin" && <MissedDaysSetting session={session} />}
       {msg && <div className="msg ok" role="status" style={{ marginBottom: 10 }}>{msg}</div>}
       {rows && rows.length === 0 && <div className="card empty">No open alerts.</div>}
       {rows && rows.length > 0 && (

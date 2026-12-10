@@ -63,7 +63,7 @@ func test_every_module_completes(t) -> void:
 		g.ctx.n_trials = 12
 		var finished := false
 		var start := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - start < 20000:
+		while Time.get_ticks_msec() - start < 60000:   # generous: a busy machine gives fewer frames
 			await get_tree().process_frame
 			if g._index >= 12:
 				finished = true

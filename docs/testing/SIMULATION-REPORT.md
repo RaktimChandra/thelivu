@@ -144,6 +144,22 @@ counts equal: yes
 API role sees 0 patients in the restored copy without a clinic (must be 0)
 ```
 
+## Re-run for release 0.4.3 (11 December 2026): 20 rounds × 50 checks
+
+After migrations 0014-0018 (escalation, billing balances, clock correction, scheduler records), same 10 hospitals and 10,000 patients on a fresh database. **All 20 rounds passed all 50 checks (1,000 of 1,000).** p95 per round in milliseconds:
+
+| Request | Median | Worst |
+|---|---|---|
+| upload | 18 | 137 |
+| roster | 149 | 328 |
+| overview | 438 | 483 |
+| page | 11 | 90 |
+| owner | 204 | 240 |
+| upload (burst) | 252 | 305 |
+| roster (burst) | 2596 | 3011 |
+
+Inside every target and in line with 0.4.2: the balance view behind the overview and the clock-correction code cost nothing measurable. Restore drill: backup 15 s, restore 38 s for 2.5 GB, counts equal, no patients visible to the API role without a clinic. The other suites ran on the same code: app 61, API unit and integration (including the new billing, escalation, monitoring, midnight and year-end tests), portal 47, end-to-end, black-box 409, UAT 15, `tools/check.sh`.
+
 ## Re-run for release 0.4.2 (10 December 2026): 20 rounds × 50 checks
 
 Same 10 hospitals and 10,000 patients, fresh database, after the 0.4.2 changes. **All 20 rounds passed all 50 checks (1,000 of 1,000).** Speed at the real evening peak, p95 per round in milliseconds:

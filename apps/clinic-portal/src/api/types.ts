@@ -383,3 +383,6 @@ export interface MailHealth {
 
 /** One time the service owner opened a patient's record (GAP G-102). */
 export interface OwnerAccess { at: string; owner: string; action: string; what: string; patient: string; clinic: string }
+
+/** A clinic's own settings (GAP G-063). missed_days: null = the service's default, 0 = off. */
+export interface ClinicSettings { clinic_id: string; missed_days: number | null; default_missed_days: number }

@@ -8,6 +8,7 @@
 //	               (THELIVU_MIGRATE_URL; run on a schedule once the study sets its retention period)
 //	api billing [-apply]
 //	               list (or, with -apply, issue) the invoices due today, and queue their emails
+//	               and the overdue reminders (7, 15 and 30 days after the due date)
 //	               (THELIVU_DATABASE_URL, THELIVU_PORTAL_URL; run daily, see docs/operations/DEPLOYMENT.md)
 //	api jobs       the scheduler: billing daily, retention monthly (see jobs.go); runs until stopped
 //
@@ -301,7 +302,22 @@ func runBilling(log *slog.Logger, args []string) int {
 			issued++
 		}
 	}
-	log.Info("billing done", "issued", issued, "failed", failed)
+	// Overdue reminders (7, 15, 30 days after the due date), only with -apply.
+	reminded := 0
+	if *apply {
+		err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) (err error) {
+			if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+				return err
+			}
+			reminded, err = billing.SendReminders(ctx, tx, today, portal)
+			return err
+		})
+		if err != nil {
+			failed++
+			log.Error("billing reminders", "err", err)
+		}
+	}
+	log.Info("billing done", "issued", issued, "reminders", reminded, "failed", failed)
 	if failed > 0 {
 		return 1
 	}

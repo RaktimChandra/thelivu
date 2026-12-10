@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/csv"
 	"errors"
 	"net/http"
 	"strconv"
@@ -41,6 +42,8 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
 	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
 	mux.HandleFunc("GET /v1/audit/owner-access", req(admins, s.ownerAccess))
+	mux.HandleFunc("GET /v1/clinic/settings", req(admins, s.getClinicSettings))
+	mux.HandleFunc("PUT /v1/clinic/settings", req(admins, s.putClinicSettings))
 	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
 	mux.HandleFunc("PUT /v1/staff/{id}/unblinded", req([]string{auth.RoleClinicAdmin}, s.setUnblinded))
 	mux.HandleFunc("GET /v1/me/access", req(staffRoles, s.myAccess))
@@ -545,31 +548,78 @@ func (s *Server) exportPatient(w http.ResponseWriter, r *http.Request) {
 }
 
 // auditTrail: who read or changed what, newest first (clinic admin: own clinic).
+// ?q= searches names, actions and record IDs; ?from= and ?to= are India dates;
+// ?format=csv downloads up to 10,000 entries (GAP G-067). The download is audited.
 func (s *Server) auditTrail(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
-	limit := 200
-	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v >= 1 && v <= 1000 {
-		limit = v
+	q := r.URL.Query()
+	csvOut := q.Get("format") == "csv"
+	f := patients.AuditFilter{Limit: 200, Q: q.Get("q")}
+	if csvOut {
+		f.Limit = 10000
+	} else if v, err := strconv.Atoi(q.Get("limit")); err == nil && v >= 1 && v <= 1000 {
+		f.Limit = v
 	}
-	var before *time.Time
-	if v := r.URL.Query().Get("before"); v != "" {
+	if len(f.Q) > 100 {
+		httpx.Problem(w, r, 422, "Invalid search", "search for at most 100 characters")
+		return
+	}
+	if v := q.Get("before"); v != "" {
 		t, err := time.Parse(time.RFC3339Nano, v)
 		if err != nil {
 			httpx.Problem(w, r, 422, "Invalid before", "before must be an RFC 3339 time")
 			return
 		}
-		before = &t
+		f.Before = &t
+	}
+	for _, d := range []struct {
+		key string
+		dst **time.Time
+	}{{"from", &f.From}, {"to", &f.To}} {
+		if v := q.Get(d.key); v != "" {
+			t, err := time.Parse("2006-01-02", v)
+			if err != nil {
+				httpx.Problem(w, r, 422, "Invalid date", d.key+" is a date (YYYY-MM-DD)")
+				return
+			}
+			*d.dst = &t
+		}
 	}
 	var out []patients.AuditEntry
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
-		out, err = patients.AuditTrail(r.Context(), tx, before, limit)
-		return
+		if out, err = patients.AuditTrail(r.Context(), tx, f); err != nil || !csvOut {
+			return err
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "export", "audit", strconv.Itoa(len(out)))
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"entries": nonNil(out)})
+	if !csvOut {
+		httpx.JSON(w, 200, map[string]any{"entries": nonNil(out)})
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="thelivu-audit.csv"`)
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"When (UTC)", "Who", "Role", "Action", "Record type", "Record ID"})
+	for _, e := range out {
+		who := e.ActorID
+		if e.ActorName != nil {
+			who = *e.ActorName
+		}
+		_ = cw.Write([]string{e.At.UTC().Format(time.RFC3339), csvCell(who), e.ActorRole, csvCell(e.Action), e.Entity, csvCell(e.EntityID)})
+	}
+	cw.Flush()
+}
+
+// csvCell keeps a spreadsheet from running a value as a formula.
+func csvCell(v string) string {
+	if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) {
+		return "'" + v
+	}
+	return v
 }
 
 func nonNil[T any](xs []T) []T {

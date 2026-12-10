@@ -243,7 +243,8 @@ func (w *Worker) hourly(ctx context.Context) {
 	}); err != nil {
 		w.Log.Error("outbox prune", "err", err)
 	}
-	if w.MissedDays > 0 {
+	// Runs even when the server default is 0 (off): a clinic may have set its own.
+	{
 		n, err := RaiseMissedDays(ctx, w.Pool, w.MissedDays, w.PortalURL)
 		if err != nil {
 			w.Log.Error("missed-days alerts", "err", err)
@@ -315,20 +316,23 @@ func RaiseMissedDays(ctx context.Context, pool interface {
 	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
 		return 0, err
 	}
-	rows, err := tx.Query(ctx, `select clinic_id::text, thelivu_id, coalesce(to_char(last_day, 'YYYY-MM-DD'), '') from raise_missed_day_alerts($1)`, days)
+	rows, err := tx.Query(ctx, `select clinic_id::text, thelivu_id, coalesce(to_char(last_day, 'YYYY-MM-DD'), ''), days from raise_missed_day_alerts($1)`, days)
 	if err != nil {
 		return 0, err
 	}
-	type hit struct{ clinic, tid, last string }
+	type hit struct {
+		clinic, tid, last string
+		days              int
+	}
 	hits, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (hit, error) {
 		var h hit
-		return h, r.Scan(&h.clinic, &h.tid, &h.last)
+		return h, r.Scan(&h.clinic, &h.tid, &h.last, &h.days)
 	})
 	if err != nil {
 		return 0, err
 	}
 	for _, h := range hits {
-		subject, body := MissedDaysEmail(h.tid, h.last, days, portal)
+		subject, body := MissedDaysEmail(h.tid, h.last, h.days, portal)
 		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
 			return 0, err
 		}

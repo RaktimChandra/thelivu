@@ -1,8 +1,8 @@
-# THL-TEST-001 · Phone test plan (Android, release 0.3.3)
+# THL-TEST-001 · Phone test plan (Android, release 0.3.4)
 
 | | |
 |---|---|
-| Build | `thelivu-demo-0.3.3.apk` (versionCode 6), SHA-256 `45ced279…720db7e2` |
+| Build | `thelivu-demo-0.3.4.apk` (versionCode 7), SHA-256 `bb9c42fd…02bc8117` |
 | Phones | At least one low-end Android 9–11 phone (2–3 GB RAM) and one recent phone; both screen sizes if possible |
 | Data | Synthetic only. Use `THL-DEMO-01` and any 4-digit PIN such as `2468` |
 | Time | About 60–75 minutes for a full pass; the quick pass (sections 1–4 and 8) takes 20 minutes |
@@ -141,3 +141,12 @@ For each ☐ that did not go as expected, note: phone model and Android version,
 | 70 | Open each game's instructions screen and watch the demo for two taps | The finger ends exactly on the button that then lights up; between taps it fades out |
 | 71 | Home screen and app drawer | The new Thelivu icon (gold-rimmed lens on teal) shows sharply; with Android 13 themed icons on, a clean single-colour version shows |
 | 72 | Cold start | The splash shows the new logo, then the app opens |
+
+## Added for 0.3.4
+
+| # | Check | Pass when |
+|---|---|---|
+| 73 | Settings → set the phone's date one day ahead, play one game while online, then set the date back | The clinic portal shows the training on the real day |
+| 74 | Settings → Credits and licences | The page opens, scrolls, and Back returns to Settings |
+| 75 | (staging) Set `MIN_APP_VERSION` above the phone's version, open the app | Home shows "Please update Thelivu"; training still works; after lowering it again the note disappears at the next upload |
+| 76 | Airplane mode for a week of daily sessions, then online | Everything reaches the portal; nothing is lost |

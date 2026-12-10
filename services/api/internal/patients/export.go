@@ -3,6 +3,7 @@ package patients
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -58,16 +59,30 @@ type AuditEntry struct {
 	EntityID  string    `json:"entity_id"`
 }
 
-// Audit trail, newest first. RLS: a clinic admin sees their clinic's rows; the
-// platform admin sees all. before (optional) pages backwards by time.
-func AuditTrail(ctx context.Context, tx pgx.Tx, before *time.Time, limit int) ([]AuditEntry, error) {
+// AuditFilter narrows the audit trail (GAP G-067). Q matches the person's name,
+// the action, the record type or the record's ID; From and To are India dates.
+type AuditFilter struct {
+	Before   *time.Time
+	From, To *time.Time
+	Q        string
+	Limit    int
+}
+
+// AuditTrail lists entries newest first. RLS: a clinic admin sees their clinic's
+// rows; the owner sees all.
+func AuditTrail(ctx context.Context, tx pgx.Tx, f AuditFilter) ([]AuditEntry, error) {
+	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(f.Q))
 	rows, err := tx.Query(ctx, `
 		select a.at, a.actor_id, coalesce(s.name, case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end), a.actor_role, a.action, a.entity, a.entity_id
 		from audit_log a
 		left join staff s on s.id::text = a.actor_id
 		left join patients p on p.id::text = a.actor_id
 		where ($1::timestamptz is null or a.at < $1)
-		order by a.at desc, a.id desc limit $2`, before, limit)
+		  and ($3::date is null or a.at >= ($3::date::timestamp at time zone 'Asia/Kolkata'))
+		  and ($4::date is null or a.at < (($4::date + 1)::timestamp at time zone 'Asia/Kolkata'))
+		  and ($5 = '' or s.name ilike '%' || $5 || '%' escape '\' or a.action ilike '%' || $5 || '%' escape '\'
+		       or a.entity ilike '%' || $5 || '%' escape '\' or a.entity_id ilike '%' || $5 || '%' escape '\')
+		order by a.at desc, a.id desc limit $2`, f.Before, f.Limit, f.From, f.To, q)
 	if err != nil {
 		return nil, err
 	}

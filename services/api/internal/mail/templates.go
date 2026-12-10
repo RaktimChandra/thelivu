@@ -153,3 +153,23 @@ func oneLine(v string) string {
 	}
 	return v
 }
+
+// ReminderEmail: an invoice is overdue (GAP G-124); n is 1, 2 or 3 (7, 15, 30 days).
+func ReminderEmail(clinic, number, balance, due string, daysLate, n int, portal string) (subject, body string) {
+	subject = fmt.Sprintf("Reminder: Thelivu invoice %s is overdue", number)
+	if n >= 3 {
+		subject = fmt.Sprintf("Final reminder: Thelivu invoice %s is %d days overdue", number, daysLate)
+	}
+	body = fmt.Sprintf(`Hello,
+
+Invoice %s for %s was due on %s. %s is still outstanding (%d days after the due date).
+
+If you have already paid, thank you: please reply to your Thelivu contact with the payment reference (UTR) so it can be matched, and any TDS certificate. If something on the invoice is wrong, tell us and we will issue a credit note.
+
+Your clinic administrator can see the invoice and what has been received in the portal under Billing:
+
+%s/#/billing
+
+Patients' training is never stopped for an unpaid invoice.`, number, oneLine(clinic), due, balance, daysLate, strings.TrimRight(portal, "/")) + footer
+	return
+}
