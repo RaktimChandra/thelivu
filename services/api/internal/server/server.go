@@ -86,11 +86,13 @@ func (s *Server) Handler() http.Handler {
 	s.accountRoutes(mux, req)
 	s.twoFactorRoutes(mux, req)
 	s.legalRoutes(mux, req)
+	s.launchRoutes(mux, req)
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {
 		h = httpx.NewRateLimit(s.cfg.AuthPerMin, time.Minute/time.Duration(s.cfg.AuthPerMin), s.cfg.TrustProxy).
-			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login"}, h)
+			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login",
+				"/v1/auth/staff/password/forgot", "/v1/auth/staff/password/reset"}, h)
 	}
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
@@ -121,6 +123,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "55000":
 		httpx.Problem(w, r, http.StatusConflict, "Erased", "this patient's data was erased and cannot be changed")
+	case errors.As(err, &pg) && pg.Code == "53400":
+		httpx.JSON(w, http.StatusConflict, map[string]any{"type": "about:blank", "title": "Patient limit reached", "status": 409,
+			"code": "patient_limit", "detail": pg.Message + "; withdraw a patient or ask Thelivu to raise the limit"})
 	case errors.As(err, &pg) && pg.Code == "23505":
 		httpx.Problem(w, r, http.StatusConflict, "Conflict", pg.ConstraintName)
 	default:
@@ -451,9 +456,11 @@ func (s *Server) raiseAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `insert into alerts (clinic_id, patient_id, kind, context) values ($1,$2,$3,left($4, 120))`,
-			p.ClinicID, p.PatientID, in.Kind, in.Context)
-		return err
+		if _, err := tx.Exec(r.Context(), `insert into alerts (clinic_id, patient_id, kind, context) values ($1,$2,$3,left($4, 120))`,
+			p.ClinicID, p.PatientID, in.Kind, in.Context); err != nil {
+			return err
+		}
+		return queueAlertEmail(r, tx, p, in.Context, s.cfg.PortalURL)
 	})
 	if err != nil {
 		s.fail(w, r, err)

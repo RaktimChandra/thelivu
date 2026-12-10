@@ -95,8 +95,12 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
 .handover-card .big { font-size: 26px; font-weight: 700; color: var(--teal-dark); letter-spacing: 1px; }
 @media print {
   .side, .head, .cards, .demo-banner, .no-print, .main > .card:not(.handover) { display: none !important; }
-  .handover { box-shadow: none; border: 0; }
+  .handover, .invoice { box-shadow: none; border: 0; }
+  .shell { display: block; }
 }
+.linkish { background: none; border: 0; padding: 0; color: var(--teal-dark); text-decoration: underline; font: inherit; font-size: 14px; justify-self: start; cursor: pointer; }
+.invoice { max-width: 820px; }
+details > summary { cursor: pointer; list-style: revert; }
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
 .acct-grid .lbl { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { AGREEMENTS_EVENT, api, loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
 import type { Session } from "./api/types";
 import Login from "./pages/Login";
@@ -10,9 +10,13 @@ import Clinics from "./pages/Clinics";
 import Account from "./pages/Account";
 import Audit from "./pages/Audit";
 import Agreements from "./pages/Agreements";
+import ResetPassword from "./pages/ResetPassword";
 // Charts and the document editor load on first use, keeping the first page light.
 const PatientDetail = lazy(() => import("./pages/PatientDetail"));
 const Legal = lazy(() => import("./pages/Legal"));
+const Overview = lazy(() => import("./pages/Overview"));
+const Billing = lazy(() => import("./pages/Billing"));
+const InvoiceView = lazy(() => import("./pages/InvoiceView"));
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession());
@@ -26,6 +30,7 @@ export default function App() {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onEnd);
   }, []);
   const nav = useNavigate();
+  const loc = useLocation();
   useEffect(() => {
     // The server requires two-factor for this admin: send them to set it up.
     const on2fa = () => { setSession((s) => (s ? { ...s, needsTwoFactor: true } : s)); nav("/account"); };
@@ -42,6 +47,7 @@ export default function App() {
     window.addEventListener(AGREEMENTS_EVENT, on);
     return () => window.removeEventListener(AGREEMENTS_EVENT, on);
   }, [session?.token, staffRole, session?.needsTwoFactor]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!session && loc.pathname === "/reset-password") return <ResetPassword />;
   if (!session) return <Login onSignIn={(s) => { setEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={ended ? "Your session ended. Please sign in again." : ""} />;
   if (gate) return <Agreements session={session} onDone={() => setGate(false)} onSignOut={signOut} />;
   const admin = session.role === "clinic_admin" || session.role === "platform_admin";
@@ -53,10 +59,12 @@ export default function App() {
           <div><b>Thelivu</b><small>Clinic portal</small></div>
         </div>
         <nav className="nav">
+          {admin && <NavLink to="/overview">Overview</NavLink>}
           <NavLink to="/patients">Patients</NavLink>
           <NavLink to="/alerts">Safety alerts</NavLink>
           {admin && <NavLink to="/staff">Staff</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
+          {admin && <NavLink to="/billing">Billing</NavLink>}
           {admin && <NavLink to="/audit">Audit trail</NavLink>}
           <NavLink to="/legal">{session.role === "platform_admin" ? "Notices & agreements" : "Agreements"}</NavLink>
           <NavLink to="/account">My account</NavLink>
@@ -78,8 +86,11 @@ export default function App() {
           {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
           <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
           {admin && <Route path="/audit" element={<Audit session={session} />} />}
+          {admin && <Route path="/overview" element={<Overview session={session} />} />}
+          {admin && <Route path="/billing" element={<Billing session={session} />} />}
+          {admin && <Route path="/billing/invoices/:id" element={<InvoiceView session={session} />} />}
           <Route path="/legal" element={<Legal session={session} />} />
-          <Route path="*" element={<Navigate to="/patients" replace />} />
+          <Route path="*" element={<Navigate to={session.role === "platform_admin" ? "/overview" : "/patients"} replace />} />
         </Routes>
         </Suspense>
       </main>

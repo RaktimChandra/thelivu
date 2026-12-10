@@ -6,7 +6,7 @@ import type {
   Session, Staff, StaffIn,
 } from "./types";
 
-const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
+export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
 const KEY = "thelivu.portal.session";
 
 /** Fired when the server ends the session (expired, revoked, account disabled). */
@@ -40,7 +40,7 @@ export function saveSession(s: Session | null) {
   }
 }
 
-async function call<T>(s: Session, method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(s: Session, method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(API + path, {
     method,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.token}` },
@@ -100,7 +100,7 @@ export function demoSession(role: Session["role"] = "clinic_admin"): Session {
 // Demo mode keeps changes in memory for the visit, so enrolment, staff and clinic
 // screens behave as they would against the server.
 let demoPatientRows: PatientSummary[] | null = null;
-const demoRows = () => (demoPatientRows ??= [...mockPatients(), ...mockPatients(new Date(), 1)]);
+export const demoRows = () => (demoPatientRows ??= [...mockPatients(), ...mockPatients(new Date(), 1)]);
 let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 let demoClinicRows: Clinic[] | null = null;

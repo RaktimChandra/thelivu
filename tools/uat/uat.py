@@ -244,14 +244,77 @@ with sync_playwright() as p:
         page.get_by_role("link", name="Audit trail").click()
         expect(page.get_by_text(re.compile("erase"))).to_be_visible()
 
-    @scenario(page, 12, "Owner suspends the clinic: its staff can no longer sign in")
+    @scenario(page, 12, "Owner's overview shows totals, the 30-day trend and what needs attention")
+    def _():
+        page.get_by_role("link", name="Overview").click()
+        expect(page.get_by_text("Patients who played each day")).to_be_visible()
+        expect(page.get_by_role("heading", name="Needs attention")).to_be_visible()
+        expect(page.get_by_role("cell", name=re.compile("UAT Clinic Madurai"))).to_be_visible()
+
+    @scenario(page, 13, "Owner sets up billing, issues a GST invoice and records the payment; the clinic admin sees it")
+    def _():
+        page.get_by_role("link", name="Billing").click()
+        page.get_by_label("Legal name", exact=True).fill("Thelivu Health Pvt Ltd")
+        page.get_by_label("Address", exact=True).fill("Chennai 600001")
+        page.get_by_label("GSTIN", exact=True).fill("33ABCDE1234F1Z5")
+        page.get_by_label(re.compile("^State")).select_option("33")
+        page.get_by_role("button", name="Save business details").click()
+        expect(page.get_by_text(re.compile("New invoices use these details"))).to_be_visible()
+        row = page.locator("tr", has_text="UAT Clinic Madurai")
+        row.get_by_role("button", name="Edit").click()
+        form = page.get_by_role("form", name=re.compile("Billing for UAT Clinic Madurai"))
+        form.get_by_label("Legal name on invoice").fill("UAT Hospital Trust")
+        form.get_by_label("Billing address").fill("Madurai 625001")
+        form.get_by_label("State").select_option("33")
+        form.get_by_label(re.compile("^Fee per month")).fill("12000")
+        form.get_by_role("button", name="Save").click()
+        page.locator("tr", has_text="UAT Clinic Madurai").get_by_role("button", name="Issue invoice").click()
+        page.locator(".confirm-box .btn:not(.ghost)").click()
+        expect(page.get_by_text(re.compile("issued for ₹14,160.00"))).to_be_visible()   # 12,000 + 9% CGST + 9% SGST
+        page.get_by_role("button", name="Record payment").click()
+        page.get_by_label("UTR, UPI or cheque number").fill("UTR 552019")
+        page.get_by_role("button", name="Save payment").click()
+        expect(page.get_by_text(re.compile("^paid "))).to_be_visible()
+        _, tok = api("POST", "/v1/auth/staff/login", body={"email": "kavitha@uat.test", "password": "uat clinic admin pass"})
+        code, inv = api("GET", "/v1/billing/invoices", tok["access_token"])
+        assert code == 200 and len(inv["invoices"]) == 1 and inv["invoices"][0]["status"] == "paid", inv
+
+    @scenario(page, 14, "A clinic admin forgets the password, resets it by email and signs in")
+    def _():
+        sign_out(page)
+        page.get_by_role("button", name="Forgot your password?").click()
+        page.get_by_label("Email").fill("kavitha@uat.test")
+        page.get_by_role("button", name="Send reset link").click()
+        expect(page.get_by_text(re.compile("a reset link is on its way"))).to_be_visible()
+        link = None
+        for _ in range(40):   # the API's development mailer writes the email to its log
+            m = re.findall(r"(#/reset-password\?token=[A-Za-z0-9_-]{43})", open("/tmp/thelivu-uat-api.log").read())
+            if m:
+                link = m[-1]
+                break
+            time.sleep(0.25)
+        assert link, "reset email not sent"
+        page.goto(WEB + "/" + link)
+        page.get_by_label(re.compile("^New password \\(12")).fill("kavitha new passphrase")
+        page.get_by_label("New password again").fill("kavitha new passphrase")
+        page.get_by_role("button", name="Set new password").click()
+        expect(page.get_by_text(re.compile("every other sign-in has ended"))).to_be_visible()
+        assert "token" not in page.url, page.url
+        page.get_by_role("button", name="Go to sign-in").click()
+        sign_in(page, "kavitha@uat.test", "kavitha new passphrase")
+        expect(page.get_by_role("button", name="Sign out")).to_be_visible()
+        sign_out(page)
+        sign_in(page, "admin@dev.thelivu.in", "thelivu-dev")
+        expect(page.get_by_role("button", name="Sign out")).to_be_visible()
+
+    @scenario(page, 15, "Owner suspends the clinic: its staff can no longer sign in")
     def _():
         page.get_by_role("link", name="Clinics").click()
         page.locator("tr", has_text="UAT Clinic Madurai").get_by_role("button", name="Suspend").click()
         if page.locator(".confirm-box").count():
             page.locator(".confirm-box .btn:not(.ghost)").click()
         expect(page.locator("tr", has_text="UAT Clinic Madurai").get_by_role("button", name="Reactivate")).to_be_visible()
-        code, _ = api("POST", "/v1/auth/staff/login", body={"email": "kavitha@uat.test", "password": "uat clinic admin pass"})
+        code, _ = api("POST", "/v1/auth/staff/login", body={"email": "kavitha@uat.test", "password": "kavitha new passphrase"})
         assert code == 401, code
 
     browser.close()

@@ -6,6 +6,12 @@
 //	api retention -days N [-mode identifiers|all] [-apply]
 //	               list (or, with -apply, erase) patients withdrawn more than N days ago
 //	               (THELIVU_MIGRATE_URL; run on a schedule once the study sets its retention period)
+//	api billing [-apply]
+//	               list (or, with -apply, issue) the invoices due today, and queue their emails
+//	               (THELIVU_DATABASE_URL, THELIVU_PORTAL_URL; run daily, see docs/operations/DEPLOYMENT.md)
+//
+// While serving, the API also sends queued emails and raises missed-days alerts
+// (internal/mail.Worker).
 package main
 
 import (
@@ -22,8 +28,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/RaktimChandra/thelivu/services/api/internal/billing"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
+	"github.com/RaktimChandra/thelivu/services/api/internal/mail"
 	"github.com/RaktimChandra/thelivu/services/api/internal/migrate"
 	"github.com/RaktimChandra/thelivu/services/api/internal/patients"
 	"github.com/RaktimChandra/thelivu/services/api/internal/server"
@@ -40,6 +48,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "retention" {
 		os.Exit(runRetention(log, os.Args[2:]))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "billing" {
+		os.Exit(runBilling(log, os.Args[2:]))
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -62,6 +73,18 @@ func main() {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
+	var sender mail.Sender
+	switch cfg.Mail {
+	case "smtp":
+		sender = mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.MailFrom}
+	case "off":
+		sender = mail.Off{L: log}
+	default:
+		sender = mail.Log{L: log}
+	}
+	worker := &mail.Worker{Pool: database.Pool, Sender: sender, Log: log, Every: 5 * time.Second,
+		MissedDays: cfg.MissedDays, PortalURL: cfg.PortalURL}
+	go worker.Run(ctx)
 	go func() {
 		log.Info("listening", "addr", cfg.Addr, "env", cfg.Env)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -199,5 +222,79 @@ func runRetention(log *slog.Logger, args []string) int {
 		return 1
 	}
 	log.Info("retention done", "erased", erased)
+	return 0
+}
+
+func runBilling(log *slog.Logger, args []string) int {
+	fs := flag.NewFlagSet("billing", flag.ContinueOnError)
+	apply := fs.Bool("apply", false, "issue the invoices; without it the command only lists clinics that are due")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	url, portal := os.Getenv("THELIVU_DATABASE_URL"), os.Getenv("THELIVU_PORTAL_URL")
+	if url == "" || portal == "" {
+		log.Error("billing", "err", "THELIVU_DATABASE_URL and THELIVU_PORTAL_URL are required")
+		return 2
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		log.Error("billing", "err", err)
+		return 1
+	}
+	defer conn.Close(ctx)
+	loc, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		loc = time.FixedZone("IST", 5*3600+1800)
+	}
+	y, m, d := time.Now().In(loc).Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	issued := 0
+	// One transaction per clinic: one clinic's missing details do not stop the others.
+	var due []string
+	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `select set_config('app.role', 'platform_admin', true)`); err != nil {
+			return err
+		}
+		due, err = billing.DueClinics(ctx, tx, today)
+		return err
+	})
+	if err != nil {
+		log.Error("billing", "err", err)
+		return 1
+	}
+	log.Info("billing", "date", today.Format(time.DateOnly), "clinics_due", len(due), "apply", *apply)
+	failed := 0
+	for _, clinic := range due {
+		if !*apply {
+			log.Info("due", "clinic_id", clinic)
+			continue
+		}
+		err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `select set_config('app.role', 'platform_admin', true)`); err != nil {
+				return err
+			}
+			inv, err := billing.IssueAndNotify(ctx, tx, clinic, today, portal)
+			if err != nil {
+				return err
+			}
+			if err := patients.Audit(ctx, tx, "billing-job", "system", clinic, "issue:"+inv.Number, "invoice", inv.ID); err != nil {
+				return err
+			}
+			log.Info("issued", "clinic_id", clinic, "invoice", inv.Number, "total", billing.Rupees(inv.Total))
+			return nil
+		})
+		if err != nil {
+			failed++
+			log.Error("billing", "clinic_id", clinic, "err", err)
+			continue
+		}
+		issued++
+	}
+	log.Info("billing done", "issued", issued, "failed", failed)
+	if failed > 0 {
+		return 1
+	}
 	return 0
 }

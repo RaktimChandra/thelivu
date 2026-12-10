@@ -1,0 +1,300 @@
+// Package mail sends the emails queued in the database outbox (migration 0009,
+// ADR-0013). Handlers never talk to a mail server: they add a row to email_outbox
+// in their own transaction, and Worker sends it, retrying with back-off.
+package mail
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"mime"
+	"mime/quotedprintable"
+	"net"
+	"net/mail"
+	"net/smtp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Message is one plain-text email.
+type Message struct {
+	To, Subject, Body string
+}
+
+// Sender delivers one message or returns why it could not.
+type Sender interface {
+	Send(ctx context.Context, m Message) error
+}
+
+// SMTP sends through a mail relay (Amazon SES, Zoho, Google Workspace, ...).
+// Port 465 uses TLS from the first byte; any other port must offer STARTTLS,
+// because the password and the email must never cross the network in clear text.
+type SMTP struct {
+	Host, User, Pass, From string
+	Port                   int
+}
+
+func (s SMTP) Send(ctx context.Context, m Message) error {
+	raw, err := Compose(s.From, m, time.Now())
+	if err != nil {
+		return err
+	}
+	addr := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
+	dialer := &net.Dialer{Timeout: 20 * time.Second}
+	var conn net.Conn
+	if s.Port == 465 {
+		conn, err = tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12})
+	} else {
+		conn, err = dialer.DialContext(ctx, "tcp", addr)
+	}
+	if err != nil {
+		return err
+	}
+	if dl, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(dl)
+	} else {
+		_ = conn.SetDeadline(time.Now().Add(60 * time.Second))
+	}
+	c, err := smtp.NewClient(conn, s.Host)
+	if err != nil {
+		conn.Close()
+		return err
+	}
+	defer c.Close()
+	if s.Port != 465 {
+		if ok, _ := c.Extension("STARTTLS"); !ok {
+			return errors.New("mail server does not offer STARTTLS; refusing to send in clear text")
+		}
+		if err := c.StartTLS(&tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12}); err != nil {
+			return err
+		}
+	}
+	if s.User != "" {
+		if err := c.Auth(smtp.PlainAuth("", s.User, s.Pass, s.Host)); err != nil {
+			return err
+		}
+	}
+	from, _ := mail.ParseAddress(s.From)
+	if err := c.Mail(from.Address); err != nil {
+		return err
+	}
+	if err := c.Rcpt(m.To); err != nil {
+		return err
+	}
+	w, err := c.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(raw); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return c.Quit()
+}
+
+// Compose builds the RFC 5322 message: UTF-8 subject and quoted-printable body, so
+// Tamil and Hindi names survive any relay. It refuses header injection.
+func Compose(from string, m Message, now time.Time) ([]byte, error) {
+	f, err := mail.ParseAddress(from)
+	if err != nil {
+		return nil, fmt.Errorf("from address: %w", err)
+	}
+	to, err := mail.ParseAddress(m.To)
+	if err != nil || to.Address != m.To {
+		return nil, fmt.Errorf("recipient %q is not a plain address", m.To)
+	}
+	if strings.ContainsAny(m.Subject, "\r\n") {
+		return nil, errors.New("subject contains a line break")
+	}
+	id := make([]byte, 12)
+	_, _ = rand.Read(id)
+	domain := f.Address[strings.LastIndexByte(f.Address, '@')+1:]
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "From: %s\r\n", f.String())
+	fmt.Fprintf(&b, "To: %s\r\n", to.Address)
+	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", m.Subject))
+	fmt.Fprintf(&b, "Date: %s\r\n", now.UTC().Format(time.RFC1123Z))
+	fmt.Fprintf(&b, "Message-ID: <%s@%s>\r\n", hex.EncodeToString(id), domain)
+	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+	qp := quotedprintable.NewWriter(&b)
+	if _, err := qp.Write([]byte(strings.ReplaceAll(m.Body, "\n", "\r\n"))); err != nil {
+		return nil, err
+	}
+	if err := qp.Close(); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+// Log is for development: it prints the whole email, links included, so a
+// developer can follow a reset link without a mail server. Never used in prod.
+type Log struct{ L *slog.Logger }
+
+func (l Log) Send(_ context.Context, m Message) error {
+	l.L.Info("email (dev, not sent)", "to", m.To, "subject", m.Subject, "body", m.Body)
+	return nil
+}
+
+// Off drops emails on purpose (THELIVU_MAIL=off). It logs only the subject, never
+// the body, because the body may hold a password-reset link.
+type Off struct{ L *slog.Logger }
+
+func (o Off) Send(_ context.Context, m Message) error {
+	o.L.Warn("email not sent: THELIVU_MAIL=off", "subject", m.Subject)
+	return nil
+}
+
+// Worker drains the outbox and runs the hourly missed-days check.
+type Worker struct {
+	Pool interface {
+		Begin(context.Context) (pgx.Tx, error)
+	}
+	Sender     Sender
+	Log        *slog.Logger
+	Every      time.Duration // how often to look for queued emails
+	MissedDays int           // raise a missed_days alert after this many days without play (0 = off)
+	PortalURL  string
+}
+
+func (w *Worker) Run(ctx context.Context) {
+	tick := time.NewTicker(w.Every)
+	defer tick.Stop()
+	var lastHourly time.Time
+	for {
+		if time.Since(lastHourly) >= time.Hour {
+			lastHourly = time.Now()
+			w.hourly(ctx)
+		}
+		for {
+			n, err := w.SendDue(ctx, 20)
+			if err != nil {
+				w.Log.Error("outbox", "err", err)
+				break
+			}
+			if n < 20 {
+				break
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+// SendDue sends up to limit due emails and returns how many it claimed.
+func (w *Worker) SendDue(ctx context.Context, limit int) (int, error) {
+	type job struct {
+		id                int64
+		to, subject, body string
+	}
+	var jobs []job
+	if err := w.tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `select id, to_addr, subject, body from outbox_claim($1)`, limit)
+		if err != nil {
+			return err
+		}
+		jobs, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (job, error) {
+			var j job
+			return j, r.Scan(&j.id, &j.to, &j.subject, &j.body)
+		})
+		return err
+	}); err != nil {
+		return 0, err
+	}
+	for _, j := range jobs {
+		sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		err := w.Sender.Send(sctx, Message{To: j.to, Subject: j.subject, Body: j.body})
+		cancel()
+		var msg *string
+		if err != nil {
+			s := err.Error()
+			msg = &s
+			w.Log.Warn("email send failed; will retry", "outbox_id", j.id, "err", err)
+		}
+		if err := w.tx(ctx, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `select outbox_result($1, $2)`, j.id, msg)
+			return err
+		}); err != nil {
+			return len(jobs), err
+		}
+	}
+	return len(jobs), nil
+}
+
+func (w *Worker) hourly(ctx context.Context) {
+	if err := w.tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `select outbox_prune()`)
+		return err
+	}); err != nil {
+		w.Log.Error("outbox prune", "err", err)
+	}
+	if w.MissedDays > 0 {
+		n, err := RaiseMissedDays(ctx, w.Pool, w.MissedDays, w.PortalURL)
+		if err != nil {
+			w.Log.Error("missed-days alerts", "err", err)
+		} else if n > 0 {
+			w.Log.Info("missed-days alerts raised", "count", n)
+		}
+	}
+}
+
+// RaiseMissedDays raises missed_days alerts and queues one email per alert to the
+// clinic's opted-in staff, in one transaction.
+func RaiseMissedDays(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, days int, portal string) (int, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+		return 0, err
+	}
+	rows, err := tx.Query(ctx, `select clinic_id::text, thelivu_id, coalesce(to_char(last_day, 'YYYY-MM-DD'), '') from raise_missed_day_alerts($1)`, days)
+	if err != nil {
+		return 0, err
+	}
+	type hit struct{ clinic, tid, last string }
+	hits, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (hit, error) {
+		var h hit
+		return h, r.Scan(&h.clinic, &h.tid, &h.last)
+	})
+	if err != nil {
+		return 0, err
+	}
+	for _, h := range hits {
+		subject, body := MissedDaysEmail(h.tid, h.last, days, portal)
+		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
+			return 0, err
+		}
+	}
+	return len(hits), tx.Commit(ctx)
+}
+
+func (w *Worker) tx(ctx context.Context, fn func(pgx.Tx) error) error {
+	tx, err := w.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

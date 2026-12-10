@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { api } from "../api/client";
+import { launchApi } from "../api/launch";
 import type { Session } from "../api/types";
 
 export default function Account({ session, onToken }: { session: Session; onToken: (t: string) => void }) {
@@ -37,6 +38,7 @@ export default function Account({ session, onToken }: { session: Session; onToke
         {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
       </form>
       <TwoFactor session={session} onToken={onToken} />
+      {(session.role === "clinic_admin" || session.role === "clinician") && <AlertEmails session={session} />}
     </>
   );
 }
@@ -94,5 +96,32 @@ function TwoFactor({ session, onToken }: { session: Session; onToken: (t: string
       )}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </section>
+  );
+}
+
+// Alert emails: each clinic admin and clinician decides whether safety alerts for
+// their clinic's patients reach their inbox. Emails name a patient only by their
+// Thelivu ID; details stay in the portal.
+function AlertEmails({ session }: { session: Session }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { launchApi.notifications(session).then(setOn).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) })); }, [session]);
+  const toggle = async (next: boolean) => {
+    try {
+      await launchApi.setNotifications(session, next);
+      setOn(next);
+      setMsg({ ok: true, text: next ? "Alert emails are on." : "Alert emails are off. You still see every alert under Safety alerts." });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 520, marginTop: 16 }}>
+      <h2>Alert emails</h2>
+      <div className="sub">An email when one of your clinic's patients presses "I'm not feeling well", or has not played for several days.</div>
+      {on !== null && <label className="check" style={{ marginTop: 10 }}>
+        <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Email me about alerts</label>}
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </div>
   );
 }

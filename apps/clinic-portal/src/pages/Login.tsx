@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { ApiError, demoSession, login } from "../api/client";
 import type { Session } from "../api/types";
+import { ForgotPassword } from "./ResetPassword";
 
 // Demo-only builds (VITE_DEMO_ONLY=1, e.g. a shared preview) have no server: only the
 // synthetic-data entries are offered.
@@ -15,6 +16,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
   const [needOtp, setNeedOtp] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -32,6 +34,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
       setBusy(false);
     }
   }
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />;
   return (
     <div className="login">
       <form className="card" onSubmit={submit}>
@@ -48,6 +51,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
           autoComplete="one-time-code" maxLength={7} required autoFocus placeholder="123 456" /></label>}
         <button className="btn" disabled={busy}>{busy ? "Signing in…" : needOtp ? "Verify and sign in" : "Sign in"}</button>
         {error && <div className="msg err" role="alert">{error}</div>}
+        <button type="button" className="linkish" onClick={() => setForgot(true)}>Forgot your password?</button>
         </>}
         {!NO_DEMO && <>
         <button type="button" className={DEMO_ONLY ? "btn" : "btn ghost"} onClick={() => onSignIn(demoSession())}>Explore with synthetic demo data</button>

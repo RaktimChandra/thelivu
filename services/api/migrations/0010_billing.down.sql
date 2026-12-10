@@ -1,0 +1,10 @@
+drop trigger patients_limit on patients;
+drop function patients_limit();
+drop trigger clinics_billing_account on clinics;
+drop function clinics_billing_account();
+drop trigger invoices_guard on invoices;
+drop function invoices_guard();
+drop table invoices;
+drop table invoice_counters;
+drop table billing_accounts;
+drop table platform_settings;

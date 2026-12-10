@@ -144,6 +144,17 @@ ROUTES = [
     ("GET", "/v1/auth/staff/2fa", STAFF, None),
     ("POST", "/v1/auth/staff/2fa/confirm", STAFF, {}),
     ("POST", f"/v1/staff/{FAKE}/reset-2fa", ADMINS, None),
+    ("GET", "/v1/me/notifications", CLINIC, None),
+    ("PUT", "/v1/me/notifications", CLINIC, {}),
+    ("GET", "/v1/overview", ADMINS, None),
+    ("GET", "/v1/billing/settings", ADMINS, None),
+    ("PUT", "/v1/billing/settings", {"owner"}, {}),
+    ("GET", "/v1/billing/accounts", ADMINS, None),
+    ("PUT", f"/v1/billing/accounts/{FAKE}", {"owner"}, {}),
+    ("POST", f"/v1/billing/accounts/{FAKE}/invoices", {"owner"}, None),
+    ("GET", "/v1/billing/invoices", ADMINS, None),
+    ("GET", f"/v1/billing/invoices/{FAKE}", ADMINS, None),
+    ("PUT", f"/v1/billing/invoices/{FAKE}/payment", {"owner"}, {}),
 ]
 print(f"A. {len(ROUTES)} routes x {len(ROLES)} roles")
 for method, path, allowed, body in ROUTES:
@@ -180,6 +191,12 @@ code2, j2, _ = call("GET", "/v1/staff", adm_a)
 check("clinic B cannot add staff to clinic A", all(s["email"] != "intruder@bb.test" for s in j2["staff"]), f"{code} {j2}")
 code, j, _ = call("POST", "/v1/staff", adm_a, {"email": "root2@bb.test", "name": "Root two", "role": "platform_admin", "password": "blackbox password two"})
 check("a clinic admin cannot create an owner account", code in (403, 422), f"{code} {j}")
+code, j, _ = call("GET", "/v1/overview", adm_b)
+check("clinic B's overview shows only clinic B", code == 200 and [c["clinic_id"] for c in j["clinics"]] == [clinic_b], str(j)[:160])
+code, j, _ = call("GET", "/v1/billing/accounts", adm_b)
+check("clinic B's billing shows only clinic B", code == 200 and [a["clinic_id"] for a in j["accounts"]] == [clinic_b], str(j)[:160])
+code, j, _ = call("GET", f"/v1/billing/invoices?clinic={clinic_a}", adm_b)
+check("clinic B cannot list clinic A's invoices by asking", code == 200 and not j["invoices"], str(j)[:160])
 
 # ------------------------------------------------------------------ C. tokens
 print("C. token tampering")
@@ -267,12 +284,26 @@ check(f"unknown route -> {code}", code == 404)
 code, j, _ = call("GET", "/v1/patients/" + P + "/progress", clin_a)
 check("error and data replies carry no stack traces", "goroutine" not in json.dumps(j) and "panic" not in json.dumps(j))
 
+# ------------------------------------------------------------------ E2. password reset
+print("E2. password reset (after a minute, so the sign-in budget used above has refilled)")
+time.sleep(61)
+c1, j1, _ = call("POST", "/v1/auth/staff/password/forgot", body={"email": "admin.a@bb.test"})
+c2, j2, _ = call("POST", "/v1/auth/staff/password/forgot", body={"email": "nobody-at-all@bb.test"})
+check("reset request answers the same for a known and an unknown address", c1 == c2 == 202 and j1 == j2, f"{c1} {j1} {c2} {j2}")
+for tok in ["", "x" * 43, "' or 1=1 --" + "x" * 32, "a" * 5000]:
+    code, j, _ = call("POST", "/v1/auth/staff/password/reset", body={"token": tok, "password": "a long enough new password"})
+    check(f"made-up reset token ({len(tok)} chars) -> {code}", code in (400, 413), json.dumps(j)[:160])
+code, j, _ = call("POST", "/v1/auth/staff/login", body={"email": "admin.a@bb.test", "password": "a long enough new password"})
+check("a made-up token changed no password", code == 401, f"{code}")
+
 # ------------------------------------------------------------------ F. rate limit (last: it uses up the sign-in budget)
 print("F. sign-in rate limit")
 codes = [call("POST", "/v1/auth/staff/login", body={"email": "nobody@bb.test", "password": "wrong password here"})[0] for _ in range(15)]
 check(f"15 quick sign-ins -> {sorted(set(codes))}", 429 in codes, str(codes))
 code, j, _ = call("POST", "/v1/auth/patient/login", body={"thelivu_id": tid_a, "pin": "0000"})
 check(f"limit applies to patient sign-in too -> {code}", code == 429)
+code, j, _ = call("POST", "/v1/auth/staff/password/forgot", body={"email": "nobody@bb.test"})
+check(f"limit applies to password-reset requests too -> {code}", code == 429)
 
 print(f"\nblack-box: {results['pass']} passed, {results['fail']} failed")
 sys.exit(1 if results["fail"] else 0)

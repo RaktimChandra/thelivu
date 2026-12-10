@@ -248,3 +248,88 @@ export interface LegalAcceptance {
 }
 
 export { MODULES, MODULE_IDS } from "./modules.generated";
+
+// ---------------------------------------------------------------- owner's dashboard
+export interface ClinicTotals {
+  clinic_id: string;
+  name: string;
+  city: string;
+  status: "active" | "suspended" | "closed";
+  plan: string;
+  enrolled: number;
+  active: number;
+  played_7d: number;
+  trials_30d: number;
+  open_alerts: number;
+  staff: number;
+  last_activity: string | null;
+  monthly_fee_paise: number;
+  patient_limit: number | null;
+  outstanding_paise: number;
+  overdue_invoices: number;
+}
+export interface DayTotals { day: string; patients: number; trials: number }
+export interface Overview { clinics: ClinicTotals[]; days: DayTotals[] }
+
+// ---------------------------------------------------------------- billing
+export interface BillingSettings {
+  seller_name: string;
+  seller_address: string;
+  seller_gstin: string;
+  seller_state_code: string;
+  sac_code: string;
+  invoice_prefix: string;
+  payment_terms_days: number;
+  payment_note: string;
+}
+export interface BillingAccountIn {
+  legal_name: string;
+  address: string;
+  state_code: string;
+  gstin: string;
+  billing_email: string;
+  monthly_fee_paise: number;
+  cycle_months: 1 | 3 | 6 | 12;
+  gst_bp: number;
+  patient_limit: number | null;
+  next_period_start: string | null;
+}
+export interface BillingAccount extends Omit<BillingAccountIn, "billing_email"> {
+  clinic_id: string;
+  clinic_name: string;
+  clinic_status: string;
+  billing_email: string | null;
+  enrolled: number;
+  outstanding_paise: number;
+  overdue_invoices: number;
+}
+export interface Party { name: string; address: string; gstin: string; state_code: string }
+export interface Invoice {
+  id: string;
+  clinic_id: string;
+  clinic_name: string;
+  number: string;
+  title: string;
+  period_start: string;
+  period_end: string;
+  subtotal_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  igst_paise: number;
+  total_paise: number;
+  gst_bp: number;
+  seller: Party;
+  buyer: Party;
+  sac_code: string;
+  status: "issued" | "paid" | "void";
+  issued_on: string;
+  due_on: string;
+  paid_on: string;
+  payment_ref: string;
+  void_reason: string;
+  payment_note: string;
+}
+export type PaymentIn =
+  | { status: "paid"; paid_on: string; payment_ref: string }
+  | { status: "issued" }
+  | { status: "void"; void_reason: string };

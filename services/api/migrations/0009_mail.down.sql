@@ -1,0 +1,11 @@
+drop function raise_missed_day_alerts(int);
+drop function outbox_alert(uuid, text, text);
+drop function staff_set_own_notify(boolean);
+alter table staff drop column notify_alerts;
+drop function auth_staff_reset_complete(bytea, text);
+drop function auth_staff_reset_request(text, bytea, interval);
+drop table password_resets;
+drop function outbox_prune();
+drop function outbox_result(bigint, text);
+drop function outbox_claim(int);
+drop table email_outbox;

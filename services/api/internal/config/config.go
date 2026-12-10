@@ -3,6 +3,7 @@ package config
 
 import (
 	"errors"
+	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -21,6 +22,14 @@ type Config struct {
 	AuthPerMin      int           // sign-in attempts per client address per minute (0 = off)
 	RequireAdmin2FA bool          // clinic and platform admins must sign in with an authenticator code
 	DataKey         []byte        // key material for secrets at rest (two-factor); defaults to TokenSecret
+	PortalURL       string        // public address of the clinic portal, used in email links
+	Mail            string        // smtp | log (dev: print emails) | off (drop emails on purpose)
+	SMTPHost        string
+	SMTPPort        int
+	SMTPUser        string
+	SMTPPass        string
+	MailFrom        string // e.g. "Thelivu <no-reply@thelivu.in>"
+	MissedDays      int    // alert the clinic after this many days without play (0 = off)
 }
 
 func Load() (Config, error) {
@@ -35,6 +44,32 @@ func Load() (Config, error) {
 		AuthPerMin:      intEnv("THELIVU_AUTH_PER_MINUTE", 10),
 		RequireAdmin2FA: os.Getenv("THELIVU_REQUIRE_ADMIN_2FA") == "1",
 		DataKey:         []byte(os.Getenv("THELIVU_DATA_KEY")),
+		PortalURL:       strings.TrimRight(env("THELIVU_PORTAL_URL", "http://localhost:5173"), "/"),
+		SMTPHost:        os.Getenv("THELIVU_SMTP_HOST"),
+		SMTPPort:        intEnv("THELIVU_SMTP_PORT", 587),
+		SMTPUser:        os.Getenv("THELIVU_SMTP_USER"),
+		SMTPPass:        os.Getenv("THELIVU_SMTP_PASSWORD"),
+		MailFrom:        os.Getenv("THELIVU_MAIL_FROM"),
+		MissedDays:      intEnv("THELIVU_MISSED_DAYS", 3),
+	}
+	c.Mail = os.Getenv("THELIVU_MAIL")
+	if c.Mail == "" {
+		c.Mail = "log"
+		if c.SMTPHost != "" {
+			c.Mail = "smtp"
+		}
+	}
+	switch c.Mail {
+	case "smtp":
+		if c.SMTPHost == "" || c.MailFrom == "" {
+			return c, errors.New("THELIVU_MAIL=smtp needs THELIVU_SMTP_HOST and THELIVU_MAIL_FROM")
+		}
+		if _, err := mail.ParseAddress(c.MailFrom); err != nil {
+			return c, errors.New("THELIVU_MAIL_FROM must be an address, e.g. Thelivu <no-reply@example.in>")
+		}
+	case "log", "off":
+	default:
+		return c, errors.New("THELIVU_MAIL is smtp, log or off")
 	}
 	explicitKey := len(c.DataKey) > 0
 	if !explicitKey {
@@ -57,6 +92,14 @@ func Load() (Config, error) {
 		}
 		if len(c.AllowedOrigins) == 0 {
 			return c, errors.New("in prod, THELIVU_ALLOWED_ORIGINS must name the portal")
+		}
+		// Password-reset and alert emails must either really go out, or be switched
+		// off on purpose; the development logger would print reset links to the logs.
+		if c.Mail == "log" {
+			return c, errors.New("in prod, set THELIVU_SMTP_HOST and THELIVU_MAIL_FROM, or THELIVU_MAIL=off to run without email")
+		}
+		if !strings.HasPrefix(c.PortalURL, "https://") {
+			return c, errors.New("in prod, THELIVU_PORTAL_URL must be the portal's https:// address (it goes into email links)")
 		}
 	}
 	return c, nil
