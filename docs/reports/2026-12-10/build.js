@@ -105,8 +105,10 @@ const body = [
   gap(),
 
   h1("5. Quality and testing"),
-  p("Every change runs six automated checks on GitHub: the app's 55 tests, the API with a real database, the portal, the contracts, a whole-system test, and a boot of the production stack. All pass on the current version.", { after: 100 }),
+  p("Every change runs six automated check groups on GitHub: the app's 55 tests, the API with a real database (80% of its code exercised), the portal (25 tests), the contracts, a whole-system test with the real app, a 259-check security test that attacks the server from outside, twelve acceptance stories clicked through in a real browser, and a boot of the production stack. All pass on the current version. A load test with 2,000 patients and 7.2 million answers showed the owner's list in half a second and 6,600 answers a second accepted by one server.", { after: 100 }),
   table([2700, 6938], ["Problems found by testing and fixed this period", "Why it mattered"], [
+    ["Owner's list would have stalled", "With months of data the all-clinics list took over a minute. A daily summary kept up to date on upload brought it to half a second."],
+    ["Demo mode shown to real clinics", "The live website offered a synthetic-data mode to real staff. Hidden in production."],
     ["Uploads from the phone were rejected", "Whole numbers became decimals when queued data was re-read; the server refused every batch. Found by the new whole-system test before any real use."],
     ["Automated checks had never run", "A configuration error made GitHub reject the workflow since November. Fixed; all checks now run on every change."],
     ["Database driver vulnerability", "A published SQL-injection advisory affected the driver version in use. Upgraded."],
