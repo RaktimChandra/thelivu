@@ -11,7 +11,7 @@
 | Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
 | System at scale | 10 hospitals, 10,000 patients, 50 rounds × 50 checks against a real API and database, peak-rate speed checks, restore drill (`SIMULATION-REPORT.md`) | 2,500 / 2,500 pass |
-| Black-box security | HTTP only, 340 checks: 56 routes × 5 roles, blinding, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 340 / 340 pass |
+| Black-box security | HTTP only, 341 checks: 56 routes × 5 roles, blinding, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 341 / 341 pass |
 | Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors |
 | Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
 | Accessibility | axe WCAG 2.1 AA on all 10 portal pages of 0.3.2 and the 5 new ones (overview, billing, invoice, password reset, account with alert emails) | No violations |

@@ -86,9 +86,12 @@ def enrol(tok, name, pin):
     return j["id"], j["thelivu_id"], pl["access_token"]
 
 
-# Blinding (0.4.1): a clinic admin not marked unblinded cannot set a study arm.
-code, j, _ = call("POST", "/v1/patients", clin_a, {"display_name": "Arm Probe", "date_of_birth": "1980-01-01", "pin": "4826", "study_arm": "intervention"})
+# Blinding (0.4.1): a clinic admin not marked unblinded cannot set a study arm;
+# the dev clinician is the study coordinator and can.
+code, j, _ = call("POST", "/v1/patients", adm_a, {"display_name": "Arm Probe", "date_of_birth": "1980-01-01", "pin": "4826", "study_arm": "intervention"})
 check(f"a blinded admin cannot set a study arm -> {code}", code == 403 and j.get("code") == "blinded", json.dumps(j)[:160])
+code, j, _ = call("POST", "/v1/patients", clin_a, {"display_name": "Arm Coordinator", "date_of_birth": "1980-01-01", "pin": "4826", "study_arm": "control"})
+check(f"the study coordinator can set a study arm -> {code}", code == 201, json.dumps(j)[:160])
 pid_a, tid_a, pat_a = enrol(clin_a, "Blackbox Patient A", "4826")
 code, _, _ = call("POST", "/v1/alerts".replace("/v1/alerts", "/v1/me/alerts"), pat_a, {"kind": "not_well", "context": "bb"})
 assert code == 201, code
