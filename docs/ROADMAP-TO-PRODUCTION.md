@@ -2,7 +2,7 @@
 
 Release 0.3.2 · 10 December 2026
 
-This is every step left between today's demo and Thelivu running in many clinics with thousands of patients, owned and sold by the client. Steps are in the order to do them. Each one says **who**, **what**, **why**, **how**, **when** and **cost**. Costs are explained in `COSTS.md`.
+This is every step left between today's demo and Thelivu running in many clinics with thousands of patients, owned and sold by the client. Steps are in the order to do them. Each one says **who**, **what**, **why**, **how** and **when**; the money for each is in `COSTS.md` (Thelivu-Cost-Estimate.docx).
 
 Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Raktim or a hired engineer. **Clinical** = the SRM / SCARF clinical team. **Counsel** = a lawyer. **IEC** = the institutional ethics committee. **Clinic** = a subscribing clinic.
 
