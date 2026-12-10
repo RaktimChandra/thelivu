@@ -242,8 +242,9 @@ func run(ctx context.Context, api string, rounds, perRound int, out, apibin stri
 			}
 		}
 		all = append(all, st)
-		fmt.Printf("round %2d  %5.1fs  %5d requests  %6d trials  %3d alerts  checks %d/50  upload p95 %4.0fms  roster p95 %4.0fms  overview p95 %4.0fms  rss %3.0fMB\n",
-			r, st.Seconds, st.Requests, st.Trials, st.Alerts, st.Passed, st.P95ms["upload"], st.P95ms["roster"], st.P95ms["overview"], st.RSSMB)
+		fmt.Printf("round %2d %5.1fs %5d req %6d trials %3d alerts | checks %d/50 | peak p95: upload %4.0f roster %4.0f overview %4.0f page %4.0f owner %4.0f ms | burst p95: upload %4.0f roster %4.0f ms | rss %3.0fMB\n",
+			r, st.Seconds, st.Requests, st.Trials, st.Alerts, st.Passed, st.P95ms["peak_upload"], st.P95ms["peak_roster"], st.P95ms["peak_overview"],
+			st.P95ms["peak_patient_page"], st.P95ms["peak_owner_roster"], st.P95ms["upload"], st.P95ms["roster"], st.RSSMB)
 		for _, f := range st.Failed {
 			fmt.Println("   FAIL", f)
 		}
@@ -334,16 +335,18 @@ func (s *sim) call(group, method, path, tok string, body any) (int, []byte) {
 }
 
 type roundState struct {
-	start         time.Time
-	trials        int64
-	alertPatients sync.Map
-	alerts        int64
-	rosterCalls   int64
-	revoked       []string // tokens that must now fail
-	withdrawn     []string
-	signedOut     []string
-	enrolled      int64
-	uploaded      sync.Map // patient id -> trials this round
+	start           time.Time
+	trials          int64
+	alertPatients   sync.Map
+	alerts          int64
+	rosterCalls     int64
+	revoked         []string // tokens that must now fail
+	withdrawn       []string
+	signedOut       []string
+	enrolled        int64
+	uploaded        sync.Map // patient id -> trials this round
+	invoicesDue     int      // invoices the billing job should issue this round
+	backdateRefused *bool    // once every hospital is invoiced: moving a period back must be refused
 }
 
 func (s *sim) round(ctx context.Context, r, perRound int) (roundStats, error) {
@@ -439,7 +442,8 @@ func (s *sim) round(ctx context.Context, r, perRound int) (roundStats, error) {
 	if err := s.adminOps(ctx, r, rng, rs, own); err != nil {
 		return roundStats{}, err
 	}
-	if err := s.jobs(ctx, r); err != nil {
+	s.peakProbe(rng, rs, own, pool)
+	if err := s.jobs(ctx, r, rs, own); err != nil {
 		return roundStats{}, err
 	}
 	s.drainOutbox(ctx)
@@ -456,6 +460,83 @@ func (s *sim) round(ctx context.Context, r, perRound int) (roundStats, error) {
 	_ = s.owner.QueryRow(ctx, `select count(*) from pg_stat_activity`).Scan(&st.DBConns)
 	s.state = rs
 	return st, nil
+}
+
+// peakProbe measures what staff feel at the real evening peak. The burst above
+// packs about 600 patients' training into 15 seconds, roughly 30 times the real
+// rate, to stress the system. Here patients upload at about 150 answers a second
+// (7,000 daily patients, most training between 6 and 10 pm) while staff and the
+// owner open their pages one after another. The speed checks use these numbers.
+func (s *sim) peakProbe(rng *rand.Rand, rs *roundState, own string, pool []patientRow) {
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	picks := make([]patientRow, 64)
+	for i := range picks {
+		picks[i] = pool[rng.Intn(len(pool))]
+	}
+	go func() {
+		defer close(done)
+		t := time.NewTicker(333 * time.Millisecond)
+		defer t.Stop()
+		for i := 0; ; i++ {
+			select {
+			case <-stop:
+				return
+			case <-t.C:
+				p := picks[i%len(picks)]
+				go func() { atomic.AddInt64(&rs.trials, int64(s.uploadBatch(p, "peak_upload", 50))) }()
+			}
+		}
+	}()
+	for i := 0; i < 8; i++ {
+		c := s.clinics[rng.Intn(len(s.clinics))]
+		adm := s.staffTok(c.Admin, auth.RoleClinicAdmin, c.ID)
+		doc := s.staffTok(c.Clinicians[0], auth.RoleClinician, c.ID)
+		if code, _ := s.call("peak_roster", "GET", "/v1/patients?limit=2000", adm, nil); code == 200 {
+			atomic.AddInt64(&rs.rosterCalls, 1)
+		}
+		pid := c.Patients[rng.Intn(len(c.Patients))].ID
+		s.call("peak_patient_page", "GET", "/v1/patients/"+pid+"/progress?days=30", doc, nil)
+		s.call("peak_patient_page", "GET", "/v1/patients/"+pid+"/outcomes", doc, nil)
+		s.call("peak_patient_page", "GET", "/v1/patients/"+pid+"/activity?days=30", doc, nil)
+		s.call("peak_overview", "GET", "/v1/overview", own, nil)
+		if i%2 == 0 {
+			if code, _ := s.call("peak_owner_roster", "GET", "/v1/patients?limit=2000", own, nil); code == 200 {
+				atomic.AddInt64(&rs.rosterCalls, 1)
+			}
+		}
+	}
+	close(stop)
+	<-done
+	time.Sleep(2 * time.Second) // let the last uploads finish
+}
+
+// uploadBatch sends one block of n answers and returns how many were stored.
+func (s *sim) uploadBatch(p patientRow, group string, n int) int {
+	session := newID()
+	now := time.Now().UTC()
+	var trials []map[string]any
+	for i := 0; i < n; i++ {
+		ok := i%4 != 0
+		outcome := "correct"
+		if !ok {
+			outcome = "wrong"
+		}
+		trials = append(trials, map[string]any{"event_id": newID(), "session_id": session, "module_id": "d2_sort_deliveries",
+			"module_version": "1.0.0", "theme_id": "post", "level": 3, "index": i, "practice": false, "outcome": outcome,
+			"correct": ok, "rt_ms": 700 + (i*37)%1500, "t_onset_ms": 100, "soft_goal_ms": 2500, "stair_success": ok,
+			"stimulus": map[string]any{"n": i}, "response": map[string]any{"r": i % 3},
+			"recorded_at": now.Add(time.Duration(i-n) * time.Second).Format(time.RFC3339), "schema_version": "1.1"})
+	}
+	code, body := s.call(group, "POST", "/v1/telemetry/trials:batch", s.patientTok(p), map[string]any{"trials": trials})
+	if code != 200 {
+		return 0
+	}
+	var r struct {
+		Inserted int `json:"inserted"`
+	}
+	_ = json.Unmarshal(body, &r)
+	return r.Inserted
 }
 
 func runPool(tasks []func(), workers int) {
@@ -594,11 +675,27 @@ func (s *sim) adminOps(ctx context.Context, r int, rng *rand.Rand, rs *roundStat
 	return nil
 }
 
-// jobs: the billing job (one hospital's period starts today) and the hourly missed-days check.
-func (s *sim) jobs(ctx context.Context, r int) error {
-	c := s.clinics[(r*3)%len(s.clinics)]
-	if _, err := s.owner.Exec(ctx, `update billing_accounts set next_period_start = (now() at time zone 'Asia/Kolkata')::date where clinic_id = $1`, c.ID); err != nil {
-		return err
+// jobs: the billing job and the hourly missed-days check. In the first rounds one
+// hospital's contract starts today, so the job must issue exactly one invoice. Once
+// every hospital is invoiced, the owner (by mistake) tries to move a hospital's next
+// period back to today: the API must refuse, and the job must issue nothing.
+func (s *sim) jobs(ctx context.Context, r int, rs *roundState, own string) error {
+	var fresh string
+	err := s.owner.QueryRow(ctx, `select b.clinic_id from billing_accounts b join clinics c on c.id = b.clinic_id
+		where c.name like 'Hospital %' and not exists (select 1 from invoices i where i.clinic_id = b.clinic_id) order by c.name limit 1`).Scan(&fresh)
+	if err == nil {
+		if _, err := s.owner.Exec(ctx, `update billing_accounts set next_period_start = (now() at time zone 'Asia/Kolkata')::date where clinic_id = $1`, fresh); err != nil {
+			return err
+		}
+		rs.invoicesDue = 1
+	} else {
+		c := s.clinics[r%len(s.clinics)]
+		body := map[string]any{"legal_name": c.Name, "address": "Synthetic address", "state_code": "33", "gstin": "", "billing_email": "",
+			"monthly_fee_paise": 2000000, "cycle_months": 1, "gst_bp": 1800, "patient_limit": 1200,
+			"next_period_start": time.Now().Format("2006-01-02")}
+		code, _ := s.call("billing", "PUT", "/v1/billing/accounts/"+c.ID, own, body)
+		refused := code == 409
+		rs.backdateRefused = &refused
 	}
 	cmd := exec.Command(s.apibin, "billing", "-apply")
 	cmd.Env = append(os.Environ(), "THELIVU_DATABASE_URL="+os.Getenv("THELIVU_SIM_APP_DB"), "THELIVU_PORTAL_URL=https://portal.sim.test")

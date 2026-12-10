@@ -263,19 +263,24 @@ func (s *sim) checks(ctx context.Context, r int, st roundStats, firstRSS float64
 		and daterange(a.period_start, a.period_end, '[]') && daterange(b.period_start, b.period_end, '[]')`)
 	add("C39", "no period is invoiced twice", n == 0, "%d overlaps", n)
 	m = q(`select count(*) from invoices where created_at >= $1`, since)
-	add("C40", "the billing job issued this round's invoice", m == 1, "%d issued", m)
+	if rs.backdateRefused != nil {
+		add("C40", "billing job: nothing due, nothing issued; moving a period back over an invoice is refused", m == 0 && *rs.backdateRefused, "%d issued, refused %v", m, *rs.backdateRefused)
+	} else {
+		add("C40", "billing job issued exactly the invoice that was due", m == int64(rs.invoicesDue), "%d issued, %d due", m, rs.invoicesDue)
+	}
 	_, err = s.owner.Exec(ctx, `update invoices set total_paise = total_paise + 1 where id = (select id from invoices order by created_at desc limit 1)`)
 	add("C41", "an issued invoice cannot be altered, even by the database owner", err != nil, "update succeeded")
 	n = q(`select count(*) from billing_accounts b where b.patient_limit is not null and
 		(select count(*) from patients p where p.clinic_id = b.clinic_id and p.status in ('active', 'paused')) > b.patient_limit`)
 	add("C42", "no hospital is above its patient limit", n == 0, "%d", n)
 
-	// ---------------- speed and health (a 2-core machine running the API, the database and this load together)
-	add("C43", "upload p95 under 500 ms", st.P95ms["upload"] < 500, "%.0f ms", st.P95ms["upload"])
-	add("C44", "hospital roster (1,000 patients) p95 under 1.5 s", st.P95ms["roster"] < 1500, "%.0f ms", st.P95ms["roster"])
-	add("C45", "overview p95 under 1.5 s", st.P95ms["overview"] < 1500, "%.0f ms", st.P95ms["overview"])
-	add("C46", "owner roster (first 2,000 of 10,000) p95 under 3 s", st.P95ms["owner_roster"] < 3000, "%.0f ms", st.P95ms["owner_roster"])
-	add("C47", "patient page p95 under 800 ms", st.P95ms["patient_page"] < 800, "%.0f ms", st.P95ms["patient_page"])
+	// ---------------- speed at the real evening peak (one 2-core machine runs the API,
+	// the database and this load generator together; production has them apart)
+	add("C43", "upload p95 under 500 ms at peak", st.P95ms["peak_upload"] < 500, "%.0f ms", st.P95ms["peak_upload"])
+	add("C44", "hospital roster (1,000 patients) p95 under 1 s at peak", st.P95ms["peak_roster"] < 1000, "%.0f ms", st.P95ms["peak_roster"])
+	add("C45", "overview p95 under 1.5 s at peak", st.P95ms["peak_overview"] < 1500, "%.0f ms", st.P95ms["peak_overview"])
+	add("C46", "owner roster (first 2,000 of 10,000) p95 under 3 s at peak", st.P95ms["peak_owner_roster"] < 3000, "%.0f ms", st.P95ms["peak_owner_roster"])
+	add("C47", "patient page p95 under 800 ms at peak", st.P95ms["peak_patient_page"] < 800, "%.0f ms", st.P95ms["peak_patient_page"])
 	add("C48", "no server errors or dropped connections", s.s5xx == 0, "%d", s.s5xx)
 	code, _ = s.call("check", "GET", "/readyz", "", nil)
 	add("C49", "ready, with database connections within limits", code == 200 && st.DBConns < 90, "readyz %d, %d connections", code, st.DBConns)

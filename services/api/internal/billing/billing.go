@@ -187,6 +187,15 @@ func PutAccount(ctx context.Context, tx pgx.Tx, clinicID string, a AccountIn) er
 	var next *string
 	if a.NextPeriodStart != nil && *a.NextPeriodStart != "" {
 		next = a.NextPeriodStart
+		// The next period may not start on a day that is already invoiced.
+		var last *string
+		if err := tx.QueryRow(ctx, `select to_char(max(period_end), 'YYYY-MM-DD') from invoices
+			where clinic_id = $1 and status <> 'void'`, clinicID).Scan(&last); err != nil {
+			return err
+		}
+		if last != nil && *next <= *last {
+			return fmt.Errorf("%w: days up to %s are already invoiced; the next period can start on the day after, or void that invoice first", ErrNotReady, *last)
+		}
 	}
 	var email *string
 	if a.BillingEmail != "" {
@@ -301,7 +310,14 @@ func Issue(ctx context.Context, tx pgx.Tx, clinicID string, today time.Time) (In
 	if err != nil {
 		return inv, err
 	}
+	var overlap bool
+	if err := tx.QueryRow(ctx, `select exists (select 1 from invoices where clinic_id = $1 and status <> 'void' and period_end >= $2)`,
+		clinicID, start(b.next, today)).Scan(&overlap); err != nil {
+		return inv, err
+	}
 	switch {
+	case overlap:
+		return inv, fmt.Errorf("%w: the next period is already invoiced; check the clinic's next period start", ErrNotReady)
 	case b.fee == 0:
 		return inv, fmt.Errorf("%w: set this clinic's monthly fee first", ErrNotReady)
 	case strings.TrimSpace(b.legal) == "" || strings.TrimSpace(b.addr) == "" || b.state == "":
@@ -510,4 +526,13 @@ func IssueAndNotify(ctx context.Context, tx pgx.Tx, clinic string, today time.Ti
 		}
 	}
 	return inv, nil
+}
+
+// start is the first day of the next invoice: the account's next period start, or
+// today for a clinic's first invoice.
+func start(next *time.Time, today time.Time) time.Time {
+	if next != nil {
+		return next.UTC()
+	}
+	return today
 }

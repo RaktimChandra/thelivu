@@ -127,6 +127,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
 	case errors.As(err, &pg) && pg.Code == "55000":
 		httpx.Problem(w, r, http.StatusConflict, "Erased", "this patient's data was erased and cannot be changed")
+	case errors.As(err, &pg) && pg.Code == "23P01":
+		httpx.Problem(w, r, http.StatusConflict, "Already invoiced", pg.Message)
 	case errors.As(err, &pg) && pg.Code == "53400":
 		httpx.JSON(w, http.StatusConflict, map[string]any{"type": "about:blank", "title": "Patient limit reached", "status": 409,
 			"code": "patient_limit", "detail": pg.Message + "; withdraw a patient or ask Thelivu to raise the limit"})

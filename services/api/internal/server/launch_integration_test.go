@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -61,7 +62,7 @@ func TestIntegrationLaunch(t *testing.T) {
 	owner, err := pgx.Connect(ctx, ownerURL)
 	must(t, err)
 	defer owner.Close(ctx)
-	for _, f := range []string{"0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -520,6 +521,16 @@ func TestIntegrationLaunch(t *testing.T) {
 			if a["clinic_id"] == clinicA && (a["next_period_start"] == nil || a["outstanding_paise"].(float64) != 0) {
 				t.Fatalf("after one paid invoice: %v", a)
 			}
+		}
+		// The next period cannot be moved back into invoiced days (found by the simulation).
+		back := acct("33", "", 500000, 3, nil)
+		back["next_period_start"] = time.Now().Format("2006-01-02")
+		if code, out := call("PUT", "/v1/billing/accounts/"+clinicA, tokRoot, back); code != 409 || !strings.Contains(fmt.Sprint(out["detail"]), "already invoiced") {
+			t.Fatalf("moving the period back over an invoice: %d %v", code, out)
+		}
+		if _, err := owner.Exec(ctx, `insert into invoices (clinic_id, number, period_start, period_end, subtotal_paise, total_paise, gst_bp, seller, buyer, issued_on, due_on)
+			select clinic_id, 'TLV/9999/99999', period_start, period_end, 1, 1, 0, '{}', '{}', issued_on, due_on from invoices where id = $1`, id); err == nil {
+			t.Fatal("the database must refuse a second invoice for the same days")
 		}
 		// Patient limit: clinic A has 1 patient; a limit of 1 refuses the second.
 		one := 1

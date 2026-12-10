@@ -10,7 +10,7 @@
 3. The games get harder when you do well and easier when they are hard. Getting some wrong is normal and part of the training.
 4. Answer the short questions about the tips. They help your care team.
 
-**If you feel unwell**, press **"I'm not feeling well"**. Your clinic is told. **In an emergency, call your doctor or 112. The app does not call anyone.**
+**If you feel unwell**, press **"I'm not feeling well"**. Your clinic is told, and the app offers a call to Tele-MANAS (14416, free, 24 hours). **If you are in danger, call 112. The app does not call anyone for you.**
 
 **No internet?** Keep playing. The app saves and sends your results later.
 

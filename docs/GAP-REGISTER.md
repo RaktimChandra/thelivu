@@ -1,6 +1,6 @@
 # THL-GAP-001 · Gap register: 200 things still between Thelivu and years of daily use
 
-Release 0.4.0 · 10 December 2026 · written to be critical, including about work already done.
+Release 0.4.1 · 10 December 2026 · written to be critical, including about work already done.
 
 ## How this list was made
 
@@ -36,7 +36,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-011 | Two patients sharing one phone (common in families) | Today one sign-in per phone at a time; switching is clumsy and risks mixing data | P2 | Dev, Clinical |
 | G-012 | Recorded voice instructions in Tamil, Hindi and English (about 300 clips each) | The phone's own voices sound robotic; some phones have no Tamil or Hindi voice | P1 | Clinical, Owner |
 | G-013 | Licensed or validated face photos for the social-cognition tasks | Research-licence face sets cannot be used commercially; synthetic faces need rater validation (ADR-0005) | P1 | Clinical, Counsel |
-| G-014 | Native-speaker clinical review of every Tamil and Hindi string in the app | A wrong or stigmatising word in a mental-health app costs trust | P0 | Clinical |
+| G-014 | Native-speaker clinical review of every Tamil and Hindi string | Review workbook of all 548 strings, side by side with columns for reviewers: `tools/i18n/review_sheet.py` (in the delivery). The review itself is the clinical team's | P0 | Clinical |
 | G-015 | Usability test with 5–8 real patients, including low literacy, low vision and tremor | Designs that work for us may confuse patients; the main risk to adherence | P0 | Clinical, Dev |
 | G-016 | Screen reader (TalkBack) and large-font support checked | Visually impaired patients cannot use it | P2 | Dev |
 | G-017 | Colour-blind-safe check of every game | Some tasks may depend on colours a patient cannot tell apart | P2 | Dev |
@@ -48,7 +48,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-024 | App size and first-launch time measured on a slow phone | A large download over mobile data puts people off at enrolment | P1 | Dev |
 | G-025 | Visible credits for fonts and Twemoji graphics (CC-BY 4.0 needs attribution) in the app's About screen | Licence breach if the attribution is only in the repository | P1 | Dev |
 | G-026 | Play listing, data-safety form, content rating, health-app declarations | Rejected or removed listing; health apps get extra review | P1 | Owner, Dev |
-| G-027 | Distribution for the pilot without Play (signed APK, install help) | Installing APKs needs "unknown sources", which patients find alarming | P0 | Dev, Clinic |
+| G-027 | ✅ Distribution for the pilot without Play | `operations/PILOT-INSTALL.md`: checked APK, per-brand steps, battery settings, shared phones | — | Dev, Clinic |
 | G-028 | Rooted-device and tamper checks | Low risk here; only if cheating or data tampering appears | P3 | Dev |
 | G-029 | The 21 tasks' difficulty thresholds confirmed by the clinical team (decisions D1–D7) | Defaults are ours, not clinically owned | P0 | Clinical |
 | G-030 | Strategy prompts and daily-life questions validated with patients | If patients misunderstand them, the transfer outcome is noise | P1 | Clinical |
@@ -60,12 +60,12 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 |---|---|---|---|---|
 | G-032 | Monthly partitioning of `trials`, `events` and `audit_log` | 600+ million rows a year: slow deletes, slow backups, index bloat, painful migrations | P2 | Dev |
 | G-033 | Archiving raw trials older than the study needs to cheap storage | Database cost grows every month without limit | P2 | Dev, Owner |
-| G-034 | Streaming research and patient exports (today they build the whole answer in memory) | Exports of months of data hit the 30-second write timeout or run out of memory | P2 | Dev |
-| G-035 | A load test at the target: 7,000 daily patients, an evening peak, a year of data | We tested 2,000 patients and 7.2 million trials. The target is about 100 times more data | P1 | Dev |
+| G-034 | Streaming research and patient exports | 0.4.1 removed the full-table scans (46 s → 2 s for a day at 10,000 patients) and stops at the limit; very large exports still build in memory | P2 | Dev |
+| G-035 | ✅ (partly) Load test at the target | 0.4.1 simulation: 10 hospitals, 10,000 patients, about 5 million answers, 50 rounds × 50 checks (`testing/SIMULATION-REPORT.md`). Still open: a year of data (600+ million rows) and separate database and API servers | P2 | Dev |
 | G-036 | A connection pooler (PgBouncer or RDS Proxy) | Each API instance opens 20 connections; with several instances and jobs PostgreSQL runs out | P2 | Dev |
 | G-037 | A read replica for the owner's views, exports and research | Heavy reads slow down patients' uploads in the evening peak | P2 | Dev |
 | G-038 | Point-in-time recovery (continuous WAL archiving); today it is a nightly dump | A failure at 9 pm loses a day of 5,000 patients' training | P1 | Dev |
-| G-039 | A restore drill on the real host, timed and written down | Backups nobody has restored are a hope, not a backup | P0 | Dev |
+| G-039 | ✅ (drill) Restore drill | Done on the 10,000-patient simulation database, timed (`testing/SIMULATION-REPORT.md`). Repeat on the real host before the pilot (DEPLOYMENT §6f) | P0 (host) | Dev |
 | G-040 | A disaster-recovery plan in a second region (Hyderabad), with a target downtime | A regional outage stops every clinic | P3 | Dev, Owner |
 | G-041 | Practice for zero-downtime migrations on large tables | Adding a column or index to a 600-million-row table locks it during clinic hours | P2 | Dev |
 | G-042 | Rotation of the token-signing key without signing everyone out (key IDs) | A suspected leak forces every patient to re-enter their PIN at once | P2 | Dev |
@@ -81,7 +81,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-052 | Automatic dependency-update pull requests (Go, npm, Godot) | Updates pile up until one is urgent | P2 | Dev |
 | G-053 | An API versioning policy (how long an old app version keeps working) | Breaking changes strand patients on old apps | P1 | Dev |
 | G-054 | ✅ Missed-days alerts could run twice at once on two instances | Duplicate alerts. Fixed: advisory lock | — | Dev |
-| G-055 | ✅ Two billing jobs at once could invoice a period twice | Fixed: the job re-checks the period under a row lock (tested) | — | Dev |
+| G-055 | ✅ Two billing jobs at once could invoice a period twice; and (found by the simulation) moving a clinic's next period back over an invoiced period made the job bill those days again | Fixed: row lock and re-check in the job; the API refuses such a date; the database refuses any second invoice for the same days (migration 0013) | — | Dev |
 | G-056 | ✅ A password reset did not end a sign-in issued in the same second | Fixed: sign-ins end from the next second | — | Dev |
 | G-057 | Email bounce and complaint handling (SES requires it) | Sending to dead addresses gets the account suspended; alerts stop | P1 | Dev |
 | G-058 | A visible warning when the email outbox has failures | Alert emails failing silently for days | P1 | Dev |
@@ -108,7 +108,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-074 | Monthly clinic report (PDF) for the clinic head | Clinic leaders cannot show value to their management; renewals suffer | P2 | Dev |
 | G-075 | Need-to-know access: a therapist sees only their assigned patients | In a 50-staff hospital everyone sees every patient; poor practice under DPDP and the Mental Healthcare Act | P1 | Dev, Counsel |
 | G-076 | Read-only roles (researcher, auditor, supervisor) | People get admin rights just to look | P2 | Dev |
-| G-077 | Study blinding: the patient list shows the study arm to all staff | Assessors who see the arm can bias a randomised trial | P0 (study) | Dev, Clinical |
+| G-077 | ✅ Study blinding | Fixed in 0.4.1: arms are shown to, and set by, only staff a clinic admin marks as unblinded (the study coordinator); blinded exports leave the arm out | — | Dev |
 | G-078 | Paging on the alerts, audit and invoice pages | Thousands of rows load at once | P2 | Dev |
 | G-079 | Roster figures past the first 2,000 patients count only loaded rows | The owner's totals on the Patients page are partial past 2,000 (the Overview is complete) | P2 | Dev |
 | G-080 | Portal in Tamil and Hindi | Some staff (nurses, community workers) prefer it | P3 | Dev, Clinical |
@@ -138,9 +138,9 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-098 | Single sign-on with hospitals' Google Workspace or Microsoft accounts | Large hospitals require it; staff leaving the hospital keep Thelivu access | P2 | Dev |
 | G-099 | Periodic access review (list of staff not signed in for 90 days, disable prompts) | Accounts of staff who left stay active | P1 | Dev, Clinic |
 | G-100 | Separate owner roles: support, billing, full admin | Today every owner account can see every patient and change everything; least privilege fails | P1 | Dev |
-| G-101 | Should the owner see identifiable patient data at all? Today the owner sees names across clinics | Under DPDP the clinic is likely the data fiduciary and the owner its processor; a processor should see the minimum. Counsel must decide; the safer design shows the owner pseudonyms only | P0 | Counsel, Dev |
+| G-101 | ✅ (software) Should the owner see identifiable patient data? | Since 0.4.1 the owner sees pseudonyms (P-xxxxxxxx) by default, not names and not Thelivu IDs (which hold name letters and birth day); names only if the owner switches them on, audited. **Counsel still decides** whether that switch may ever be used | P0 (Counsel) | Counsel |
 | G-102 | Break-glass access: the owner opening a patient record is flagged and reviewed | Owner access to patient data goes unreviewed | P1 | Dev |
-| G-103 | Patients under 18: no age check or guardian consent flow at enrolment | DPDP requires verifiable parental consent for children; adolescents with early psychosis may be enrolled | P0 | Counsel, Dev |
+| G-103 | ✅ (software) Patients under 18 | Since 0.4.1 enrolment of anyone under 18 needs the parent's or guardian's name, relationship and recorded consent. **Counsel confirms** the consent form and any limits on monitoring children | P0 (Counsel) | Counsel, Dev |
 | G-104 | Mental Healthcare Act 2017 review: confidentiality, nominated representatives, capacity | Consent from a patient who lacks capacity at that moment | P0 | Counsel, Clinical |
 | G-105 | External penetration test by a CERT-In empanelled auditor | Hospitals and insurers ask for the report | P1 | Owner |
 | G-106 | Security review of every `security definer` database function by a second person | One mistake there bypasses per-clinic isolation | P1 | Dev |
@@ -149,7 +149,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-109 | Encrypted backups with the key held separately, and a tested key-recovery procedure | Leaked backup = full data leak; lost key = no restore | P1 | Dev |
 | G-110 | Data processing agreements with AWS and the email provider on file | DPDP needs contracts with processors | P1 | Owner, Counsel |
 | G-111 | DPIA updated for email alerts, billing and the owner's access | The DPIA covers 0.3.2 only | P1 | Dev, Counsel |
-| G-112 | A published grievance officer and contact, and a 90-day grievance process | DPDP rule 14 | P0 | Owner |
+| G-112 | A published grievance officer and contact, and a 90-day grievance process | Draft process written: `legal/GRIEVANCE-PROCESS.md`. The owner names the officer and publishes the contact | P0 | Owner |
 | G-113 | Breach drill: practise the 6-hour CERT-In and DPDP notifications once | The first breach is the first rehearsal | P1 | Owner, Dev |
 | G-114 | Retention job scheduled with the agreed period | Withdrawn patients' identifiers kept indefinitely | P1 | Owner, Dev |
 | G-115 | Consent withdrawal reflected in exports already sent (tracking who received which data) | A patient withdraws research consent after data went to a collaborator | P2 | Clinical, Dev |
@@ -189,18 +189,18 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-139 | Registration of the study with the Clinical Trials Registry of India | Journals and regulators expect it | P0 (study) | Clinical |
 | G-140 | Comparison of the 21 tasks with a standard battery (MATRICS-type) | Clinicians cannot interpret task levels against known scales | P2 | Clinical |
 | G-141 | Indian norms by age and education for task performance | "Is level 5 good for a 45-year-old with 8 years of schooling?" has no answer | P2 | Clinical |
-| G-142 | A written clinical interpretation guide (what a plateau or a drop means, what to do) | Each clinician reads the charts differently | P1 | Clinical |
-| G-143 | Adverse-event reporting process (distress during or after training) | Events are not captured; required in a study and for a device | P0 | Clinical |
-| G-144 | A named psychiatrist signs off the clinical content and each release that changes it | No accountable clinical owner | P0 | Clinical, Owner |
-| G-145 | Protocol for patients in acute relapse (pause training, who decides) | Training during an acute episode may distress | P0 | Clinical |
-| G-146 | Suicide-risk pathway: "not feeling well" is not a crisis service | Patients may treat the button as an emergency line; the app says it is not, and the clinic must have a pathway | P0 | Clinical |
+| G-142 | A written clinical interpretation guide (what a plateau or a drop means, what to do) (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Each clinician reads the charts differently | P1 | Clinical |
+| G-143 | Adverse-event reporting process (distress during or after training) (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Events are not captured; required in a study and for a device | P0 | Clinical |
+| G-144 | A named psychiatrist signs off the clinical content and each release that changes it (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | No accountable clinical owner | P0 | Clinical, Owner |
+| G-145 | Protocol for patients in acute relapse (pause training, who decides) (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Training during an acute episode may distress | P0 | Clinical |
+| G-146 | Suicide-risk pathway: "not feeling well" is not a crisis service (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Patients may treat the button as an emergency line; the app says it is not, and the clinic must have a pathway | P0 | Clinical |
 | G-147 | Cultural and language adaptation study of the tasks | Tasks designed elsewhere may not fit rural Tamil Nadu | P2 | Clinical |
 | G-148 | Inter-rater validation of the face sets (synthetic faces) | Emotion tasks measure the wrong thing if faces are ambiguous | P1 | Clinical |
-| G-149 | Data-monitoring plan for the study (who looks at safety data, how often) | Required by ethics committees for trials | P0 (study) | Clinical |
+| G-149 | Data-monitoring plan for the study (who looks at safety data, how often) (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Required by ethics committees for trials | P0 (study) | Clinical |
 | G-150 | Pre-registered analysis plan for the outcomes | Results questioned later | P1 | Clinical |
 | G-151 | Plan for publishing results (positive or not) | Selective reporting | P2 | Clinical |
 | G-152 | Clinician training and competence record (who was trained, when) | Untrained users misread data | P1 | Owner, Clinic |
-| G-153 | Contraindications and exclusions written down (e.g. severe visual impairment, acute psychosis) | Wrong patients enrolled | P0 | Clinical |
+| G-153 | Contraindications and exclusions written down (e.g. severe visual impairment, acute psychosis) (draft written: `clinical/CLINICAL-SAFETY-SOPS-DRAFT.md`, needs sign-off) | Wrong patients enrolled | P0 | Clinical |
 | G-154 | Post-market surveillance plan (complaints and incidents trended) | Needed if a device; good practice anyway | P2 | Owner, Clinical |
 | G-155 | Clinical-claims review of every marketing item before use | One brochure line can make it a regulated device | P1 | Counsel |
 
@@ -248,7 +248,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-183 | At least two engineers who know the system | One person's illness stops fixes; the "bus factor" is one | P1 | Owner |
 | G-184 | Support staff (one person per 5–10 clinics to start) | The developer answers support and stops building | P1 | Owner |
 | G-185 | A status page for clinics | Clinics phone during an outage | P2 | Dev |
-| G-186 | Cost alerts on the cloud account | A runaway bill found at month end | P0 | Owner |
+| G-186 | Cost alerts on the cloud account | Steps written: DEPLOYMENT §6e. Do them the day the account opens | P0 | Owner |
 | G-187 | A release calendar and change process (tested on staging, two phones, staged Play rollout) | Untested releases reach all clinics at once | P1 | Dev |
 | G-188 | Customer-success check-ins per clinic (monthly) | Silent churn | P2 | Owner |
 | G-189 | Yearly review of every document (legal, DPIA, playbooks) | Documents drift from the product | P2 | Owner |
@@ -265,7 +265,7 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 | G-195 | Upgrade test: the previous app version against the new API, every release | Old apps break silently (G-005) | P1 | Dev |
 | G-196 | Midnight and month-end tests in India time (training across midnight, invoices on 31 March) | Wrong day or financial year | P1 | Dev |
 | G-197 | Email delivery tested to Gmail, Outlook and two hospital mail servers | Alerts land in spam at a hospital | P1 | Dev |
-| G-198 | Translation tests on real phones (Tamil and Hindi text shaping in every screen) | Broken conjuncts on some phones | P0 | Dev, Clinical |
+| G-198 | Tamil and Hindi text on real phones | Web-build screenshots of every screen in Tamil and Hindi are ready for reviewers (`tools/i18n/screens.py`); Android shapes text with its own engine, so real phones are still needed | P0 | Dev, Clinical |
 | G-199 | An accountant checks three sample invoices (same state, other state, no GSTIN) | Tax errors on real invoices | P0 (first invoice) | Owner |
 | G-200 | A test of the whole onboarding playbook with the pilot clinic, timed | The playbook's 2-hour estimate is a guess | P0 | Owner, Clinic |
 
@@ -273,13 +273,11 @@ Items marked ✅ were found during this review and fixed in 0.4.0. They are list
 
 ## The P0 items: what must happen before the pilot
 
-35 items are still P0. Grouped by who does them:
+After release 0.4.1 the **engineering** P0 items are done except those that need real phones (G-001, G-198). Drafts exist for the clinical procedures (G-142 to G-146, G-149, G-153), the grievance process (G-112) and the translation review (G-014); they need the clinical team's and counsel's sign-off. What remains is theirs and the owner's:
 
 | Who | Items |
 |---|---|
-| **Owner** | G-112 grievance officer · G-130 accountant confirms GST · G-156 legal entity · G-157 IP agreement · G-166 domain and business email · G-170 funding · G-181 hosting · G-186 cloud cost alerts · G-199 accountant checks sample invoices · G-200 onboarding rehearsal |
-| **Counsel** | G-101 owner's access to identifiable data · G-103 patients under 18 · G-104 Mental Healthcare Act · G-136 medical-device status · G-160 review of the seven templates · G-163 face-database licence |
-| **Clinical** | G-014 Tamil/Hindi review · G-015 and G-192 patient usability · G-029 difficulty thresholds · G-139 trial registry · G-143 adverse events · G-144 named clinical sign-off · G-145 relapse protocol · G-146 suicide-risk pathway · G-149 data monitoring · G-153 exclusions · G-173, G-174 guides · G-191 clinician acceptance testing |
-| **Dev** | G-001 real phones · G-027 pilot installation · G-039 restore drill · G-077 study blinding · G-198 Tamil/Hindi text on phones, plus the software side of G-101 and G-103 once Counsel decides |
-
-The Dev items are about two to three weeks of work. The rest are decisions, clinical work, legal work and accounts, and most of them can run in parallel.
+| **Owner** | G-112 name the grievance officer · G-130 accountant confirms GST · G-156 legal entity · G-157 IP agreement · G-166 domain and business email · G-170 funding · G-181 hosting · G-186 cost alerts (steps written) · G-199 accountant checks sample invoices · G-200 onboarding rehearsal |
+| **Counsel** | G-101 may the owner ever see names · G-103 the guardian consent form · G-104 Mental Healthcare Act · G-136 medical-device status · G-160 review of the seven templates · G-163 face-database licence |
+| **Clinical** | G-014 review the 548 strings (workbook ready) · G-015 and G-192 patient usability · G-029 difficulty thresholds · G-139 trial registry · G-143, G-144, G-145, G-146, G-149, G-153 sign the drafted procedures · G-173, G-174 guides · G-191 clinician acceptance testing |
+| **Dev, with phones** | G-001 the 69-check phone plan on real low-end phones · G-198 Tamil and Hindi text on those phones · G-039 repeat the restore drill on the real host |

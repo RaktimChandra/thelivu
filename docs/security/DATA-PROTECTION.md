@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Current as of 10 Dec 2026 (API 2.8.0, migrations 0001–0010, app 0.3.2) |
+| Status | Current as of 10 Dec 2026 (API 2.9.0, migrations 0001–0013, app 0.3.2) |
 | Owner | Raktim Chandra (engineering) · data-protection decisions: SRM MCH&RC / SCARF study team and the operator's counsel |
 | Scope | Patient app (Android), clinic portal (web), API, PostgreSQL, research export |
 
@@ -92,6 +92,12 @@ Acknowledging a notice is not consent; only the ticked choices and the signed fo
 - **Billing data** (legal names, addresses, GSTINs, fees) is business data of clinics, not patient data. Only the owner changes it; a clinic admin reads their own. Issued invoices cannot be changed by any database role.
 - **Email provider** (for example Amazon SES, Mumbai) is a processor: list it in the data processing agreement and the notice (GAP G-110).
 - **Idle sign-out:** the portal signs out real accounts after 15 minutes without activity, with a one-minute warning.
+
+## 5d. Blinding, the owner's pseudonymous view and patients under 18 (0.4.1)
+
+- **Owner sees pseudonyms.** By default the owner's accounts see each patient as `P-` and eight characters derived from the internal ID: not the name, and not the Thelivu ID (which holds the first letters of the name and the day and month of birth so patients can remember it). Search works on the pseudonym only. The owner can switch names on (audited); counsel decides whether that is ever allowed (GAP G-101).
+- **Blinding.** Study arms are visible to, and settable by, only staff a clinic admin marks as unblinded; exports by blinded staff leave the arm out; every change is audited.
+- **Under 18.** Enrolment of a person under 18 on the day of enrolment requires the parent's or lawful guardian's name and relationship, and the enrolling staff member's confirmation that consent was recorded (DPDP Act s.9). The database refuses a minor's record without them.
 
 ## 6. Research use and model training
 

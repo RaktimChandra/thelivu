@@ -135,6 +135,14 @@ Without `-apply` the command only lists clinics that are due. A clinic whose det
 
 Invoice numbers run without gaps within each Indian financial year (`TLV/2627/00001`). An issued invoice can never be edited or deleted, by anyone, including someone with direct database access: a mistake is **voided** with a reason and a new invoice issued. Show your accountant one invoice before the first real one goes out.
 
+## 6e. Cloud cost alerts (the day the account is opened)
+
+**What:** a monthly budget with email alerts. **Why:** a misconfigured resource or an attack can run up a bill in days (GAP G-186). **How (AWS):** Billing and Cost Management → Budgets → Create budget → Cost budget, monthly, amount = the expected hosting cost plus 30% (for the pilot about ₹10,000) → alerts at 80% of actual and 100% of forecast → two email addresses (owner and engineer). Also turn on Cost Anomaly Detection with an email subscription. **When:** before the first server is started.
+
+## 6f. Restore drill (before the pilot, then every 3 months)
+
+`tools/sim/run.sh` ends with a timed drill on the 10,000-patient simulation database: dump, restore into a new database, compare row counts, and confirm row-level security still hides everything from the API role without a clinic. Results: `docs/testing/SIMULATION-REPORT.md`. On the real host, repeat the same steps against a copy of last night's backup (§5), never against the live database, and write the times in the support list (GAP G-039).
+
 ## 7. Scaling
 
 - The API is stateless: `docker compose up -d --scale api=3` and Caddy load-balances across them.

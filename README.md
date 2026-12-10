@@ -20,12 +20,12 @@
 | Part | Path | Status |
 | --- | --- | --- |
 | Patient app 0.3.2 (Godot 4.5, Android + web) | `apps/patient-app` | ✅ All 21 client tasks 1.A–7.C, privacy notice and choices (Tamil, Hindi, English), readiness check, strategy and transfer, block adaptation, clinic sync |
-| API 2.8.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 58 routes: auth with two-factor and password reset by email, telemetry, events, outcomes, activity timeline, consent, notices and agreements, erasure and retention, accounts, alerts with emails and missed-days alerts, overview totals, billing with GST invoices, audit, patient export, research export |
+| API 2.9.0 (Go 1.25, PostgreSQL 16 RLS) | `services/api` | ✅ 61 routes: study blinding, owner pseudonyms, guardian consent for minors, auth with two-factor and password reset by email, telemetry, events, outcomes, activity timeline, consent, notices and agreements, erasure and retention, accounts, alerts with emails and missed-days alerts, overview totals, billing with GST invoices, audit, patient export, research export |
 | Clinic portal | `apps/clinic-portal` | ✅ Owner overview (totals, 30-day trend, what needs attention), billing and printable invoices, forgotten-password flow, sign-out after 15 idle minutes, roster with server search past 2,000 (owner: every clinic), enrolment, progress, three outcomes, activity timeline, overrides, consent with representative and witness, erasure, accounts, alerts, staff, clinics, audit trail, two-factor, notices and agreements with acceptance gate |
 | Production hosting kit | `infra/production` | ✅ Caddy HTTPS + API + PostgreSQL + backups, verified in CI; needs a cloud account and domain |
 | Real human faces and voices | `tools/media` | ⏳ Faces drawn in-app until licensed photos are approved (CLIENT?-3) |
 
-Week-by-week history: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is left and who does it: [`docs/HANDOVER.md`](docs/HANDOVER.md), [`docs/ROADMAP-TO-PRODUCTION.md`](docs/ROADMAP-TO-PRODUCTION.md) and the 200-item [`docs/GAP-REGISTER.md`](docs/GAP-REGISTER.md). Running it: [`docs/operations/`](docs/operations) (deployment, clinic onboarding, support). Plain-language guides: [`docs/guides/`](docs/guides).
+Week-by-week history: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is left and who does it: [`docs/HANDOVER.md`](docs/HANDOVER.md), [`docs/ROADMAP-TO-PRODUCTION.md`](docs/ROADMAP-TO-PRODUCTION.md) and the 200-item [`docs/GAP-REGISTER.md`](docs/GAP-REGISTER.md). The 10,000-patient simulation: [`docs/testing/SIMULATION-REPORT.md`](docs/testing/SIMULATION-REPORT.md). Draft clinical safety procedures: [`docs/clinical/`](docs/clinical). Running it: [`docs/operations/`](docs/operations) (deployment, clinic onboarding, support). Plain-language guides: [`docs/guides/`](docs/guides).
 
 ## Repository map
 

@@ -3,6 +3,12 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-10 · P26 Engineering P0 items, the 10,000-patient simulation; release 0.4.1
+
+- **Built:** study blinding, the owner's pseudonymous view, guardian consent for patients under 18 (migration 0011, API 2.9.0); indexes and query rewrites for scale (0012); one invoice per period in the database (0013).
+- **Simulation:** 10 hospitals, 10,000 patients, 4.3 million seeded answers; 50 rounds × 50 checks against a real API and database, with a peak probe at the real evening rate and a timed restore drill. It found three slow queries and a double-billing defect; all fixed and re-run.
+- **Drafts for sign-off:** clinical safety procedures (exclusions, relapse, suicide-risk pathway, adverse events, data monitoring), grievance process, pilot installation guide; translation review workbook of all 548 patient-facing strings; Tamil and Hindi screenshot script.
+
 ## 2026-12-10 · P25 Launch features, playbooks and the gap register; release 0.4.0
 
 - **Built:** email outbox and worker (SMTP over TLS only), staff password reset by email, alert emails and missed-days alerts, owner Overview, billing with GST invoices, payments, voids and a patient limit, the daily billing job, roster search and paging on the server, idle sign-out. Migrations 0009–0010, API 2.8.0 (58 endpoints).

@@ -1,6 +1,6 @@
 # THL-HANDOVER-001 · What is left, who does it, why, how and when
 
-Release 0.4.0 · 10 December 2026 (Android app 0.3.2, unchanged) · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
+Release 0.4.1 · 10 December 2026 (Android app 0.3.2, unchanged) · the full step-by-step list to production is in ROADMAP-TO-PRODUCTION.md, costs in COSTS.md
 
 Everything that can be built and tested without your accounts, your money or the clinical and legal teams' decisions is done and tested. This list is the rest, in the order to do it. Each item says **who**, **why**, **how** and **when**.
 
@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.0 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.1 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.0` → **Create new tag: v0.4.0 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.0 (demo)`.
+2. **Choose a tag** → type `v0.4.1` → **Create new tag: v0.4.1 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.1 (demo)`.
 4. Description: paste the release notes from section L.
 5. **Attach binaries**: drag in `thelivu-demo-0.3.2.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.0 thelivu-demo-0.3.2.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.0 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.1 thelivu-demo-0.3.2.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.1 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,10 +187,22 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.4.0 (paste into the GitHub release)
+## L. Release notes for v0.4.1 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.0 (demo)
+Thelivu 0.4.1 (demo)
+
+New in 0.4.1 (server and portal; the Android app is 0.3.2, unchanged):
+- Study blinding: only staff marked as unblinded (the study coordinator) see or set study arms.
+- The owner sees patients as pseudonyms (P-xxxxxxxx) by default; names only if switched on, audited.
+- Patients under 18 need a parent's or guardian's name, relationship and recorded consent.
+- Speed at 10,000 patients: roster, overview and research export rewritten; new indexes (migrations 0012-0013).
+- Billing: a period can never be invoiced twice (found by the simulation).
+- Simulation of 10 hospitals and 10,000 patients, 50 rounds x 50 checks, with a timed restore drill.
+- Drafts for clinical safety procedures, the grievance process and pilot installation; a translation review workbook.
+- API 2.9.0 (61 endpoints), migrations 0011-0013.
+
+From 0.4.0:
 
 New in 0.4.0 (server and portal; the Android app is 0.3.2, unchanged):
 - Overview for the owner: totals per clinic, patients who played each of the last 30 days, and what needs attention (alerts waiting, low engagement, overdue invoices, plan limits).
