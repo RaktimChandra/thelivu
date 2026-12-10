@@ -363,7 +363,10 @@ func TestIntegrationLaunch(t *testing.T) {
 		if !regexp.MustCompile(`^P-[0-9A-F]{8}$`).MatchString(pseud) || first["display_name"] != "Patient "+pseud {
 			t.Fatalf("the owner sees a pseudonym, not the name or the Thelivu ID: %v", first)
 		}
-		if total := func() float64 { _, o := call("GET", "/v1/patients?q="+pseud, tokRoot, nil); return o["total"].(float64) }(); total != 1 {
+		if total := func() float64 {
+			_, o := call("GET", "/v1/patients?q="+pseud, tokRoot, nil)
+			return o["total"].(float64)
+		}(); total != 1 {
 			t.Fatal("the owner finds a patient by pseudonym")
 		}
 		_, audit := call("GET", "/v1/audit", tokRoot, nil)

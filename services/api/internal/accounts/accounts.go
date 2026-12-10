@@ -190,9 +190,9 @@ func OwnPasswordHash(ctx context.Context, tx pgx.Tx) (string, error) {
 // ---------------------------------------------------------------- patient accounts
 
 type PatientPatch struct {
-	Status   *string `json:"status"`   // active | paused | withdrawn
-	Language *string `json:"language"` // en | ta | hi
-	PIN      *string `json:"pin"`      // reset by the clinic when the patient forgets it
+	Status   *string `json:"status"`    // active | paused | withdrawn
+	Language *string `json:"language"`  // en | ta | hi
+	PIN      *string `json:"pin"`       // reset by the clinic when the patient forgets it
 	StudyArm *string `json:"study_arm"` // intervention | control | none; unblinded staff only (migration 0011)
 }
 
