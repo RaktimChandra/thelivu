@@ -20,7 +20,9 @@ trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm 
 # A throwaway backup key, made with the backup image's own age.
 docker compose build backup
 mkdir -p backups
-docker compose run --rm --no-deps --entrypoint age-keygen backup > backups/smoke.key 2>/dev/null
+# -T: no pseudo-terminal, which would add carriage returns that age cannot read
+docker compose run --rm --no-deps -T --entrypoint age-keygen backup > backups/smoke.key 2>/dev/null
+grep -q '^AGE-SECRET-KEY-' backups/smoke.key || { echo "could not make a backup key"; cat -A backups/smoke.key | sed 's/AGE-SECRET-KEY-.*/AGE-SECRET-KEY-(hidden)/'; exit 1; }
 echo "BACKUP_AGE_RECIPIENT=$(grep -o 'age1[0-9a-z]*' backups/smoke.key)" >> .env
 docker compose up -d --build
 R="--resolve api.localhost:443:127.0.0.1 --resolve portal.localhost:443:127.0.0.1"
@@ -41,8 +43,9 @@ code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/v1/auth/
 for _ in $(seq 30); do ls backups/thelivu-*.dump.age >/dev/null 2>&1 && break; sleep 2; done
 f=$(ls backups/thelivu-*.dump.age | head -1)
 head -c 21 "$f" | grep -q "age-encryption.org/v1" || { echo "backup is not encrypted"; exit 1; }
-docker compose run --rm --no-deps --entrypoint sh backup -c "age -d -i /backups/smoke.key /backups/$(basename "$f") | pg_restore --list" | grep -q "TABLE public patients" \
-  || { echo "backup does not decrypt to a database dump"; exit 1; }
+listing=$(docker compose run --rm --no-deps -T --entrypoint sh backup -c "age -d -i /backups/smoke.key /backups/$(basename "$f") | pg_restore --list" 2>&1)
+echo "$listing" | grep -q "TABLE public patients" \
+  || { echo "backup does not decrypt to a database dump:"; echo "$listing" | head -20; exit 1; }
 # Monitoring answers only with the token, and sees the backup; the scheduler is running.
 token=$(grep '^METRICS_TOKEN=' .env | cut -d= -f2)
 code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/metrics)
