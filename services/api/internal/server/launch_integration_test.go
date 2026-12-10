@@ -28,6 +28,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
+	"github.com/RaktimChandra/thelivu/services/api/internal/billing"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
 	"github.com/RaktimChandra/thelivu/services/api/internal/mail"
@@ -438,3 +439,57 @@ func TestIntegrationLaunch(t *testing.T) {
 }
 
 func noErr(_ pgconn.CommandTag, err error) error { return err }
+
+func TestIntegrationBillingJobRace(t *testing.T) {
+	ownerURL := os.Getenv("THELIVU_TEST_DATABASE_URL")
+	if ownerURL == "" {
+		t.Skip("THELIVU_TEST_DATABASE_URL not set")
+	}
+	// Runs after TestIntegrationLaunch on the same schema: two billing jobs at once
+	// must invoice a due period once.
+	ctx := context.Background()
+	owner, err := pgx.Connect(ctx, ownerURL)
+	must(t, err)
+	defer owner.Close(ctx)
+	var clinic string
+	if err := owner.QueryRow(ctx, `select id from clinics where name = 'Other Clinic'`).Scan(&clinic); err != nil {
+		t.Skip("run with TestIntegrationLaunch")
+	}
+	must(t, noErr(owner.Exec(ctx, `update billing_accounts set next_period_start = current_date - 1 where clinic_id = $1`, clinic)))
+	var before int
+	must(t, owner.QueryRow(ctx, `select count(*) from invoices`).Scan(&before))
+	u, _ := url.Parse(ownerURL)
+	u.User = url.UserPassword("thelivu_app", "app-test-pw")
+	pool, err := pgxpool.New(ctx, u.String())
+	must(t, err)
+	defer pool.Close()
+	var wg sync.WaitGroup
+	issued := make(chan bool, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				if _, err := tx.Exec(ctx, `select set_config('app.role', 'platform_admin', true)`); err != nil {
+					return err
+				}
+				_, ok, err := billing.IssueIfDue(ctx, tx, clinic, time.Now().UTC().Truncate(24*time.Hour), "https://p.test")
+				issued <- ok
+				return err
+			})
+		}()
+	}
+	wg.Wait()
+	close(issued)
+	n := 0
+	for ok := range issued {
+		if ok {
+			n++
+		}
+	}
+	var after int
+	must(t, owner.QueryRow(ctx, `select count(*) from invoices`).Scan(&after))
+	if n != 1 || after != before+1 {
+		t.Fatalf("two jobs at once issued %d invoices (%d new rows)", n, after-before)
+	}
+}

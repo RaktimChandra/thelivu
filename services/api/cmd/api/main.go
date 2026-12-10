@@ -271,12 +271,15 @@ func runBilling(log *slog.Logger, args []string) int {
 			log.Info("due", "clinic_id", clinic)
 			continue
 		}
+		issuedNow := false
 		err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 			if _, err := tx.Exec(ctx, `select set_config('app.role', 'platform_admin', true)`); err != nil {
 				return err
 			}
-			inv, err := billing.IssueAndNotify(ctx, tx, clinic, today, portal)
-			if err != nil {
+			var inv billing.Invoice
+			var err error
+			inv, issuedNow, err = billing.IssueIfDue(ctx, tx, clinic, today, portal)
+			if err != nil || !issuedNow {
 				return err
 			}
 			if err := patients.Audit(ctx, tx, "billing-job", "system", clinic, "issue:"+inv.Number, "invoice", inv.ID); err != nil {
@@ -290,7 +293,9 @@ func runBilling(log *slog.Logger, args []string) int {
 			log.Error("billing", "clinic_id", clinic, "err", err)
 			continue
 		}
-		issued++
+		if issuedNow {
+			issued++
+		}
 	}
 	log.Info("billing done", "issued", issued, "failed", failed)
 	if failed > 0 {

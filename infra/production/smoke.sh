@@ -13,6 +13,7 @@ DB_OWNER_PASSWORD=$(openssl rand -hex 24)
 DB_APP_PASSWORD=$(openssl rand -hex 24)
 TOKEN_SECRET=$(openssl rand -hex 32)
 DATA_KEY=$(openssl rand -hex 32)
+MAIL_MODE=off
 ENV
 trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env' EXIT
 docker compose up -d --build

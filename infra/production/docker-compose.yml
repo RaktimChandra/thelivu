@@ -52,6 +52,14 @@ services:
       THELIVU_AUTH_PER_MINUTE: ${AUTH_PER_MINUTE:-10}
       THELIVU_REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-1}
       THELIVU_DATA_KEY: ${DATA_KEY:?set DATA_KEY in .env (openssl rand -hex 32)}
+      THELIVU_PORTAL_URL: https://${PORTAL_DOMAIN}
+      THELIVU_MAIL: ${MAIL_MODE:-}
+      THELIVU_SMTP_HOST: ${SMTP_HOST:-}
+      THELIVU_SMTP_PORT: ${SMTP_PORT:-587}
+      THELIVU_SMTP_USER: ${SMTP_USER:-}
+      THELIVU_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      THELIVU_MAIL_FROM: ${MAIL_FROM:-}
+      THELIVU_MISSED_DAYS: ${MISSED_DAYS:-3}
     healthcheck:
       test: ["CMD", "/api", "healthcheck"]
       interval: 15s

@@ -441,6 +441,20 @@ func SetPayment(ctx context.Context, tx pgx.Tx, id string, p PaymentIn) error {
 	return nil
 }
 
+// IssueIfDue issues the clinic's next invoice only if its period has started; two
+// billing jobs running at once therefore cannot invoice the same period twice
+// (the second waits for the first's row lock, then finds nothing due).
+func IssueIfDue(ctx context.Context, tx pgx.Tx, clinic string, today time.Time, portal string) (Invoice, bool, error) {
+	var due bool
+	err := tx.QueryRow(ctx, `select next_period_start is not null and next_period_start <= $2 from billing_accounts
+		where clinic_id = $1 for update`, clinic, today).Scan(&due)
+	if err != nil || !due {
+		return Invoice{}, false, err
+	}
+	inv, err := IssueAndNotify(ctx, tx, clinic, today, portal)
+	return inv, err == nil, err
+}
+
 // DueClinics lists clinics whose next billing period has started, with a fee set.
 func DueClinics(ctx context.Context, tx pgx.Tx, today time.Time) ([]string, error) {
 	rows, err := tx.Query(ctx, `select b.clinic_id::text from billing_accounts b join clinics c on c.id = b.clinic_id

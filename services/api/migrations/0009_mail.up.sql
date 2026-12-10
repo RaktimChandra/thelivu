@@ -165,6 +165,8 @@ language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare today date := (now() at time zone 'Asia/Kolkata')::date;
 begin
+  -- Every API instance runs this hourly; one at a time, so no patient gets two alerts.
+  perform pg_advisory_xact_lock(hashtext('raise_missed_day_alerts'));
   return query
   with due as (
     select p.id, p.clinic_id, p.thelivu_id, (select max(d.day) from patient_days d where d.patient_id = p.id) as last_day

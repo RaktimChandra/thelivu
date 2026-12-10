@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Ready to deploy; production stack verified in CI on every push (`production-stack` job) |
-| Applies to | API 2.7.0, migrations 0001–0008, clinic portal, patient app 0.3.2 |
+| Applies to | API 2.8.0, migrations 0001–0010, clinic portal, patient app 0.3.2 (release 0.4.0) |
 
 ## 1. What runs where
 
@@ -105,6 +105,36 @@ docker compose run --rm migrate retention -days 1095 -apply
 
 Run it from the host's cron once a month (for example `0 3 1 * * cd /srv/thelivu/infra/production && docker compose run --rm migrate retention -days 1095 -apply`). The `migrate` service already has the owner database URL it needs.
 
+## 6c. Email (before the first clinic)
+
+The API sends three kinds of email: password-reset links, safety-alert emails to clinic staff who keep them switched on, and invoice notices. They queue in the database and a background worker in the API sends them, retrying for about four hours (1, 2, 4 … 60 minutes apart).
+
+1. **What:** an SMTP relay that sends from your own domain. **Why:** reset and alert emails must arrive, and not in spam. **How (Amazon SES, Mumbai):** in the SES console verify the domain (it gives DNS records: three DKIM CNAMEs; add an SPF include and a DMARC record at the same time), ask AWS to move the account out of the sandbox (one form, about a day), then create SMTP credentials. **When:** a week before the pilot.
+2. Put the values in `.env`: `SMTP_HOST=email-smtp.ap-south-1.amazonaws.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM="Thelivu <no-reply@your-domain>"`. Restart: `docker compose up -d api`.
+3. **Check:** on the portal's sign-in page use "Forgot your password?" with your own staff email. The link arrives within a minute and works once.
+
+The API refuses to start in production without email settings, so nobody runs a clinic believing alerts are emailed when they are not. To run without email on purpose set `MAIL_MODE=off`: then alerts are only in the portal and staff passwords are reset by an admin.
+
+Emails never contain health details: a patient is named only by their Thelivu ID, and the reader is sent to the portal. A sent reset email's link is wiped from the database.
+
+**If emails stop:** see `docs/operations/SUPPORT.md`, "Emails are not arriving".
+
+## 6d. Billing (when the first clinic pays)
+
+1. In the portal, **Billing → Your business details**: legal name, address, state, GSTIN (if registered), SAC code (your accountant gives it), how to pay. Without a GSTIN, documents are issued as a *bill of supply* with no GST.
+2. For each clinic, **Edit**: legal name and address for the invoice, state, the clinic's GSTIN if it has one, billing email, monthly fee, how often you bill, patient limit.
+3. **Issue invoice** issues one billing period and emails the clinic's billing address. Record payments as they arrive (UTR, UPI or cheque number).
+4. To issue invoices automatically when each period starts, add to the host's cron:
+
+```bash
+# every morning at 07:10 IST: issue invoices that are due, email them
+10 7 * * * cd /srv/thelivu/infra/production && docker compose run --rm api billing -apply
+```
+
+Without `-apply` the command only lists clinics that are due. A clinic whose details are incomplete is skipped and named in the log; the others are still invoiced.
+
+Invoice numbers run without gaps within each Indian financial year (`TLV/2627/00001`). An issued invoice can never be edited or deleted, by anyone, including someone with direct database access: a mistake is **voided** with a reason and a new invoice issued. Show your accountant one invoice before the first real one goes out.
+
 ## 7. Scaling
 
 - The API is stateless: `docker compose up -d --scale api=3` and Caddy load-balances across them.
@@ -133,6 +163,11 @@ Run it from the host's cron once a month (for example `0 3 1 * * cd /srv/thelivu
 | `THELIVU_TOKEN_TTL` / `THELIVU_PATIENT_TOKEN_TTL` | api | Default 8 h staff / 720 h patients |
 | `THELIVU_REQUIRE_ADMIN_2FA` | api | `1`: clinic and platform admins must sign in with an authenticator code (production default) |
 | `THELIVU_DATA_KEY` | api | Key for secrets at rest (two-factor); defaults to the token secret if unset |
+| `THELIVU_PORTAL_URL` | api | The portal's `https://` address, used in email links (required in prod) |
+| `THELIVU_SMTP_HOST` / `_PORT` / `_USER` / `_PASSWORD` | api | SMTP relay; port 465 uses TLS from the start, any other port must offer STARTTLS |
+| `THELIVU_MAIL_FROM` | api | Sender, e.g. `Thelivu <no-reply@thelivu.in>` |
+| `THELIVU_MAIL` | api | `smtp` (default when a host is set), `log` (development: prints emails, refused in prod) or `off` |
+| `THELIVU_MISSED_DAYS` | api | Raise a "missed days" alert after this many days without training (default 3, `0` = off) |
 
 ## 10. What "blockchain" would and would not add
 
