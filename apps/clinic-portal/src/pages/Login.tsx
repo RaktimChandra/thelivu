@@ -5,6 +5,8 @@ import type { Session } from "../api/types";
 // Demo-only builds (VITE_DEMO_ONLY=1, e.g. a shared preview) have no server: only the
 // synthetic-data entries are offered.
 const DEMO_ONLY = import.meta.env.VITE_DEMO_ONLY === "1";
+// Production builds (VITE_NO_DEMO=1) offer no synthetic-data mode: real clinic staff only.
+const NO_DEMO = import.meta.env.VITE_NO_DEMO === "1" && !DEMO_ONLY;
 
 export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session) => void; notice?: string }) {
   const [email, setEmail] = useState("");
@@ -47,8 +49,10 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
         <button className="btn" disabled={busy}>{busy ? "Signing in…" : needOtp ? "Verify and sign in" : "Sign in"}</button>
         {error && <div className="msg err" role="alert">{error}</div>}
         </>}
+        {!NO_DEMO && <>
         <button type="button" className={DEMO_ONLY ? "btn" : "btn ghost"} onClick={() => onSignIn(demoSession())}>Explore with synthetic demo data</button>
         <button type="button" className="btn ghost" onClick={() => onSignIn(demoSession("platform_admin"))}>Demo as platform admin (all clinics)</button>
+        </>}
         <div className="sub" style={{ fontSize: 12.5 }}>For authorised clinic staff. Access is logged. Research use in the SRM MCH&amp;RC / SCARF study.</div>
       </form>
     </div>

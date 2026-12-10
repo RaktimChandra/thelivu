@@ -31,7 +31,9 @@ export default function Patients({ session }: { session: Session }) {
   const scope = clinic ? rows.filter((p) => p.clinic_id === clinic) : rows;
   const active = scope.filter((p) => p.status === "active");
   const signedIn = active.filter((p) => p.signed_in_today).length;
-  const notSeen3 = active.filter((p) => !p.last_active || Date.now() - new Date(p.last_active).getTime() > 3 * 86400e3).length;
+  // Someone enrolled in the last 3 days who has not trained yet is not "missing".
+  const since = (iso?: string | null) => (iso ? Date.now() - new Date(iso).getTime() : Infinity);
+  const notSeen3 = active.filter((p) => since(p.last_active) > 3 * 86400e3 && since(p.enrolled_at) > 3 * 86400e3).length;
   const alerts = scope.reduce((a, p) => a + p.open_alerts, 0);
   return (
     <>

@@ -19,6 +19,24 @@ const PURPOSE: Record<string, string> = { care: "care", research: "research", pr
 const modName = (id: string | null) => (id ? (MODULES as Record<string, { name: string }>)[id]?.name ?? id : "");
 const yesNo = (v: unknown) => (v ? "yes" : "no");
 
+/** An audit action on a patient, in plain words. */
+export function staffAction(action: string): string {
+  const [verb, arg = ""] = action.split(/:(.*)/s);
+  switch (verb) {
+    case "create": return "enrolled the patient";
+    case "export": return "downloaded all the patient's data";
+    case "sign_out_devices": return "signed out all the patient's devices";
+    case "reset_pin": return "reset the PIN";
+    case "update": return "updated the account";
+    case "status": return `set the status to ${arg}`;
+    case "override": return `changed the difficulty of ${modName(arg)}`;
+    case "consent_granted": return `recorded consent for ${PURPOSE[arg] ?? arg}`;
+    case "consent_withdrawn": return `recorded withdrawal of consent for ${PURPOSE[arg] ?? arg}`;
+    case "erase": return arg === "all" ? "erased all the patient's data" : "erased the patient's identifying details";
+    default: return action.replaceAll("_", " ").replace(":", ": ");
+  }
+}
+
 export function describe(a: ActivityItem): string {
   const d = a.detail as Record<string, any>;
   switch (a.kind) {
@@ -40,7 +58,7 @@ export function describe(a: ActivityItem): string {
       return `Read the privacy notice v${d.version}${c ? `; research ${yesNo(c.research)}, app improvement ${yesNo(c.product_improvement)}, model training ${yesNo(c.model_training)}` : ""}`;
     }
     case "override": return `${modName(a.module_id)}: difficulty set${d.level != null ? ` to level ${d.level}` : ""}${d.locked ? ", locked" : ""}${d.reason ? ` ("${d.reason}")` : ""}`;
-    case "staff_action": return `${d.by ?? "Staff"}: ${String(d.action ?? "").replaceAll("_", " ").replace(":", " ")}`;
+    case "staff_action": return `${d.by ?? "Staff"} ${staffAction(String(d.action ?? ""))}`;
   }
 }
 

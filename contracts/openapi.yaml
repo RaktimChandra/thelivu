@@ -925,6 +925,7 @@ components:
         open_alerts: {type: integer}
         clinic_id: {type: string, format: uuid}
         clinic_name: {type: string}
+        enrolled_at: {type: string, format: date-time}
     Progress:
       type: object
       properties:

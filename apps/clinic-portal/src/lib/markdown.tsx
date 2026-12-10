@@ -11,7 +11,7 @@ function inline(text: string): ReactNode[] {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const t = m[0];
-    if (t.startsWith("**")) out.push(<b key={m.index}>{t.slice(2, -2)}</b>);
+    if (t.startsWith("**")) out.push(<b key={m.index}>{inline(t.slice(2, -2))}</b>);
     else if (t.startsWith("{{")) out.push(<mark key={m.index} className="ph">{t}</mark>);
     else out.push(<i key={m.index}>{t.slice(1, -1)}</i>);
     last = m.index + t.length;

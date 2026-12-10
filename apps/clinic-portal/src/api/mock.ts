@@ -43,6 +43,7 @@ export function mockPatients(today = new Date(), clinic = 0): PatientSummary[] {
       trials_today: signed ? 20 + Math.floor(r() * 70) : 0,
       signed_in_today: signed,
       open_alerts: i === 3 ? 1 : 0,
+      enrolled_at: new Date(today.getTime() - 40 * 86400e3).toISOString(),
       clinic_id: DEMO_CLINICS[clinic].id,
       clinic_name: DEMO_CLINICS[clinic].name,
     };
@@ -172,5 +173,6 @@ export function mockActivity(patientId: string, days = 30, today = new Date()): 
   out.push({ at: at(Math.min(days - 1, 20), 10, 20), kind: "legal", module_id: null, detail: { document: "patient_notice", version: "2026-12", choices: { research: true, product_improvement: false, model_training: false } } });
   out.push({ at: at(6, 15, 0), kind: "override", module_id: MODS[0], detail: { level: 3, locked: true, reason: "Found level 5 stressful" } });
   out.push({ at: at(6, 15, 0), kind: "staff_action", module_id: null, detail: { action: "override:" + MODS[0], by: "Priya R. (OT)", role: "clinician" } });
+  out.push({ at: at(Math.min(days - 1, 20), 10, 5), kind: "staff_action", module_id: null, detail: { action: "consent_granted:research", by: "Priya R. (OT)", role: "clinician" } });
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }

@@ -27,3 +27,15 @@ describe("Owner roster", () => {
     expect(screen.queryByText("Meena")).toBeNull();
   });
 });
+
+describe("Demo enrolment", () => {
+  it("a newly enrolled patient appears in the clinic's list and is not counted as missing", async () => {
+    const { api } = await import("../api/client");
+    const s = demoSession();
+    const { thelivu_id } = await api.enrol(s, { display_name: "Nila", date_of_birth: "1992-05-06", sex: "female", language: "ta", study_arm: "control", pin: "73914" } as never);
+    const rows = await api.patients(s);
+    const row = rows.find((r) => r.thelivu_id === thelivu_id);
+    expect(row?.clinic_id).toBe("demo");
+    expect(row?.enrolled_at).toBeTruthy();
+  });
+});

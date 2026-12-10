@@ -84,7 +84,7 @@ describe("Sign-in with two-factor", () => {
 describe("Audit trail and two-factor set-up (demo)", () => {
   it("lists audit entries in plain words", async () => {
     render(<Audit session={demoSession()} />);
-    expect((await screen.findAllByText(/viewed patient outcomes/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/viewed a patient's three outcomes/)).length).toBeGreaterThan(0);
   });
   it("shows a QR code and turns two-factor on with a 6-digit code", async () => {
     const onToken = vi.fn();
@@ -95,5 +95,17 @@ describe("Audit trail and two-factor set-up (demo)", () => {
     fireEvent.click(screen.getByText("Turn on"));
     await waitFor(() => expect(onToken).toHaveBeenCalled());
     expect(await screen.findByText(/Two-factor sign-in is on/)).toBeTruthy();
+  });
+});
+
+describe("Audit wording", () => {
+  it("says what happened in plain words", async () => {
+    const { describe: say } = await import("./Audit");
+    const e = (action: string, entity: string) => say({ action, entity, at: "", actor_id: "x", actor_role: "clinic_admin", actor_name: "A", entity_id: "y" } as never);
+    expect(e("acknowledge:patient_notice:2026-12", "patient")).toBe("read the privacy notice (version 2026-12) and made their choices");
+    expect(e("acknowledge", "alert")).toBe("recorded follow-up of a safety alert");
+    expect(e("erase:identifiers", "patient")).toBe("erased a patient's identifying details");
+    expect(e("accept:data_processing_agreement:2026-12", "legal_document")).toBe("accepted the data processing agreement (version 2026-12)");
+    expect(e("something_new", "thing")).toBe("something new thing");
   });
 });

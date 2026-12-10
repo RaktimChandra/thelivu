@@ -26,6 +26,7 @@ export interface PatientSummary {
   open_alerts: number;
   clinic_id?: string;
   clinic_name?: string;
+  enrolled_at?: string;
 }
 
 export interface ActivityItem {

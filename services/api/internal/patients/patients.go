@@ -27,6 +27,7 @@ type Summary struct {
 	OpenAlerts    int        `json:"open_alerts"`
 	ClinicID      string     `json:"clinic_id"`
 	ClinicName    string     `json:"clinic_name"`
+	EnrolledAt    time.Time  `json:"enrolled_at"`
 }
 
 func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
@@ -38,7 +39,7 @@ func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
 		       coalesce((select pd.trials from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d), 0)::int,
 		       exists (select 1 from patient_days pd, today where pd.patient_id = p.id and pd.day = today.d),
 		       (select count(*) from alerts al where al.patient_id = p.id and al.acknowledged_at is null)::int,
-		       p.clinic_id::text, c.name
+		       p.clinic_id::text, c.name, p.created_at
 		from patients p join clinics c on c.id = p.clinic_id order by c.name, p.display_name`)
 	if err != nil {
 		return nil, err
@@ -46,7 +47,7 @@ func List(ctx context.Context, tx pgx.Tx) ([]Summary, error) {
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Summary, error) {
 		var s Summary
 		err := r.Scan(&s.ID, &s.ThelivuID, &s.DisplayName, &s.Language, &s.Status, &s.StudyArm,
-			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName)
+			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName, &s.EnrolledAt)
 		return s, err
 	})
 }

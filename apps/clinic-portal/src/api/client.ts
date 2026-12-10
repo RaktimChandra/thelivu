@@ -164,7 +164,8 @@ export const api = {
       const [, m, d] = p.date_of_birth.split("-");
       const tid = `${p.display_name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase().padEnd(3, "X")}-${d}${m}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
       const row: PatientSummary = { id: demoId(), thelivu_id: tid, display_name: p.display_name, language: p.language, status: "active",
-        study_arm: p.study_arm, last_active: null, days_active_7: 0, trials_today: 0, signed_in_today: false, open_alerts: 0 };
+        study_arm: p.study_arm, last_active: null, days_active_7: 0, trials_today: 0, signed_in_today: false, open_alerts: 0,
+        clinic_id: "demo", clinic_name: "SRM MCH&RC Psychiatry (demo)", enrolled_at: new Date().toISOString() };
       demoRows().unshift(row);
       return { id: row.id, thelivu_id: tid };
     }

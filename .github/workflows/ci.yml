@@ -104,6 +104,16 @@ jobs:
       - run: tools/e2e/run.sh
       - name: Black-box API test (every route x role, attacks, headers, rate limit)
         run: tools/blackbox/run.sh
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: apps/clinic-portal/package-lock.json}
+      - name: Acceptance scenarios in a real browser (portal + API + database)
+        run: |
+          (cd apps/clinic-portal && npm ci)
+          pip install --quiet playwright==1.63.0
+          tools/uat/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: uat-screenshots, path: /tmp/thelivu-uat, retention-days: 14}
 
   production-stack:
     name: Production stack (Docker images, Caddy HTTPS, migrations, backup)

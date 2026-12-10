@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ActivityPanel, describe as say } from "./ActivityPanel";
+import { ActivityPanel, describe as say, staffAction } from "./ActivityPanel";
 import { AccountPanel } from "./AccountPanel";
 import { api, demoSession } from "../api/client";
 
@@ -20,6 +20,11 @@ describe("ActivityPanel", () => {
     expect(say({ at: "", kind: "consent", module_id: null, detail: { purpose: "model_training", granted: false, method: "app" } }))
       .toBe("Consent for model training: withdrawn (patient's choice in the app)");
     expect(say({ at: "", kind: "session", module_id: null, detail: { minutes: 31.6, games: 4, complete: true } })).toBe("Training session: 32 min, 4 games (complete)");
+    expect(staffAction("create")).toBe("enrolled the patient");
+    expect(staffAction("status:withdrawn")).toBe("set the status to withdrawn");
+    expect(staffAction("consent_withdrawn:model_training")).toBe("recorded withdrawal of consent for model training");
+    expect(staffAction("erase:identifiers")).toBe("erased the patient's identifying details");
+    expect(say({ at: "", kind: "staff_action", module_id: null, detail: { action: "reset_pin", by: "Dr. K" } })).toBe("Dr. K reset the PIN");
   });
 });
 

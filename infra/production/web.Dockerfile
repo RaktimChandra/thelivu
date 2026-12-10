@@ -6,7 +6,7 @@ COPY apps/clinic-portal/package.json apps/clinic-portal/package-lock.json ./
 RUN npm ci
 COPY apps/clinic-portal/ ./
 ARG API_BASE
-ENV VITE_API_BASE=$API_BASE
+ENV VITE_API_BASE=$API_BASE VITE_NO_DEMO=1
 RUN npm run build
 
 FROM caddy:2-alpine

@@ -51,7 +51,7 @@ func Activity(ctx context.Context, tx pgx.Tx, patientID string, days, limit int)
 	  union all
 	  select g.at, 'staff_action', null, jsonb_build_object('action', g.action, 'by', coalesce(st.name, g.actor_id), 'role', g.actor_role)
 	  from audit_log g left join staff st on st.id::text = g.actor_id, since
-	  where g.entity = 'patient' and g.entity_id = $1::text and g.at > since.t and g.action not in ('read', 'list')
+	  where g.entity = 'patient' and g.entity_id = $1::text and g.at > since.t and g.action not in ('read', 'list') and g.actor_role <> 'patient'
 	) x
 	order by at desc
 	limit $3`, patientID, days, limit)
