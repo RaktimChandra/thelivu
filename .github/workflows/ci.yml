@@ -15,12 +15,12 @@ jobs:
     env:
       GODOT: 4.5.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Godot
         run: |
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
           unzip -q godot.zip && sudo mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - run: pip install jsonschema pyyaml openapi-spec-validator
       - name: Tests (unit, content, contracts, i18n parity, self-play) - same gate as local commits
@@ -34,10 +34,10 @@ jobs:
     env:
       GODOT: 4.5.1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '17'}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with: {gradle-version: '8.11.1'}
       - name: Android SDK platform 36 and build tools
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" >/dev/null
@@ -76,7 +76,7 @@ jobs:
           grep -q 'org.godotengine.plugin.v2.ThelivuReminders' /tmp/manifest.xml
           grep -q 'android.permission.POST_NOTIFICATIONS' /tmp/manifest.xml
           echo "bundle ok: $(du -h build/android/thelivu.aab | cut -f1)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: thelivu-play-bundle-ci-signed
           path: |
@@ -95,8 +95,8 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 20
     defaults: {run: {working-directory: services/api}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with: {go-version: '1.25', cache-dependency-path: services/api/go.sum}
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
@@ -112,8 +112,8 @@ jobs:
     name: Contracts (OpenAPI, module and media manifests)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - run: pip install jsonschema pyyaml openapi-spec-validator
       - run: python contracts/validate_contracts.py
@@ -123,8 +123,8 @@ jobs:
     runs-on: ubuntu-24.04
     defaults: {run: {working-directory: apps/clinic-portal}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: {node-version: '22', cache: npm, cache-dependency-path: apps/clinic-portal/package-lock.json}
       - run: npm ci
       - name: Known vulnerabilities in npm dependencies
@@ -149,8 +149,8 @@ jobs:
       GODOT_VERSION: 4.5.1
       E2E_PG: postgres://postgres:ci@127.0.0.1:5432
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with: {go-version: '1.25', cache-dependency-path: services/api/go.sum}
       - name: Install Godot
         run: |
@@ -160,14 +160,14 @@ jobs:
       - run: tools/e2e/run.sh
       - name: Black-box API test (every route x role, attacks, headers, rate limit)
         run: tools/blackbox/run.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: '22', cache: npm, cache-dependency-path: apps/clinic-portal/package-lock.json}
       - name: Acceptance scenarios in a real browser (portal + API + database)
         run: |
           (cd apps/clinic-portal && npm ci)
           pip install --quiet playwright==1.63.0
           tools/uat/run.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: uat-screenshots, path: /tmp/thelivu-uat, retention-days: 14}
 
@@ -176,7 +176,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [api, clinic-portal]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: infra/production/smoke.sh
       # Software bill of materials and known-vulnerability scan of the images that
       # ship (GAP G-051). Fails on a critical vulnerability that has a fix.
@@ -186,11 +186,11 @@ jobs:
       - name: SBOM of the web image (SPDX)
         uses: anchore/sbom-action@v0
         with: {image: "thelivu/web:local", format: spdx-json, output-file: sbom-web.spdx.json, upload-artifact: false}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: sbom, path: "sbom-*.spdx.json", retention-days: 90}
       - name: Vulnerability scan (API image)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: {image-ref: "thelivu/api:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
       - name: Vulnerability scan (web image)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: {image-ref: "thelivu/web:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
