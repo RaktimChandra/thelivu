@@ -31,6 +31,7 @@ func build() -> void:
 		trow.add_child(tb)
 	b.add_child(_toggle("settings.sound", "sound"))
 	b.add_child(_toggle("settings.voice", "voice"))
+	b.add_child(_reminder())
 	var data := Ui.button(I18n.t("settings.your_data"), "ghost", Ui.SIZE_M)
 	data.pressed.connect(func(): App.go("privacy", {"review": true}))
 	b.add_child(data)
@@ -59,6 +60,45 @@ func build() -> void:
 
 func _after_sync(refresh: Callable) -> void:
 	refresh.call()
+
+
+## Daily reminder: on/off and the time, in 15-minute steps (GAP G-064).
+func _reminder() -> Control:
+	var box := Ui.vbox(10)
+	var row := Ui.hbox(12)
+	box.add_child(row)
+	var l := Ui.label(I18n.t("settings.reminder"), Ui.SIZE_M, Ui.INK)
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	var on := Reminders.is_on()
+	var t := Ui.button(I18n.t("common.on") if on else I18n.t("common.off"), "primary" if on else "ghost", Ui.SIZE_S, 80)
+	t.custom_minimum_size.x = Ui.s(150)
+	t.pressed.connect(func():
+		Reminders.set_reminder(not on)
+		App.go("settings"))
+	row.add_child(t)
+	if not on:
+		return box
+	var time_row := Ui.hbox(12)
+	box.add_child(time_row)
+	for step in [[-15, "settings.reminder_earlier"], [15, "settings.reminder_later"]]:
+		var bt := Ui.button(I18n.t(step[1]), "ghost", Ui.SIZE_S, 76)
+		var delta: int = step[0]
+		bt.pressed.connect(func():
+			Reminders.set_reminder(true, Reminders.shifted(Reminders.time_text(), delta))
+			App.go("settings"))
+		time_row.add_child(bt)
+		if delta < 0:
+			var at := Ui.label(I18n.t("settings.reminder_time", {"time": Reminders.time_text()}), Ui.SIZE_M, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+			at.size_flags_horizontal = SIZE_EXPAND_FILL
+			at.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			time_row.add_child(at)
+	if not Reminders.available():
+		box.add_child(Ui.label(I18n.t("settings.reminder_unavailable"), Ui.SIZE_XS, Ui.MUTED))
+	elif not Reminders.allowed():
+		box.add_child(Ui.label(I18n.t("settings.reminder_blocked"), Ui.SIZE_XS, Ui.MUTED))
+	return box
 
 
 func _toggle(label_key: String, setting: String) -> Control:

@@ -28,6 +28,20 @@ jobs:
       - if: failure()
         run: tail -60 /tmp/thelivu-tests.log
 
+  android-reminders:
+    name: Android reminder add-on (compile the AAR)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.11.1'}
+      - name: Build ThelivuReminders.release.aar and .debug.aar (Android SDK is on the runner)
+        run: gradle --no-daemon -p android/reminders copyToGodot
+      - uses: actions/upload-artifact@v4
+        with: {name: thelivu-reminders-aar, path: apps/patient-app/addons/thelivu_reminders/bin/*.aar, retention-days: 30}
+
   api:
     name: API (Go + PostgreSQL RLS integration)
     runs-on: ubuntu-24.04

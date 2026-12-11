@@ -1,0 +1,34 @@
+// Daily reminder notifications for the Thelivu patient app (GAP G-064).
+// Builds ThelivuReminders.release.aar / .debug.aar, which Godot's gradle export
+// adds to the app (apps/patient-app/addons/thelivu_reminders). See README.md.
+plugins {
+    id "com.android.library" version "8.7.3"
+}
+
+android {
+    namespace "org.thelivu.reminders"
+    compileSdk 35
+    defaultConfig {
+        minSdk 24
+        targetSdk 35
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Provided by the Godot app at run time; the version matches the engine (4.5.1).
+    compileOnly "org.godotengine:godot:4.5.1.stable"
+}
+
+// Copy the built AARs next to the Godot export plugin that adds them.
+tasks.register("copyToGodot", Copy) {
+    dependsOn "assembleRelease", "assembleDebug"
+    from(layout.buildDirectory.dir("outputs/aar")) {
+        include "*-release.aar", "*-debug.aar"
+        rename(/.*-(release|debug)\.aar/, 'ThelivuReminders.$1.aar')
+    }
+    into "../../apps/patient-app/addons/thelivu_reminders/bin"
+}

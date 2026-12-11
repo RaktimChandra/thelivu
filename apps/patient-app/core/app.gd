@@ -17,8 +17,10 @@ func _ready() -> void:
 		I18n.set_language(lang)
 	Bus.game_finished.connect(_on_game_finished)
 	Bus.settings_changed.connect(_apply_text_scale)
+	Bus.language_changed.connect(func(_c): Reminders.apply())   # the reminder speaks the patient's language
 	if signed_in():
 		mark_signed_in_today()
+	Reminders.apply()   # Android forgets alarms on some updates: set it again at every start
 
 
 # ------------------------------------------------------------------ navigation
@@ -187,6 +189,8 @@ func _on_game_finished(module_id: String, r: Dictionary) -> void:
 	d["games"] = int(d.games) + 1
 	var s := Store.settings()
 	d["complete"] = float(d.minutes) >= float(s.complete_min_minutes) or int(d.games) >= int(s.complete_min_games)
+	if d.complete:
+		Reminders.mark_done_today()
 	Store.add_domain_minutes(r.domain, minutes)
 	_count_in_session(minutes, r.domain)
 	Store.save()

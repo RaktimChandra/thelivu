@@ -224,5 +224,14 @@
   "signin.update": "This version of Thelivu is too old for your clinic. Please update the app, then sign in. Your clinic can help.",
   "home.update": "Please update Thelivu. Your training still works and is kept safely on this phone until the update sends it.",
   "settings.update": "Update needed: your clinic now needs Thelivu {min} or newer.",
-  "settings.queue_full": "Many records are waiting to be sent. Connect to the internet soon so your clinic sees your training."
+  "settings.queue_full": "Many records are waiting to be sent. Connect to the internet soon so your clinic sees your training.",
+  "settings.reminder": "Daily reminder",
+  "settings.reminder_time": "Remind me at {time}",
+  "settings.reminder_earlier": "Earlier",
+  "settings.reminder_later": "Later",
+  "settings.reminder_unavailable": "Reminders need the newest version of the app from your clinic.",
+  "settings.reminder_blocked": "Notifications are turned off for Thelivu in your phone's settings, so the reminder cannot appear.",
+  "reminder.title": "Thelivu",
+  "reminder.body": "Time for today's session. A few short games are enough.",
+  "reminder.channel": "Daily reminder"
 }

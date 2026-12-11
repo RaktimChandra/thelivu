@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+: the patient is asked once, from the app's Settings, never at start. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- So the reminder comes back after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <meta-data
+            android:name="org.godotengine.plugin.v2.ThelivuReminders"
+            android:value="org.thelivu.reminders.ThelivuReminders" />
+        <receiver android:name="org.thelivu.reminders.ReminderReceiver" android:exported="false" />
+        <receiver android:name="org.thelivu.reminders.BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

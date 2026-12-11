@@ -67,3 +67,7 @@ anti_aliasing/quality/msaa_2d=1
 [thelivu]
 
 api_base=""
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/thelivu_reminders/plugin.cfg")
