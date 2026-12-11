@@ -4,7 +4,7 @@
 import { API, ApiError, call, demoRows } from "./client";
 import { DEMO_CLINICS, isoDay } from "./mock";
 import type { Access, OwnerAccess, BillingAccount, BillingAccountIn, BillingSettings, CreditNote, Invoice, MailHealth, MonthRow, Overview, PaymentIn, ReceiptIn,
-  Session, ClientError } from "./types";
+  Session, ClientError, SecurityEvent } from "./types";
 
 async function publicPost(path: string, body: unknown): Promise<void> {
   const res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -232,6 +232,9 @@ export const launchApi = {
     return [{ at, owner: "Thelivu support (demo)", action: "read", what: "patient_progress",
       patient: s.role === "platform_admin" ? `Patient ${demoPseudonym("00000000-0000-4000-8000-000000000002")}` : "Karthik", clinic: "SRM MCH&RC Psychiatry (demo)" }];
   },
+  /** Bursts of failed sign-ins from one address (owner only; GAP G-108). */
+  securityEvents: async (s: Session, days: number): Promise<SecurityEvent[]> =>
+    s.demo ? [] : (await call<{ events: SecurityEvent[] }>(s, "GET", `/v1/platform/security-events?days=${days}`)).events,
   /** Errors from phones and browsers, grouped (owner only; GAP G-006, G-083). */
   clientErrors: async (s: Session, days: number): Promise<ClientError[]> => {
     if (!s.demo) return (await call<{ errors: ClientError[] }>(s, "GET", `/v1/platform/client-errors?days=${days}`)).errors;

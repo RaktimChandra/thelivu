@@ -417,3 +417,6 @@ export interface BulkRow { display_name: string; date_of_birth: string; sex?: st
 export interface BulkResult { row: number; id: string; thelivu_id: string; display_name: string; pin: string }
 /** A patient who may be the one being enrolled again (GAP G-087). */
 export interface SimilarPatient { thelivu_id: string; display_name: string; status: string; enrolled_at: string }
+
+/** A burst of failed sign-ins from one address (GAP G-108). */
+export interface SecurityEvent { kind: "patient_pin_failures" | "staff_password_failures"; ip: string; failures: number; accounts: number; first_at: string; last_at: string }

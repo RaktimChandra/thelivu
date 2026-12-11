@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -86,4 +87,35 @@ func TestIntegrationSharedRateLimit(t *testing.T) {
 	if _, err := pool.Exec(ctx, `select * from rate_windows`); err == nil {
 		t.Fatal("the app role cannot read the counters directly")
 	}
+
+	t.Run("a burst of failed sign-ins from one address is a security event (G-108)", func(t *testing.T) {
+		// The memory and shared limits answer 429 long before 30 tries; the counter
+		// still sees every failed check. Count failures straight in the database, as
+		// a farm of addresses behind one NAT would reach the API.
+		for i := 0; i < failureThreshold; i++ {
+			var crossed bool
+			must(t, pool.QueryRow(ctx, `select security_failure('patient_pin_failures', '203.0.113.9', $1, $2)`, fmt.Sprint("SRM-", i), failureThreshold).Scan(&crossed))
+			if crossed != (i == failureThreshold-1) {
+				t.Fatal("crossed only once, at the threshold", i, crossed)
+			}
+		}
+		var crossed bool
+		must(t, pool.QueryRow(ctx, `select security_failure('patient_pin_failures', '203.0.113.9', 'x', $1)`, failureThreshold).Scan(&crossed))
+		if crossed {
+			t.Fatal("not again the same hour")
+		}
+		var accounts int
+		must(t, owner.QueryRow(ctx, `select accounts from security_events where ip = '203.0.113.9'`).Scan(&accounts))
+		if accounts != 31 {
+			t.Fatal("counts distinct accounts tried", accounts)
+		}
+		var n int64
+		must(t, pool.QueryRow(ctx, `select count(*) from security_events_list(7)`).Scan(&n))
+		if n != 0 {
+			t.Fatal("only the owner reads them", n)
+		}
+		if _, err := pool.Exec(ctx, `select * from security_failures`); err == nil {
+			t.Fatal("the app role cannot read the counters")
+		}
+	})
 }

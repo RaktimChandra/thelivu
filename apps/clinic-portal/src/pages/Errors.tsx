@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { launchApi } from "../api/launch";
 import { ago } from "../lib/format";
-import type { ClientError, Session } from "../api/types";
+import type { ClientError, SecurityEvent, Session } from "../api/types";
 
 /** One line for the Overview: null when nothing new. */
 export function errorsWarning(list: ClientError[], now = Date.now()): string | null {
@@ -21,6 +21,8 @@ export default function Errors({ session }: { session: Session }) {
   const [list, setList] = useState<ClientError[] | null>(null);
   const [err, setErr] = useState("");
   const [source, setSource] = useState<"" | "app" | "portal">("");
+  const [sec, setSec] = useState<SecurityEvent[]>([]);
+  useEffect(() => { launchApi.securityEvents(session, Math.max(days, 7)).then(setSec).catch(() => setSec([])); }, [session, days]);
   useEffect(() => {
     setList(null);
     launchApi.clientErrors(session, days).then(setList).catch((e) => setErr(String(e.message ?? e)));
@@ -56,6 +58,18 @@ export default function Errors({ session }: { session: Session }) {
         {list && shown.length === 0 && <div className="empty">No errors reported in this period.</div>}
         {!list && !err && <div className="empty">Loading…</div>}
       </div>
+      <h2 style={{ marginTop: 24 }}>Sign-in attempts</h2>
+      <div className="card" style={{ padding: 0 }}>
+        <table>
+          <thead><tr><th>Last seen</th><th>What</th><th>From address</th><th>Failed tries</th><th>Accounts tried</th></tr></thead>
+          <tbody>{sec.map((e, i) => (
+            <tr key={i}><td>{ago(e.last_at)}</td><td>{e.kind === "patient_pin_failures" ? "Wrong patient PINs" : "Wrong staff passwords"}</td>
+              <td className="mono">{e.ip}</td><td>{e.failures}</td><td>{e.accounts}</td></tr>
+          ))}</tbody>
+        </table>
+        {sec.length === 0 && <div className="empty">No bursts of failed sign-ins.</div>}
+      </div>
+      <p className="sub" style={{ marginTop: 8 }}>Listed when one address fails to sign in 30 times within an hour, across any accounts. Many accounts from one address usually means someone guessing PINs or passwords; one account usually means a patient who forgot their PIN. Accounts lock for 15 minutes after 5 failures either way. If the address is not a clinic you know, tell the hosting provider and consider blocking it.</p>
       <p className="sub" style={{ marginTop: 12 }}>A phone sends its errors at its next sync, so an error can appear here up to a few hours after it happened. A crash of the app itself (rather than an error inside it) is not caught yet. Reports are kept for 180 days.</p>
     </>
   );

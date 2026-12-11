@@ -180,6 +180,7 @@ ROUTES = [
     ("PUT", "/v1/clinic/settings", ADMINS, {"missed_days": 3}),
     # 0.4.4
     ("GET", "/v1/platform/client-errors", {"owner"}, None),
+    ("GET", "/v1/platform/security-events", {"owner"}, None),
     ("GET", "/v1/clinic/performance-rule", ADMINS, None),
     ("PUT", "/v1/clinic/performance-rule", ADMINS, {}),
     ("GET", f"/v1/billing/invoices/{FAKE}/pdf", ADMINS, None),

@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /metrics", s.metrics)
 	mux.HandleFunc("POST /v1/client-errors", s.clientErrors)
 	mux.HandleFunc("GET /v1/platform/client-errors", req([]string{auth.RolePlatformAdmin}, s.listClientErrors))
+	mux.HandleFunc("GET /v1/platform/security-events", req([]string{auth.RolePlatformAdmin}, s.listSecurityEvents))
 
 	mux.HandleFunc("POST /v1/auth/patient/login", s.patientLogin)
 	mux.HandleFunc("POST /v1/auth/staff/login", s.staffLogin)
@@ -236,6 +237,7 @@ func (s *Server) patientLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
+		s.noteFailure(r, "patient_pin_failures", id)
 		// One message for unknown ID, wrong PIN and lockout: no account probing.
 		httpx.Problem(w, r, http.StatusUnauthorized, "Sign-in failed", "check the Thelivu ID and PIN, or ask your clinic")
 		return
@@ -310,6 +312,7 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
+		s.noteFailure(r, "staff_password_failures", strings.ToLower(strings.TrimSpace(in.Email)))
 		httpx.Problem(w, r, http.StatusUnauthorized, "Sign-in failed", "")
 		return
 	}

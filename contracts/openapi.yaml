@@ -968,6 +968,14 @@ paths:
         '204': {description: Recorded}
         '422': {$ref: '#/components/responses/Problem'}
         '429': {$ref: '#/components/responses/Problem'}
+  /v1/platform/security-events:
+    get:
+      tags: [ops]
+      summary: "Owner only: bursts of failed sign-ins from one address (30 an hour), with how many accounts were tried; default the last 30 days, at most 90"
+      parameters: [{name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90}}]
+      responses:
+        '200': {description: "Events: {days, threshold_per_hour, events: [{kind, ip, failures, accounts, first_at, last_at}]}"}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/platform/client-errors:
     get:
       tags: [ops]

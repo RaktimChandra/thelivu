@@ -37,6 +37,8 @@ if [ -n "${METRICS_TOKEN:-}" ]; then
     mail_failed=$(val 'thelivu_outbox_emails{state="failed_7d"}'); [ "${mail_failed:-0}" -gt 0 ] && problems+=("$mail_failed email(s) not delivered: portal > Email delivery")
     mail_wait=$(val 'thelivu_outbox_emails{state="waiting"}'); [ "${mail_wait:-0}" -gt 50 ] && problems+=("$mail_wait emails waiting to be sent: is the mail relay working?")
     esc=$(val thelivu_alerts_open_escalated); [ "${esc:-0}" -gt 0 ] && problems+=("$esc safety alert(s) open past the escalation time: portal > Overview")
+    sec=$(val thelivu_security_events_24h); [ "${sec:-0}" -gt 0 ] && problems+=("$sec burst(s) of failed sign-ins from one address in 24 hours (someone trying PINs or passwords?): portal > App errors > Sign-in attempts")
+    cerr=$(val thelivu_client_errors_24h); [ "${cerr:-0}" -gt 100 ] && problems+=("$cerr app or browser errors reported in 24 hours: portal > App errors")
     db=$(val thelivu_db_up); [ "${db:-0}" != 1 ] && problems+=("API cannot read the database")
     s5=$(val 'thelivu_http_requests_total{class="5xx"}'); last5=$(cat "$STATE/5xx" 2>/dev/null || echo 0); echo "${s5:-0}" > "$STATE/5xx"
     [ "${s5:-0}" -gt $((last5 + 20)) ] && problems+=("$(( s5 - last5 )) server errors (5xx) in 5 minutes: docker compose logs api")

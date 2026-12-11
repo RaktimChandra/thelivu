@@ -10,7 +10,7 @@ the function checks who is calling, or has a recorded reason why it need not.
 **Still needed:** a second person reads each function against its row, ticks the last
 column and signs below. The automated check finds missing guards, not wrong ones.
 
-49 functions.
+55 functions.
 
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
@@ -31,9 +31,11 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `client_errors_24h` | 0019_client_errors.up.sql | yes | yes | open: returns one number for monitoring | ok | |
 | `client_errors_list` | 0019_client_errors.up.sql | yes | yes | `app_role()` | ok | |
 | `client_errors_record` | 0019_client_errors.up.sql | yes | yes | open: error reports are anonymous by design (no sign-in); capped per day and per error | ok | |
+| `clinic_requires_2fa` | 0026_clinic_2fa.up.sql | yes | yes | open: sign-in: says whether a clinic requires two-factor; no personal data | ok | |
 | `clinic_set_assigned_only` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `clinic_set_missed_days` | 0018_clinic_alerts_reminders.up.sql | yes | yes | `app_role()` | ok | |
 | `clinic_set_perf_rule` | 0020_performance_drop.up.sql | yes | yes | `app_role()` | ok | |
+| `clinic_set_require_2fa` | 0026_clinic_2fa.up.sql | yes | yes | `app_role()` | ok | |
 | `clinics_billing_account` | 0010_billing.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `escalate_alerts` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `invoice_settle` | 0016_billing_receipts.up.sql | yes | yes | `app_role()` | ok | |
@@ -51,11 +53,15 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `outbox_prune` | 0009_mail.up.sql | yes | yes | open: mail worker: deletes sent emails older than 30 days | ok | |
 | `outbox_result` | 0014_invites_escalation_mail_health.up.sql | yes | yes | open: mail worker: records a send result for one email id | ok | |
 | `patient_days_from_trials` | 0008_patient_days.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
+| `patient_move` | 0025_patient_move_duplicates.up.sql | yes | yes | `app_role()` | ok | |
 | `patient_set_assignments` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `patients_limit` | 0010_billing.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `raise_missed_day_alerts` | 0018_clinic_alerts_reminders.up.sql | yes | yes | open: hourly job (system role); raises alerts, returns Thelivu IDs for the clinic's own emails | ok | |
 | `raise_performance_drop_alerts` | 0020_performance_drop.up.sql | yes | yes | `app_role()` | ok | |
 | `rate_hit` | 0023_shared_rate_limit.up.sql | yes | yes | open: counts sign-in attempts per address for the rate limit | ok | |
+| `security_events_24h` | 0027_security_events.up.sql | yes | yes | open: returns one number for monitoring | ok | |
+| `security_events_list` | 0027_security_events.up.sql | yes | yes | `app_role()` | ok | |
+| `security_failure` | 0027_security_events.up.sql | yes | yes | open: sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in | ok | |
 | `staff_issue_reset` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `staff_own_password_hash` | 0003_accounts.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_set_own_notify` | 0009_mail.up.sql | yes | yes | `app.user_id` | ok | |
