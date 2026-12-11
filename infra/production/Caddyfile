@@ -5,6 +5,19 @@
 	tls {$TLS_ISSUER}
 }
 
+# RFC 9116 security contact (GAP G-120), on both domains: where a researcher who
+# finds a vulnerability reports it. SECURITY_CONTACT and SECURITY_TXT_EXPIRES come
+# from .env; renew the expiry date (at most a year ahead) with each release.
+(security_txt) {
+	handle /.well-known/security.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "Contact: {$SECURITY_CONTACT}
+Expires: {$SECURITY_TXT_EXPIRES}
+Preferred-Languages: en, ta, hi
+" 200
+	}
+}
+
 (security) {
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
@@ -18,6 +31,7 @@
 {$API_DOMAIN} {
 	import tls_mode
 	import security
+	import security_txt
 	encode zstd gzip
 	reverse_proxy {
 		# every running api container (docker compose up --scale api=N), refreshed often
@@ -32,6 +46,7 @@
 {$PORTAL_DOMAIN} {
 	import tls_mode
 	import security
+	import security_txt
 	encode zstd gzip
 	header {
 		Content-Security-Policy "default-src 'self'; connect-src 'self' https://{$API_DOMAIN}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

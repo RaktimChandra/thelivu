@@ -75,6 +75,7 @@ services:
     networks: [internal]
 
   web:
+    image: thelivu/web:${THELIVU_VERSION:-local}
     build:
       context: ../..
       dockerfile: infra/production/web.Dockerfile
@@ -87,6 +88,8 @@ services:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set PORTAL_DOMAIN}
       TLS_ISSUER: ${TLS_MODE:-${ACME_EMAIL:?set ACME_EMAIL (or TLS_MODE=internal)}}
+      SECURITY_CONTACT: ${SECURITY_CONTACT:?set SECURITY_CONTACT (mailto:security@your-domain)}
+      SECURITY_TXT_EXPIRES: ${SECURITY_TXT_EXPIRES:?set SECURITY_TXT_EXPIRES (ISO date at most a year ahead)}
     ports: ["80:80", "443:443"]
     volumes:
       - caddy_data:/data

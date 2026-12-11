@@ -15,6 +15,8 @@ TOKEN_SECRET=$(openssl rand -hex 32)
 DATA_KEY=$(openssl rand -hex 32)
 MAIL_MODE=off
 METRICS_TOKEN=$(openssl rand -hex 32)
+SECURITY_CONTACT=mailto:security@example.invalid
+SECURITY_TXT_EXPIRES=2099-12-31T23:59:59Z
 ENV
 trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env backups/smoke.key' EXIT
 # A throwaway backup key, made with the backup image's own age.
@@ -31,6 +33,9 @@ curl -fsk $R https://api.localhost/healthz | grep -q '"ok"'
 curl -fsk $R https://api.localhost/readyz >/dev/null
 curl -fskI $R https://portal.localhost/ | tee /tmp/h.txt | grep -qi "content-security-policy"
 grep -qi "strict-transport-security" /tmp/h.txt
+# RFC 9116 security contact on both domains.
+curl -fsk $R https://portal.localhost/.well-known/security.txt | grep -q '^Contact: mailto:security@example.invalid'
+curl -fsk $R https://api.localhost/.well-known/security.txt | grep -q '^Expires: 2099-12-31'
 # Unknown staff -> 401 through the proxy (database and RLS functions reachable).
 code=$(curl -sk $R -o /dev/null -w '%{http_code}' https://api.localhost/v1/auth/staff/login \
   -H 'Content-Type: application/json' -d '{"email":"nobody@example.in","password":"not-a-real-password"}')

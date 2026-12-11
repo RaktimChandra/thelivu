@@ -178,3 +178,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: infra/production/smoke.sh
+      # Software bill of materials and known-vulnerability scan of the images that
+      # ship (GAP G-051). Fails on a critical vulnerability that has a fix.
+      - name: SBOM of the API image (SPDX)
+        uses: anchore/sbom-action@v0
+        with: {image: "thelivu/api:local", format: spdx-json, output-file: sbom-api.spdx.json, upload-artifact: false}
+      - name: SBOM of the web image (SPDX)
+        uses: anchore/sbom-action@v0
+        with: {image: "thelivu/web:local", format: spdx-json, output-file: sbom-web.spdx.json, upload-artifact: false}
+      - uses: actions/upload-artifact@v4
+        with: {name: sbom, path: "sbom-*.spdx.json", retention-days: 90}
+      - name: Vulnerability scan (API image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: {image-ref: "thelivu/api:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
+      - name: Vulnerability scan (web image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: {image-ref: "thelivu/web:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
