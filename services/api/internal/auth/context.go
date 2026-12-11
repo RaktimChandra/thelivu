@@ -20,7 +20,7 @@ func From(ctx context.Context) (Principal, bool) {
 }
 
 // Require authenticates the bearer token and checks the role.
-func Require(secret []byte, roles []string, onFail func(http.ResponseWriter, *http.Request, int, string), next http.HandlerFunc) http.HandlerFunc {
+func Require(keys [][]byte, roles []string, onFail func(http.ResponseWriter, *http.Request, int, string), next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
 		tok, ok := strings.CutPrefix(h, "Bearer ")
@@ -28,7 +28,7 @@ func Require(secret []byte, roles []string, onFail func(http.ResponseWriter, *ht
 			onFail(w, r, http.StatusUnauthorized, "missing bearer token")
 			return
 		}
-		p, err := Verify(secret, tok, time.Now())
+		p, err := VerifyAny(keys, tok, time.Now())
 		if err != nil {
 			onFail(w, r, http.StatusUnauthorized, err.Error())
 			return

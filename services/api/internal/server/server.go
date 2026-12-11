@@ -45,6 +45,11 @@ func New(cfg config.Config, d *db.DB, log *slog.Logger) *Server {
 	if err != nil {
 		panic(err) // only fails on an AES implementation error
 	}
+	if len(cfg.DataKeyPrevious) > 0 {
+		if box.Previous, err = auth.NewSecretBox(cfg.DataKeyPrevious); err != nil {
+			panic(err)
+		}
+	}
 	return &Server{cfg: cfg, db: d, log: log, now: time.Now, box: box, met: httpx.NewMetrics()}
 }
 
@@ -57,7 +62,7 @@ var (
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	req := func(roles []string, h http.HandlerFunc) http.HandlerFunc {
-		return auth.Require(s.cfg.TokenSecret, roles, func(w http.ResponseWriter, r *http.Request, code int, msg string) {
+		return auth.Require(s.cfg.TokenKeys(), roles, func(w http.ResponseWriter, r *http.Request, code int, msg string) {
 			httpx.Problem(w, r, code, http.StatusText(code), msg)
 		}, s.twoFactorGate(s.agreementGate(h)))
 	}
@@ -275,7 +280,7 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 				ok, needOTP = false, true
 				return nil
 			}
-			secret, err := s.box.Open(*sealed)
+			secret, _, err := s.box.OpenAny(*sealed)
 			if err != nil {
 				return err
 			}

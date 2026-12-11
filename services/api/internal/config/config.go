@@ -36,33 +36,64 @@ type Config struct {
 	MinAppVersion   string // patient apps below this version are asked to update ("" = none)
 	MailEventsToken string // shared secret in the SES/SNS bounce-and-complaint URL (empty = endpoint off)
 	EscalateHours   int    // an alert open this long goes to the clinic's admins, twice as long to the owner (0 = off)
+	// The previous signing key and data key during a rotation (empty otherwise).
+	TokenSecretPrevious []byte
+	DataKeyPrevious     []byte
+}
+
+// TokenKeys is the current signing key, then the previous one if rotating.
+func (c Config) TokenKeys() [][]byte {
+	if len(c.TokenSecretPrevious) > 0 {
+		return [][]byte{c.TokenSecret, c.TokenSecretPrevious}
+	}
+	return [][]byte{c.TokenSecret}
+}
+
+// getenv reads a setting, or, when NAME is unset and NAME_FILE names a file, the
+// file's contents (GAP G-044): secrets can come from Docker or Kubernetes secrets,
+// or a secrets manager's mounted files, instead of sitting in an .env file.
+func getenv(k string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	if f := os.Getenv(k + "_FILE"); f != "" {
+		if b, err := os.ReadFile(f); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+	}
+	return ""
 }
 
 func Load() (Config, error) {
 	c := Config{
 		Addr:            env("THELIVU_ADDR", ":8080"),
-		DatabaseURL:     os.Getenv("THELIVU_DATABASE_URL"),
-		TokenSecret:     []byte(os.Getenv("THELIVU_TOKEN_SECRET")),
+		DatabaseURL:     getenv("THELIVU_DATABASE_URL"),
+		TokenSecret:     []byte(getenv("THELIVU_TOKEN_SECRET")),
 		TokenTTL:        durationEnv("THELIVU_TOKEN_TTL", 8*time.Hour),
 		PatientTTL:      durationEnv("THELIVU_PATIENT_TOKEN_TTL", 30*24*time.Hour),
 		Env:             env("THELIVU_ENV", "dev"),
-		TrustProxy:      os.Getenv("THELIVU_TRUST_PROXY") == "1",
+		TrustProxy:      getenv("THELIVU_TRUST_PROXY") == "1",
 		AuthPerMin:      intEnv("THELIVU_AUTH_PER_MINUTE", 10),
-		RequireAdmin2FA: os.Getenv("THELIVU_REQUIRE_ADMIN_2FA") == "1",
-		DataKey:         []byte(os.Getenv("THELIVU_DATA_KEY")),
+		RequireAdmin2FA: getenv("THELIVU_REQUIRE_ADMIN_2FA") == "1",
+		DataKey:         []byte(getenv("THELIVU_DATA_KEY")),
 		PortalURL:       strings.TrimRight(env("THELIVU_PORTAL_URL", "http://localhost:5173"), "/"),
-		SMTPHost:        os.Getenv("THELIVU_SMTP_HOST"),
+		SMTPHost:        getenv("THELIVU_SMTP_HOST"),
 		SMTPPort:        intEnv("THELIVU_SMTP_PORT", 587),
-		SMTPUser:        os.Getenv("THELIVU_SMTP_USER"),
-		SMTPPass:        os.Getenv("THELIVU_SMTP_PASSWORD"),
-		MailFrom:        os.Getenv("THELIVU_MAIL_FROM"),
+		SMTPUser:        getenv("THELIVU_SMTP_USER"),
+		SMTPPass:        getenv("THELIVU_SMTP_PASSWORD"),
+		MailFrom:        getenv("THELIVU_MAIL_FROM"),
 		MissedDays:      intEnv("THELIVU_MISSED_DAYS", 3),
 		EscalateHours:   intEnv("THELIVU_ESCALATE_HOURS", 24),
 		MailEventsToken: env("THELIVU_MAIL_EVENTS_TOKEN", ""),
 		MinAppVersion:   strings.TrimSpace(env("THELIVU_MIN_APP_VERSION", "")),
 		MetricsToken:    env("THELIVU_METRICS_TOKEN", ""),
+		// Key rotation (GAP G-042, G-043): the key being replaced, accepted for
+		// reading until every token signed with it has expired / every sealed
+		// value has been sealed again (api rotate-data-key).
+		TokenSecretPrevious: []byte(getenv("THELIVU_TOKEN_SECRET_PREVIOUS")),
+		DataKeyPrevious:     []byte(getenv("THELIVU_DATA_KEY_PREVIOUS")),
 	}
-	c.Mail = os.Getenv("THELIVU_MAIL")
+	c.Mail = getenv("THELIVU_MAIL")
 	if c.Mail == "" {
 		c.Mail = "log"
 		if c.SMTPHost != "" {
@@ -85,7 +116,7 @@ func Load() (Config, error) {
 	if !explicitKey {
 		c.DataKey = c.TokenSecret
 	}
-	if o := os.Getenv("THELIVU_ALLOWED_ORIGINS"); o != "" {
+	if o := getenv("THELIVU_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")
 	}
 	if c.DatabaseURL == "" {
@@ -125,14 +156,14 @@ func Load() (Config, error) {
 }
 
 func env(k, def string) string {
-	if v := os.Getenv(k); v != "" {
+	if v := getenv(k); v != "" {
 		return v
 	}
 	return def
 }
 
 func durationEnv(k string, def time.Duration) time.Duration {
-	if v := os.Getenv(k); v != "" {
+	if v := getenv(k); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			return d
 		}
@@ -141,7 +172,7 @@ func durationEnv(k string, def time.Duration) time.Duration {
 }
 
 func intEnv(k string, def int) int {
-	if v, err := strconv.Atoi(os.Getenv(k)); err == nil && v >= 0 {
+	if v, err := strconv.Atoi(getenv(k)); err == nil && v >= 0 {
 		return v
 	}
 	return def

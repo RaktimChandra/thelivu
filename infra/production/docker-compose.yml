@@ -53,6 +53,9 @@ services:
       THELIVU_AUTH_PER_MINUTE: ${AUTH_PER_MINUTE:-10}
       THELIVU_REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-1}
       THELIVU_DATA_KEY: ${DATA_KEY:?set DATA_KEY in .env (openssl rand -hex 32)}
+      # Only during a key rotation (docs/operations/KEY-ROTATION.md): the key being replaced.
+      THELIVU_TOKEN_SECRET_PREVIOUS: ${TOKEN_SECRET_PREVIOUS:-}
+      THELIVU_DATA_KEY_PREVIOUS: ${DATA_KEY_PREVIOUS:-}
       THELIVU_PORTAL_URL: https://${PORTAL_DOMAIN}
       THELIVU_MAIL: ${MAIL_MODE:-}
       THELIVU_SMTP_HOST: ${SMTP_HOST:-}

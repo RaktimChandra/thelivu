@@ -89,6 +89,25 @@ func Verify(secret []byte, token string, now time.Time) (Principal, error) {
 	return p, nil
 }
 
+// VerifyAny checks the token against each key in turn: the current signing key
+// first, then the previous one while a rotation is in progress (GAP G-042). A
+// token signed with any of them is accepted until it expires; new tokens are
+// always signed with keys[0].
+func VerifyAny(keys [][]byte, token string, now time.Time) (Principal, error) {
+	var last error = ErrBadToken
+	for _, k := range keys {
+		if len(k) == 0 {
+			continue
+		}
+		p, err := Verify(k, token, now)
+		if err == nil || errors.Is(err, ErrExpired) {
+			return p, err
+		}
+		last = err
+	}
+	return Principal{}, last
+}
+
 func sign(secret []byte, s string) []byte {
 	m := hmac.New(sha256.New, secret)
 	m.Write([]byte(s))

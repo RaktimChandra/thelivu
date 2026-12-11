@@ -77,7 +77,11 @@ func CheckTOTP(secret, code string, now time.Time, lastStep int64) (int64, bool)
 }
 
 // SecretBox encrypts small secrets at rest with a key derived from keyMaterial.
-type SecretBox struct{ aead cipher.AEAD }
+type SecretBox struct {
+	aead cipher.AEAD
+	// Previous opens values sealed before a data-key rotation (nil when none).
+	Previous *SecretBox
+}
 
 func NewSecretBox(keyMaterial []byte) (*SecretBox, error) {
 	k := sha256.Sum256(append([]byte("thelivu-secretbox-v1:"), keyMaterial...))
@@ -89,7 +93,7 @@ func NewSecretBox(keyMaterial []byte) (*SecretBox, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &SecretBox{aead}, nil
+	return &SecretBox{aead: aead}, nil
 }
 
 func (b *SecretBox) Seal(plain string) (string, error) {
@@ -98,6 +102,16 @@ func (b *SecretBox) Seal(plain string) (string, error) {
 		return "", err
 	}
 	return base64.StdEncoding.EncodeToString(b.aead.Seal(nonce, nonce, []byte(plain), nil)), nil
+}
+
+// Open decrypts with the current key, or, during a data-key rotation (GAP G-043),
+// with the previous one; Rotated says the value should be sealed again.
+func (b *SecretBox) OpenAny(sealed string) (plain string, rotated bool, err error) {
+	if plain, err = b.Open(sealed); err == nil || b.Previous == nil {
+		return plain, false, err
+	}
+	plain, err = b.Previous.Open(sealed)
+	return plain, err == nil, err
 }
 
 func (b *SecretBox) Open(sealed string) (string, error) {

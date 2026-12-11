@@ -121,7 +121,7 @@ func (s *Server) twoFactorConfirm(w http.ResponseWriter, r *http.Request) {
 			wrong = true
 			return nil
 		}
-		secret, err := s.box.Open(*pending)
+		secret, _, err := s.box.OpenAny(*pending)
 		if err != nil {
 			return err
 		}
