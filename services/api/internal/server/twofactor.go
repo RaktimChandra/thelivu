@@ -16,12 +16,21 @@ func isAdmin(role string) bool {
 	return role == auth.RolePlatformAdmin || role == auth.RoleClinicAdmin
 }
 
-// twoFactorGate: with THELIVU_REQUIRE_ADMIN_2FA=1, an admin signed in without an
+// mustUse2FA: admins under THELIVU_REQUIRE_ADMIN_2FA, everyone under
+// THELIVU_REQUIRE_STAFF_2FA, and staff of a clinic that requires it (in the token).
+func (s *Server) mustUse2FA(p auth.Principal) bool {
+	if p.Role == auth.RolePatient {
+		return false
+	}
+	return p.MFARequired || s.cfg.RequireStaff2FA || (s.cfg.RequireAdmin2FA && isAdmin(p.Role))
+}
+
+// twoFactorGate: someone who must use two-factor but signed in without an
 // authenticator code can only set one up (and change their password) until they do.
 func (s *Server) twoFactorGate(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, _ := auth.From(r.Context())
-		if s.cfg.RequireAdmin2FA && isAdmin(p.Role) && !p.MFA &&
+		if s.mustUse2FA(p) && !p.MFA &&
 			!strings.HasPrefix(r.URL.Path, "/v1/auth/staff/2fa") && r.URL.Path != "/v1/auth/staff/password" {
 			httpx.JSON(w, http.StatusForbidden, map[string]any{"type": "about:blank", "title": "Two-factor sign-in required", "status": 403,
 				"code": "two_factor_required", "detail": "set up two-factor sign-in under My account, then sign in again"})
@@ -51,7 +60,7 @@ func (s *Server) twoFactorStatus(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"enabled": enabled, "required": s.cfg.RequireAdmin2FA && isAdmin(p.Role), "this_session": p.MFA})
+	httpx.JSON(w, 200, map[string]any{"enabled": enabled, "required": s.mustUse2FA(p), "this_session": p.MFA})
 }
 
 // twoFactorSetup creates a new secret (not active until confirmed with a code).

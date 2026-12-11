@@ -31,10 +31,12 @@ describe("need-to-know access (G-075)", () => {
     vi.spyOn(confirm, "confirmAction").mockResolvedValue(true);
     const s = demoSession("clinic_admin");
     render(<AccessSetting session={s} />);
-    fireEvent.click(await screen.findByText("Switch on"));
+    fireEvent.click((await screen.findAllByText("Switch on"))[0]);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/only their assigned patients/));
     expect(await api.clinicAccess(s)).toBe(true);
     await api.setClinicAccess(s, false);
+    fireEvent.click(screen.getAllByText("Switch on")[0]);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/required of all staff|only their assigned/));
     vi.restoreAllMocks();
   });
 });

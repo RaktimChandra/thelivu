@@ -30,15 +30,16 @@ func (s *Server) getClinicAccess(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var on bool
+	var on, mfa bool
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select assigned_only from clinics where id = $1`, clinic).Scan(&on)
+		return tx.QueryRow(r.Context(), `select assigned_only, require_2fa from clinics where id = $1`, clinic).Scan(&on, &mfa)
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"clinic_id": clinic, "assigned_only": on})
+	httpx.JSON(w, 200, map[string]any{"clinic_id": clinic, "assigned_only": on, "require_2fa": mfa || s.cfg.RequireStaff2FA,
+		"require_2fa_service_wide": s.cfg.RequireStaff2FA})
 }
 
 func (s *Server) putClinicAccess(w http.ResponseWriter, r *http.Request) {
@@ -49,17 +50,26 @@ func (s *Server) putClinicAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		AssignedOnly *bool `json:"assigned_only"`
+		Require2FA   *bool `json:"require_2fa"` // GAP G-107: every staff member of the clinic signs in with a code
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.AssignedOnly == nil {
-		httpx.Problem(w, r, 422, "Invalid setting", "assigned_only is true or false")
+	if in.AssignedOnly == nil && in.Require2FA == nil {
+		httpx.Problem(w, r, 422, "Invalid setting", "send assigned_only and/or require_2fa, each true or false")
 		return
 	}
-	var found bool
+	found := true
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select clinic_set_assigned_only($1, $2)`, clinic, *in.AssignedOnly).Scan(&found)
+		if in.AssignedOnly != nil {
+			if err := tx.QueryRow(r.Context(), `select clinic_set_assigned_only($1, $2)`, clinic, *in.AssignedOnly).Scan(&found); err != nil || !found {
+				return err
+			}
+		}
+		if in.Require2FA != nil {
+			return tx.QueryRow(r.Context(), `select clinic_set_require_2fa($1, $2)`, clinic, *in.Require2FA).Scan(&found)
+		}
+		return nil
 	})
 	if err != nil {
 		s.fail(w, r, err)

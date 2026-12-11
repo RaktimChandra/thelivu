@@ -112,6 +112,7 @@ let demoStaffRows: Staff[] | null = null;
 const demoClinicSettings: ClinicSettings = { clinic_id: "demo", missed_days: null, default_missed_days: 3 };
 export const DEFAULT_PERF_RULE: PerfRule = { enabled: false, metric: "either", recent_days: 7, baseline_days: 28, min_trials: 40, drop_pct: 20, level_drop: 1, min_modules: 1 };
 let demoAssignedOnly = false;
+let demoRequire2fa = false;
 const demoCare = new Map<string, string[]>();
 const DEMO_CLINICIANS = [{ id: "00000000-0000-4000-8000-0000000000c1", name: "Dr. Priya Raman" }, { id: "00000000-0000-4000-8000-0000000000c2", name: "Arun Kumar (psychologist)" }];
 let demoPerf: PerfRuleState = { clinic_id: "demo", saved: false, rule: { ...DEFAULT_PERF_RULE }, default: { ...DEFAULT_PERF_RULE } };
@@ -388,11 +389,18 @@ export const api = {
     return call<void>(s, "PUT", "/v1/clinic/settings", { missed_days: days });
   },
   /** Whether clinicians see only the patients assigned to them (GAP G-075). */
-  clinicAccess: async (s: Session): Promise<boolean> =>
-    s.demo ? demoAssignedOnly : (await call<{ assigned_only: boolean }>(s, "GET", "/v1/clinic/access")).assigned_only,
-  setClinicAccess: async (s: Session, on: boolean): Promise<void> => {
-    if (s.demo) { demoAssignedOnly = on; return; }
-    return call<void>(s, "PUT", "/v1/clinic/access", { assigned_only: on });
+  clinicAccess: async (s: Session): Promise<boolean> => (await api.clinicSecurity(s)).assigned_only,
+  setClinicAccess: async (s: Session, on: boolean): Promise<void> => api.setClinicSecurity(s, { assigned_only: on }),
+  /** Need-to-know access and two-factor for all staff (GAP G-075, G-107). */
+  clinicSecurity: async (s: Session): Promise<{ assigned_only: boolean; require_2fa: boolean; require_2fa_service_wide?: boolean }> =>
+    s.demo ? { assigned_only: demoAssignedOnly, require_2fa: demoRequire2fa } : call(s, "GET", "/v1/clinic/access"),
+  setClinicSecurity: async (s: Session, v: { assigned_only?: boolean; require_2fa?: boolean }): Promise<void> => {
+    if (s.demo) {
+      if (v.assigned_only !== undefined) demoAssignedOnly = v.assigned_only;
+      if (v.require_2fa !== undefined) demoRequire2fa = v.require_2fa;
+      return;
+    }
+    return call<void>(s, "PUT", "/v1/clinic/access", v);
   },
   careTeam: async (s: Session, patientId: string): Promise<CareTeam> => {
     if (!s.demo) return call<CareTeam>(s, "GET", `/v1/patients/${patientId}/assignments`);

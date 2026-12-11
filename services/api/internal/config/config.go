@@ -23,6 +23,7 @@ type Config struct {
 	TrustProxy      bool          // behind our load balancer: client IP is the last X-Forwarded-For hop
 	AuthPerMin      int           // sign-in attempts per client address per minute (0 = off)
 	RequireAdmin2FA bool          // clinic and platform admins must sign in with an authenticator code
+	RequireStaff2FA bool          // every staff member must (GAP G-107); a clinic can also require it for its own staff
 	DataKey         []byte        // key material for secrets at rest (two-factor); defaults to TokenSecret
 	PortalURL       string        // public address of the clinic portal, used in email links
 	Mail            string        // smtp | log (dev: print emails) | off (drop emails on purpose)
@@ -75,6 +76,7 @@ func Load() (Config, error) {
 		TrustProxy:      getenv("THELIVU_TRUST_PROXY") == "1",
 		AuthPerMin:      intEnv("THELIVU_AUTH_PER_MINUTE", 10),
 		RequireAdmin2FA: getenv("THELIVU_REQUIRE_ADMIN_2FA") == "1",
+		RequireStaff2FA: getenv("THELIVU_REQUIRE_STAFF_2FA") == "1",
 		DataKey:         []byte(getenv("THELIVU_DATA_KEY")),
 		PortalURL:       strings.TrimRight(env("THELIVU_PORTAL_URL", "http://localhost:5173"), "/"),
 		SMTPHost:        getenv("THELIVU_SMTP_HOST"),

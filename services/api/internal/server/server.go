@@ -316,6 +316,13 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 	p := auth.Principal{Subject: uid, Role: role, MFA: mfa}
 	if clinic != nil {
 		p.ClinicID = *clinic
+		// The clinic requires two-factor of all its staff (GAP G-107, migration 0026).
+		if err := s.db.Tx(r.Context(), db.System, func(tx pgx.Tx) error {
+			return tx.QueryRow(r.Context(), `select clinic_requires_2fa($1)`, *clinic).Scan(&p.MFARequired)
+		}); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
 	tok, err := auth.Issue(s.cfg.TokenSecret, p, s.cfg.TokenTTL, s.now())
 	if err != nil {
@@ -323,7 +330,7 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "name": name,
-		"two_factor": sealed != nil, "two_factor_required": s.cfg.RequireAdmin2FA && isAdmin(role) && !mfa})
+		"two_factor": sealed != nil, "two_factor_required": s.mustUse2FA(p) && !mfa})
 }
 
 // ---------------------------------------------------------------- patient device

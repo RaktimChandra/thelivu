@@ -27,8 +27,11 @@ type Principal struct {
 	ClinicID  string `json:"clinic_id,omitempty"`
 	PatientID string `json:"patient_id,omitempty"`
 	MFA       bool   `json:"mfa,omitempty"` // signed in with an authenticator code
-	IssuedAt  int64  `json:"iat"`
-	ExpiresAt int64  `json:"exp"`
+	// MFARequired: this person must use two-factor (their clinic or the service
+	// requires it), decided at sign-in (GAP G-107).
+	MFARequired bool  `json:"mfar,omitempty"`
+	IssuedAt    int64 `json:"iat"`
+	ExpiresAt   int64 `json:"exp"`
 }
 
 var (

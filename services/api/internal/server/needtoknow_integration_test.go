@@ -187,4 +187,37 @@ func TestIntegrationNeedToKnow(t *testing.T) {
 			t.Fatal(n)
 		}
 	})
+
+	t.Run("a clinic requires two-factor of all its staff (G-107)", func(t *testing.T) {
+		if code, _ := call("PUT", "/v1/clinic/access", admA, map[string]any{"require_2fa": true}); code != 204 {
+			t.Fatal(code)
+		}
+		code, out := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "doc@srm.test", "password": "correct horse battery"})
+		if code != 200 || out["two_factor_required"] != true {
+			t.Fatal("a clinician is told to set up two-factor", code, out)
+		}
+		tok := out["access_token"].(string)
+		code, out = call("GET", "/v1/patients", tok, nil)
+		if code != 403 || out["code"] != "two_factor_required" {
+			t.Fatal("and can only set it up until they do", code, out)
+		}
+		if code, _ := call("GET", "/v1/auth/staff/2fa", tok, nil); code != 200 {
+			t.Fatal("setting it up stays open", code)
+		}
+		code, out = call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "b@other.test", "password": "correct horse battery"})
+		if code != 200 || out["two_factor_required"] == true {
+			t.Fatal("another clinic is not affected", out)
+		}
+		code, out = call("GET", "/v1/clinic/access", admA, nil)
+		if out["require_2fa"] != true {
+			t.Fatal(out)
+		}
+		if code, _ := call("PUT", "/v1/clinic/access", admA, map[string]any{"require_2fa": false}); code != 204 {
+			t.Fatal(code)
+		}
+		code, out = call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "doc@srm.test", "password": "correct horse battery"})
+		if out["two_factor_required"] == true {
+			t.Fatal("off again from the next sign-in", out)
+		}
+	})
 }

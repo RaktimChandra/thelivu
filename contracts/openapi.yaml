@@ -1084,12 +1084,12 @@ paths:
       summary: "Need-to-know access: whether clinicians see only their assigned patients (clinic admin - own clinic; owner - ?clinic=)"
       parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
       responses:
-        '200': {description: Setting, content: {application/json: {schema: {type: object, properties: {clinic_id: {type: string, format: uuid}, assigned_only: {type: boolean}}}}}}
+        '200': {description: Setting, content: {application/json: {schema: {type: object, properties: {clinic_id: {type: string, format: uuid}, assigned_only: {type: boolean}, require_2fa: {type: boolean}, require_2fa_service_wide: {type: boolean}}}}}}
     put:
       tags: [accounts]
-      summary: Switch need-to-know access on or off; audited
+      summary: "Switch need-to-know access and/or two-factor for all staff (G-107, from each person's next sign-in); audited"
       parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
-      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [assigned_only], properties: {assigned_only: {type: boolean}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, minProperties: 1, properties: {assigned_only: {type: boolean}, require_2fa: {type: boolean}}}}}}
       responses:
         '204': {description: Saved}
         '403': {$ref: '#/components/responses/Problem'}
