@@ -103,9 +103,11 @@ func (s *Server) Handler() http.Handler {
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {
+		authPaths := []string{"/v1/auth/patient/login", "/v1/auth/staff/login",
+			"/v1/auth/staff/password/forgot", "/v1/auth/staff/password/reset"}
+		h = s.sharedLimit(authPaths, h) // across instances (database)
 		h = httpx.NewRateLimit(s.cfg.AuthPerMin, time.Minute/time.Duration(s.cfg.AuthPerMin), s.cfg.TrustProxy).
-			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login",
-				"/v1/auth/staff/password/forgot", "/v1/auth/staff/password/reset"}, h)
+			Middleware(authPaths, h) // this instance (memory), checked first
 	}
 	// Error reports need no sign-in, so they get their own, separate allowance per address:
 	// 20 reports a minute (each up to 50 errors) is far above any real client.
