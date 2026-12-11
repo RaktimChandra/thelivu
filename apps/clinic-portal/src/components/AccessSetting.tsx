@@ -7,7 +7,9 @@ import type { Session } from "../api/types";
 export function AccessSetting({ session }: { session: Session }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [msg, setMsg] = useState("");
-  useEffect(() => { api.clinicAccess(session).then(setOn).catch(() => setOn(null)); }, [session]);
+  useEffect(() => {
+    if (session.role === "clinic_admin") api.clinicAccess(session).then(setOn).catch(() => setOn(null));
+  }, [session]);
   if (on === null || session.role !== "clinic_admin") return null;
   const flip = async () => {
     const next = !on;

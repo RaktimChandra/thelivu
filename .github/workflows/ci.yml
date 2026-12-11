@@ -188,9 +188,9 @@ jobs:
         with: {image: "thelivu/web:local", format: spdx-json, output-file: sbom-web.spdx.json, upload-artifact: false}
       - uses: actions/upload-artifact@v4
         with: {name: sbom, path: "sbom-*.spdx.json", retention-days: 90}
-      - name: Vulnerability scan (API image)
-        uses: aquasecurity/trivy-action@0.28.0
-        with: {image-ref: "thelivu/api:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
-      - name: Vulnerability scan (web image)
-        uses: aquasecurity/trivy-action@0.28.0
-        with: {image-ref: "thelivu/web:local", severity: CRITICAL, ignore-unfixed: true, exit-code: "1", format: table}
+      - name: Vulnerability scan of the API and web images (Trivy)
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          for img in thelivu/api:local thelivu/web:local; do
+            trivy image --quiet --severity CRITICAL --ignore-unfixed --exit-code 1 --format table "$img"
+          done
