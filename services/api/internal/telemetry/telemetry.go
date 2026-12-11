@@ -86,6 +86,9 @@ func (t *Trial) Validate(now time.Time) string {
 	if t.N != nil && (*t.N < 1 || *t.N > 100) || t.NCorrect != nil && (*t.NCorrect < 0 || *t.NCorrect > 100) {
 		return "n / n_correct out of range"
 	}
+	if t.N != nil && t.NCorrect != nil && *t.NCorrect > *t.N {
+		return "n_correct is more than n" // GAP G-068: impossible, a client bug
+	}
 	if len(t.Stimulus) > 16384 || len(t.Response) > 16384 {
 		return "stimulus/response too large"
 	}

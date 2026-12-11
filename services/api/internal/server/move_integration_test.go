@@ -186,4 +186,36 @@ func TestIntegrationMoveAndDuplicates(t *testing.T) {
 			t.Fatal("each enrolment audited", n)
 		}
 	})
+
+	t.Run("data-quality report (G-068)", func(t *testing.T) {
+		var p2 string
+		must(t, owner.QueryRow(ctx, `select id from patients where clinic_id = $1 and status = 'active' limit 1`, clinicA).Scan(&p2))
+		ins := func(rt int, skew int) {
+			must(t, noErr(owner.Exec(ctx, `insert into trials (event_id, clinic_id, patient_id, session_id, module_id, module_version, theme_id,
+				level, idx, practice, outcome, correct, rt_ms, t_onset_ms, stimulus, response, recorded_at, schema_version, clock_skew_s)
+				values (gen_random_uuid(), $1, $2, gen_random_uuid(), 'd1_catch_your_bus', '1.0.0', 'city', 1, 1, false, 'correct', true, $3, 100, '{}', '{}', now() - interval '1 hour', '1.0', $4)`,
+				clinicA, p2, rt, skew)))
+		}
+		ins(90, 0)
+		ins(900, 7200)
+		ins(900, 0)
+		s1, s2 := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+		must(t, noErr(owner.Exec(ctx, `insert into sessions (id, clinic_id, patient_id, started_at, ended_at) values
+			($1, $3, $4, now() - interval '2 hours', now() - interval '90 minutes'), ($2, $3, $4, now() - interval '100 minutes', now() - interval '80 minutes')`, s1, s2, clinicA, p2)))
+		code, out := call("GET", "/v1/data-quality?days=7", admA, nil)
+		days, _ := out["days_with_findings"].([]any)
+		if code != 200 || len(days) == 0 {
+			t.Fatal(code, out)
+		}
+		d := days[0].(map[string]any)
+		if d["fast"].(float64) != 1 || d["clock_corrected"].(float64) != 1 || d["overlapping_sessions"].(float64) != 1 {
+			t.Fatal(d)
+		}
+		if code, out := call("GET", "/v1/data-quality", admB, nil); code != 200 || len(out["days_with_findings"].([]any)) != 0 {
+			t.Fatal("another clinic sees none of it", code, out)
+		}
+		if code, _ := call("GET", "/v1/data-quality", doc, nil); code != 403 {
+			t.Fatal("admins only", code)
+		}
+	})
 }

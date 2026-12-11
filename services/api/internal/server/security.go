@@ -66,3 +66,40 @@ func (s *Server) listSecurityEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, map[string]any{"days": days, "threshold_per_hour": failureThreshold, "events": nonNil(out)})
 }
+
+// dataQuality: the data-quality report (GAP G-068, migration 0030) for the clinic
+// admin (own clinic) or the owner (every clinic).
+func (s *Server) dataQuality(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	days := 30
+	if n, err := strconv.Atoi(r.URL.Query().Get("days")); err == nil && n >= 1 && n <= 90 {
+		days = n
+	}
+	type row struct {
+		ClinicID   string `json:"clinic_id"`
+		ClinicName string `json:"clinic_name"`
+		Day        string `json:"day"`
+		Trials     int64  `json:"trials"`
+		Fast       int64  `json:"fast"`
+		Skewed     int64  `json:"clock_corrected"`
+		Overlaps   int64  `json:"overlapping_sessions"`
+		Bursts     int64  `json:"patients_over_600"`
+	}
+	var out []row
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select clinic_id::text, clinic_name, to_char(day, 'YYYY-MM-DD'), trials, fast, skewed, overlapping, bursts from data_quality($1)`, days)
+		if err != nil {
+			return err
+		}
+		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+			var x row
+			return x, r.Scan(&x.ClinicID, &x.ClinicName, &x.Day, &x.Trials, &x.Fast, &x.Skewed, &x.Overlaps, &x.Bursts)
+		})
+		return err
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"days": days, "days_with_findings": nonNil(out)})
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.16.0
+  version: 2.17.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -990,6 +990,13 @@ paths:
         '204': {description: Recorded}
         '422': {$ref: '#/components/responses/Problem'}
         '429': {$ref: '#/components/responses/Problem'}
+  /v1/data-quality:
+    get:
+      tags: [admin]
+      summary: "Days with data-quality findings (G-068): answers under 150 ms, clock-corrected trials, overlapping sessions, patients over 600 scored answers a day. Clinic admin - own clinic; owner - all"
+      parameters: [{name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90}}]
+      responses:
+        '200': {description: "{days, days_with_findings: [{clinic_id, clinic_name, day, trials, fast, clock_corrected, overlapping_sessions, patients_over_600}]}"}
   /v1/platform/security-events:
     get:
       tags: [ops]
