@@ -30,3 +30,24 @@ func TestInvoicePDF(t *testing.T) {
 		_ = os.WriteFile(p, b, 0o644)
 	}
 }
+
+func TestAccountingCSV(t *testing.T) {
+	rows := []RegisterRow{
+		{Kind: "invoice", Number: "TLV/2627/00001", Date: "2026-12-01", Status: "issued", BuyerName: "SRM Hospital", BuyerGSTIN: "33AAATS1234A1Z2", BuyerState: "33", Taxable: 1000000, CGST: 90000, SGST: 90000, Total: 1180000},
+		{Kind: "invoice", Number: "TLV/2627/00002", Date: "2026-12-02", Status: "void", Taxable: 1000000},
+		{Kind: "credit_note", Number: "TLVC/2627/00001", Date: "2026-12-05", Against: "TLV/2627/00001", BuyerName: "=cmd", BuyerState: "29", Taxable: 100000, IGST: 18000, Total: 118000},
+	}
+	out := string(AccountingCSV(rows, "998314", func(g RegisterRow) string { return "18" }))
+	want := []string{
+		"Invoice,TLV/2627/00001,2026-12-01,,SRM Hospital,business_gst,33AAATS1234A1Z2,33,,Thelivu clinic subscription,998314,1,10000.00,18,900.00,900.00,0.00,11800.00,INR",
+		"Credit Note,TLVC/2627/00001,2026-12-05,TLV/2627/00001,'=cmd,business_none,,29,,Thelivu clinic subscription (credit),998314,1,1000.00,18,0.00,0.00,180.00,1180.00,INR",
+	}
+	for _, w := range want {
+		if !bytes.Contains([]byte(out), []byte(w)) {
+			t.Errorf("missing line %s\n%s", w, out)
+		}
+	}
+	if bytes.Contains([]byte(out), []byte("00002")) {
+		t.Error("void invoices are left out")
+	}
+}

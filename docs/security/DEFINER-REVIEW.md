@@ -10,7 +10,7 @@ the function checks who is calling, or has a recorded reason why it need not.
 **Still needed:** a second person reads each function against its row, ticks the last
 column and signs below. The automated check finds missing guards, not wrong ones.
 
-62 functions.
+64 functions.
 
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
@@ -56,11 +56,13 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `outbox_result` | 0014_invites_escalation_mail_health.up.sql | yes | yes | open: mail worker: records a send result for one email id | ok | |
 | `patient_days_from_trials` | 0008_patient_days.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `patient_move` | 0025_patient_move_duplicates.up.sql | yes | yes | `app_role()` | ok | |
+| `patient_research_exports` | 0032_research_exports.up.sql | yes | yes | `app_role()` | ok | |
 | `patient_set_assignments` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `patients_limit` | 0010_billing.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `raise_missed_day_alerts` | 0018_clinic_alerts_reminders.up.sql | yes | yes | open: hourly job (system role); raises alerts, returns Thelivu IDs for the clinic's own emails | ok | |
 | `raise_performance_drop_alerts` | 0020_performance_drop.up.sql | yes | yes | `app_role()` | ok | |
 | `rate_hit` | 0023_shared_rate_limit.up.sql | yes | yes | open: counts sign-in attempts per address for the rate limit | ok | |
+| `research_export_record` | 0032_research_exports.up.sql | yes | yes | `app_role()` | ok | |
 | `security_events_24h` | 0027_security_events.up.sql | yes | yes | open: returns one number for monitoring | ok | |
 | `security_events_list` | 0027_security_events.up.sql | yes | yes | `app_role()` | ok | |
 | `security_failure` | 0027_security_events.up.sql | yes | yes | open: sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in | ok | |

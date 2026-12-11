@@ -278,6 +278,15 @@ func TestIntegrationBillingReceipts(t *testing.T) {
 			t.Fatal("the invoice email carries the PDF", got, len(sent.msgs))
 		}
 	})
+
+	t.Run("accounting export for Zoho Books or Tally (G-127)", func(t *testing.T) {
+		from, to := time.Now().AddDate(-1, 0, 0).Format("2006-01-02"), time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+		code, b, _ := raw("GET", "/v1/billing/report?kind=register&format=accounting&from="+from+"&to="+to, root, nil)
+		text := string(b)
+		if code != 200 || !strings.HasPrefix(text, "Document Type,Invoice Number,Invoice Date") || !strings.Contains(text, "Thelivu clinic subscription,998314,1,") || !strings.Contains(text, ",18,") {
+			t.Fatal(code, text)
+		}
+	})
 }
 
 type captureSender struct{ msgs []mail.Message }

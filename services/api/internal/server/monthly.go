@@ -61,3 +61,45 @@ func (s *Server) monthlyReport(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, m)
 }
+
+// patientResearchExports: the research exports that already held this patient's
+// pseudonymised data, and who received them (GAP G-115), for a withdrawal of
+// consent to be passed on.
+func (s *Server) patientResearchExports(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	if !uuidRe.MatchString(id) {
+		httpx.Problem(w, r, http.StatusNotFound, "Not found", "")
+		return
+	}
+	type ex struct {
+		ID        int64     `json:"id"`
+		At        time.Time `json:"at"`
+		Purpose   string    `json:"purpose"`
+		Recipient string    `json:"recipient"`
+	}
+	var out []ex
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		var visible bool
+		if err := tx.QueryRow(r.Context(), `select exists (select 1 from patients where id = $1)`, id).Scan(&visible); err != nil {
+			return err
+		}
+		if !visible {
+			return patients.ErrNotFound
+		}
+		rows, err := tx.Query(r.Context(), `select id, at, purpose, recipient from patient_research_exports($1)`, id)
+		if err != nil {
+			return err
+		}
+		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (ex, error) {
+			var x ex
+			return x, r.Scan(&x.ID, &x.At, &x.Purpose, &x.Recipient)
+		})
+		return err
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"exports": nonNil(out)})
+}

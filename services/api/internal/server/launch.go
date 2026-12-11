@@ -546,6 +546,23 @@ func (s *Server) billingReport(w http.ResponseWriter, r *http.Request) {
 		s.billingFail(w, r, err)
 		return
 	}
+	if q.Get("format") == "accounting" && kind == "register" {
+		// For the accountant: Zoho Books / Tally import layout (GAP G-127).
+		var sac string
+		_ = s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+			return tx.QueryRow(r.Context(), `select sac_code from platform_settings`).Scan(&sac)
+		})
+		pct := func(g billing.RegisterRow) string {
+			if g.Taxable == 0 {
+				return "0"
+			}
+			return fmt.Sprintf("%.0f", float64(g.CGST+g.SGST+g.IGST)*100/float64(g.Taxable))
+		}
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="thelivu-accounting-%s-to-%s.csv"`, from.Format("2006-01-02"), to.Format("2006-01-02")))
+		_, _ = w.Write(billing.AccountingCSV(register, sac, pct))
+		return
+	}
 	if q.Get("format") == "csv" {
 		body := billing.MonthlyCSV(monthly)
 		if kind == "register" {

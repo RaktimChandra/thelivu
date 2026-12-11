@@ -232,7 +232,7 @@ func (s *sim) checks(ctx context.Context, r int, st roundStats, firstRSS float64
 	n = q(`select count(*) from patients where minor_at_enrolment and (guardian_name is null or guardian_relation is null)`)
 	m := q(`select count(*) from patients where minor_at_enrolment`)
 	add("C34", "every patient enrolled under 18 has a guardian on record", n == 0 && m > 0, "%d of %d minors without", n, m)
-	code, b = s.call("check", "GET", "/v1/research/trials?purpose=research&since="+rs.start.Add(-1e9*3600).Format("2006-01-02"), own, nil)
+	code, b = s.call("check", "GET", "/v1/research/trials?recipient=simulation+check&purpose=research&since="+rs.start.Add(-1e9*3600).Format("2006-01-02"), own, nil)
 	leak := false
 	for _, name := range []string{"Sim Patient", "SIM-"} {
 		if strings.Contains(string(b), name) {

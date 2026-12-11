@@ -169,7 +169,7 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 ## J. Calibration pilot 🏥 then 🛠 · when: after E, G and H
 
 1. 🏥 A small group trains 1–2 weeks with research consent recorded.
-2. 🛠 Owner downloads the research export (`GET /v1/research/trials?purpose=research`).
+2. 🛠 Owner downloads the research export (`GET /v1/research/trials?purpose=research&recipient=<who receives it>`; the recipient is recorded with the pseudonyms the export holds).
 3. 🛠 `python3 tools/analysis/calibration.py export.json` reports accuracy, response times and flags per task and level.
 4. 🏥 The team decides changes, one difficulty variable at a time; an engineer updates `levels.json`.
 

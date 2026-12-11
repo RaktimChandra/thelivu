@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /metrics", s.metrics)
 	mux.HandleFunc("POST /v1/client-errors", s.clientErrors)
 	mux.HandleFunc("GET /v1/platform/client-errors", req([]string{auth.RolePlatformAdmin}, s.listClientErrors))
+	mux.HandleFunc("GET /v1/patients/{id}/research-exports", req(staffRoles, s.patientResearchExports))
 	mux.HandleFunc("GET /v1/reports/monthly", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.monthlyReport))
 	mux.HandleFunc("GET /v1/data-quality", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.dataQuality))
 	mux.HandleFunc("GET /v1/platform/security-events", req([]string{auth.RolePlatformAdmin}, s.listSecurityEvents))
@@ -128,7 +129,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.18.0"
+const APIVersion = "2.19.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
@@ -492,6 +493,13 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v >= 1 && v <= 50000 {
 		limit = v
 	}
+	// Who the export is for, recorded with the pseudonyms it holds, so a later
+	// withdrawal of consent can be passed on to them (GAP G-115).
+	recipient := strings.TrimSpace(r.URL.Query().Get("recipient"))
+	if len(recipient) < 2 || len(recipient) > 200 {
+		httpx.Problem(w, r, 422, "Who is it for?", "add recipient=<who will receive this export>, for example the study statistician's name")
+		return
+	}
 	var rows []patients.ResearchTrial
 	var dc patients.Disclosure
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
@@ -502,6 +510,17 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 		// Small groups and free text are flagged, in the answer and in the audit
 		// trail, for the study team to review before sharing (GAP G-116).
 		dc = patients.CheckDisclosure(rows)
+		seen := map[string]bool{}
+		var ps []string
+		for _, t := range rows {
+			if !seen[t.Pseudonym] {
+				seen[t.Pseudonym] = true
+				ps = append(ps, t.Pseudonym)
+			}
+		}
+		if _, err := tx.Exec(r.Context(), `select research_export_record($1, $2, $3, $4, $5)`, purpose, since, recipient, len(rows), ps); err != nil {
+			return err
+		}
 		action := "export:" + purpose
 		if len(dc.Warnings) > 0 {
 			action += ":review"

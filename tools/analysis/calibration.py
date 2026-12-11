@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Calibration pilot report (requirements R7-R9).
 
-Reads the pseudonymised research export (GET /v1/research/trials?purpose=research)
+Reads the pseudonymised research export (GET /v1/research/trials?purpose=research&recipient=<who>)
 and summarises, for every task and level:
 
   participants, scored trials, accuracy, median and 75th-percentile response time of

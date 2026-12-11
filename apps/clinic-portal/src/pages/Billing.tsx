@@ -65,6 +65,9 @@ function Report({ session, owner }: { session: Session; owner: boolean }) {
         <button className="btn sm">Show</button>
         <button type="button" className="btn ghost sm" onClick={() => csv("monthly")}>Download summary (CSV)</button>
         <button type="button" className="btn ghost sm" onClick={() => csv("register")}>Download invoice register (CSV)</button>
+        <button type="button" className="btn ghost sm" onClick={async () => {
+          try { download(await launchApi.accountingCsv(session, from, to), `thelivu-accounting-${from}-to-${to}.csv`); } catch (e2) { setMsg(err(e2)); }
+        }}>For Zoho Books or Tally (CSV)</button>
       </form>
       {msg && <div className="msg err" role="alert">{msg}</div>}
       {rows && (rows.length === 0 ? <div className="empty">Nothing invoiced, credited or received in this period.</div> :

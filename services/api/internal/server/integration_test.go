@@ -43,7 +43,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer owner.Close(ctx)
-	for _, f := range []string{"0031_monthly_report", "0030_data_quality", "0029_staff_self_service", "0028_alert_digest", "0027_security_events", "0026_clinic_2fa", "0025_patient_move_duplicates", "0024_need_to_know", "0023_shared_rate_limit", "0022_invoice_pdf_mail", "0021_audit_fields", "0020_performance_drop", "0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0032_research_exports", "0031_monthly_report", "0030_data_quality", "0029_staff_self_service", "0028_alert_digest", "0027_security_events", "0026_clinic_2fa", "0025_patient_move_duplicates", "0024_need_to_know", "0023_shared_rate_limit", "0022_invoice_pdf_mail", "0021_audit_fields", "0020_performance_drop", "0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}
@@ -256,7 +256,7 @@ func TestIntegration(t *testing.T) {
 	if code, _ := call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokA, nil); code != 403 {
 		t.Fatalf("clinic admin must not export research data: %d", code)
 	}
-	code, ex := call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil)
+	code, ex := call("GET", "/v1/research/trials?recipient=Study+statistician&purpose=model_training&since=2020-01-01", tokRoot, nil)
 	if code != 200 || ex["count"].(float64) != 0 {
 		t.Fatalf("export without consent must be empty: %d %v", code, ex)
 	}
@@ -270,7 +270,7 @@ func TestIntegration(t *testing.T) {
 	if code, _ := call("POST", "/v1/patients/"+pid+"/consents", tokA, map[string]any{"purpose": "model_training", "granted": true, "version": "SCARF-ICF-v1"}); code != 201 {
 		t.Fatalf("record consent: %d", code)
 	}
-	code, ex = call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil)
+	code, ex = call("GET", "/v1/research/trials?recipient=Study+statistician&purpose=model_training&since=2020-01-01", tokRoot, nil)
 	if dc, _ := ex["disclosure"].(map[string]any); dc == nil || dc["people"].(float64) != 1 || len(dc["warnings"].([]any)) == 0 {
 		t.Fatalf("one person in the export is flagged for review (G-116): %v", ex["disclosure"])
 	}
@@ -288,8 +288,20 @@ func TestIntegration(t *testing.T) {
 		hist["consents"].([]any)[0].(map[string]any)["granted"] != false {
 		t.Fatalf("consent history (newest first): %d %v", code, hist)
 	}
-	if _, ex = call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil); ex["count"].(float64) != 0 {
+	if _, ex = call("GET", "/v1/research/trials?recipient=Study+statistician&purpose=model_training&since=2020-01-01", tokRoot, nil); ex["count"].(float64) != 0 {
 		t.Fatalf("withdrawn consent must stop export: %v", ex)
+	}
+	// The clinic sees which exports already held this patient's data, and who got
+	// them, to pass the withdrawal on (G-115).
+	if code, out := call("GET", "/v1/patients/"+pid+"/research-exports", tokA, nil); code != 200 || len(out["exports"].([]any)) != 1 ||
+		out["exports"].([]any)[0].(map[string]any)["recipient"] != "Study statistician" {
+		t.Fatalf("exports holding the patient's data: %d %v", code, out)
+	}
+	if code, _ := call("GET", "/v1/patients/"+pid+"/research-exports", tokB, nil); code != 404 {
+		t.Fatalf("another clinic: %d", code)
+	}
+	if code, _ := call("GET", "/v1/research/trials?purpose=research&since=2020-01-01", tokRoot, nil); code != 422 {
+		t.Fatalf("an export names who it is for: %d", code)
 	}
 
 	// Belt and braces: even raw SQL as the app role with clinic B's context sees nothing.

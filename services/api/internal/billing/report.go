@@ -157,3 +157,32 @@ func RegisterCSV(rows []RegisterRow) []byte {
 	w.Flush()
 	return b.Bytes()
 }
+
+// AccountingCSV is the register in the column layout Zoho Books imports for
+// invoices and credit notes (GAP G-127); Tally Prime and most Indian accounting
+// software import the same columns through their CSV/Excel import. One line per
+// document (Thelivu invoices have one line each), SAC code and GST split kept.
+// Void invoices are left out: they never carried tax.
+func AccountingCSV(rows []RegisterRow, sac string, gstPct func(RegisterRow) string) []byte {
+	var b bytes.Buffer
+	w := csv.NewWriter(&b)
+	_ = w.Write([]string{"Document Type", "Invoice Number", "Invoice Date", "Reference Invoice", "Customer Name", "GST Treatment", "GST Identification Number (GSTIN)",
+		"Place of Supply", "PurchaseOrder", "Item Name", "SAC", "Quantity", "Item Price", "Item Tax %", "CGST", "SGST", "IGST", "Total", "Currency Code"})
+	for _, g := range rows {
+		if g.Kind == "invoice" && g.Status == "void" {
+			continue
+		}
+		doc, item := "Invoice", "Thelivu clinic subscription"
+		if g.Kind == "credit_note" {
+			doc, item = "Credit Note", "Thelivu clinic subscription (credit)"
+		}
+		treatment := "business_none"
+		if g.BuyerGSTIN != "" {
+			treatment = "business_gst"
+		}
+		_ = w.Write([]string{doc, g.Number, g.Date, g.Against, cell(g.BuyerName), treatment, g.BuyerGSTIN, g.BuyerState, cell(g.PONumber),
+			item, sac, "1", rs(g.Taxable), gstPct(g), rs(g.CGST), rs(g.SGST), rs(g.IGST), rs(g.Total), "INR"})
+	}
+	w.Flush()
+	return b.Bytes()
+}

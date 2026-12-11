@@ -381,6 +381,13 @@ export const launchApi = {
   monthlyReport: async (s: Session, from: string, to: string): Promise<MonthRow[]> =>
     s.demo ? demoMonthly(s, from, to) : (await call<{ months: MonthRow[] }>(s, "GET", `/v1/billing/report?kind=monthly&from=${from}&to=${to}`)).months,
   /** The report as a CSV file for the accountant: "monthly" summary or the "register" of every invoice and credit note. */
+  /** The register in the Zoho Books / Tally import layout (GAP G-127). */
+  accountingCsv: async (s: Session, from: string, to: string): Promise<Blob> => {
+    if (s.demo) return new Blob([demoCsv(s, "register", from, to)], { type: "text/csv" });
+    const res = await fetch(`${API}/v1/billing/report?kind=register&format=accounting&from=${from}&to=${to}`, { headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new ApiError(res.status, res.statusText);
+    return res.blob();
+  },
   reportCsv: async (s: Session, kind: "monthly" | "register", from: string, to: string): Promise<Blob> => {
     if (s.demo) return new Blob([demoCsv(s, kind, from, to)], { type: "text/csv" });
     const res = await fetch(`${API}/v1/billing/report?kind=${kind}&format=csv&from=${from}&to=${to}`, { headers: { Authorization: `Bearer ${s.token}` } });

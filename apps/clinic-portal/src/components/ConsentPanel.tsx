@@ -2,7 +2,7 @@
 // clinic; research, product improvement and model training decide whether
 // de-identified rows may leave the clinic. Withdrawal takes effect at once.
 import { useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, call } from "../api/client";
 import { confirmAction } from "../lib/confirm";
 import type { Consent, ConsentPurpose, Session } from "../api/types";
 
@@ -26,6 +26,13 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = () => api.consents(session, patientId).then(setRows).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
   useEffect(() => { load(); }, [session, patientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Research exports that already held this patient's pseudonymised data (GAP G-115).
+  const [exports, setExports] = useState<{ id: number; at: string; purpose: string; recipient: string }[]>([]);
+  useEffect(() => {
+    if (session.demo) return;
+    call<{ exports: { id: number; at: string; purpose: string; recipient: string }[] }>(session, "GET", `/v1/patients/${patientId}/research-exports`)
+      .then((r) => setExports(r.exports)).catch(() => setExports([]));
+  }, [session, patientId]);
 
   const current = (p: ConsentPurpose) => rows?.find((r) => r.purpose === p);
   const record = async (purpose: ConsentPurpose, granted: boolean) => {
@@ -95,6 +102,9 @@ export function ConsentPanel({ session, patientId }: { session: Session; patient
         </tbody>
       </table>
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+      {exports.length > 0 && <div className="sub" style={{ marginTop: 10 }}>
+        <b>Already shared for research (pseudonymised):</b> {exports.map((e) => `${e.purpose.replace("_", " ")} to ${e.recipient} on ${e.at.slice(0, 10)}`).join("; ")}.
+        If the patient withdraws consent, tell these recipients to delete their data, as the data-sharing agreement requires.</div>}
     </section>
   );
 }
