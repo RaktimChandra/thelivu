@@ -10,6 +10,7 @@ Sections
   D  injection and hostile input: SQL in sign-in and IDs, script in names,
      malformed JSON, unknown fields, wrong types, oversized bodies
   E  transport: security headers, CORS for a foreign origin, methods
+  E3 error reports: no sign-in needed, hostile input refused, own rate limit
   F  sign-in rate limit
 """
 import base64
@@ -177,6 +178,10 @@ ROUTES = [
     ("GET", "/v1/billing/report?from=2026-04-01&to=2027-03-31", ADMINS, None),
     ("GET", "/v1/clinic/settings", ADMINS, None),
     ("PUT", "/v1/clinic/settings", ADMINS, {"missed_days": 3}),
+    # 0.4.4
+    ("GET", "/v1/platform/client-errors", {"owner"}, None),
+    ("GET", "/v1/clinic/performance-rule", ADMINS, None),
+    ("PUT", "/v1/clinic/performance-rule", ADMINS, {}),
 ]
 print(f"A. {len(ROUTES)} routes x {len(ROLES)} roles")
 for method, path, allowed, body in ROUTES:
@@ -336,6 +341,23 @@ for tok in ["", "x" * 43, "' or 1=1 --" + "x" * 32, "a" * 5000]:
     check(f"made-up reset token ({len(tok)} chars) -> {code}", code in (400, 413), json.dumps(j)[:160])
 code, j, _ = call("POST", "/v1/auth/staff/login", body={"email": "admin.a@bb.test", "password": "a long enough new password"})
 check("a made-up token changed no password", code == 401, f"{code}")
+
+# ------------------------------------------------------------------ E3. error reports
+print("E3. error reports from phones and browsers")
+rep = {"source": "app", "platform": "Android 14", "errors": [{"message": "boom for SRM-0412-K7 mail x@y.org", "place": "res://a.gd:1", "count": 1}]}
+code, j, _ = call("POST", "/v1/client-errors", body=rep)
+check(f"an error report needs no sign-in -> {code}", code == 204, json.dumps(j)[:160])
+code, j, _ = call("POST", "/v1/client-errors", body={"source": "app", "errors": [{"message": "x" * 100}] * 51})
+check(f"more than 50 errors in one report -> {code}", code == 422)
+code, j, _ = call("POST", "/v1/client-errors", body={"source": "server", "errors": [{"message": "x"}]})
+check(f"an unknown source -> {code}", code == 422)
+code, j, _ = call("GET", "/v1/platform/client-errors", ROLES["owner"])
+leak = [e for e in (j or {}).get("errors", []) if "SRM-0412-K7" in e["message"] or "x@y.org" in e["message"]]
+check(f"the owner reads them, scrubbed -> {code}", code == 200 and not leak, json.dumps(j)[:200])
+codes = [call("POST", "/v1/client-errors", body=rep)[0] for _ in range(25)]
+check(f"25 quick reports -> {sorted(set(codes))}", 429 in codes, str(codes))
+code, j, _ = call("POST", "/v1/auth/staff/login", body={"email": "nobody@bb.test", "password": "wrong password here"})
+check(f"reports do not use up the sign-in allowance -> {code}", code == 401)
 
 # ------------------------------------------------------------------ F. rate limit (last: it uses up the sign-in budget)
 print("F. sign-in rate limit")

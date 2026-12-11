@@ -57,6 +57,20 @@ You get this email because alerts are switched on for your account. You can swit
 	return
 }
 
+// PerformanceDropEmail: the clinic's performance-drop rule matched (GAP G-062). The
+// figures stay in the portal; the email names only the patient's Thelivu ID.
+func PerformanceDropEmail(thelivuID, portal string) (subject, body string) {
+	subject = "Thelivu: a patient's results have dropped"
+	body = fmt.Sprintf(`Patient %s's results in the training games have dropped, under the rule your clinic set.
+
+This is a prompt to look, not a diagnosis: tiredness, a new phone or a change in routine can do the same. The figures are in the alert in the portal, where you can record your follow-up:
+
+%s/#/alerts
+
+You get this email because alerts are switched on for your account. You can switch them off under Account in the portal.`, thelivuID, strings.TrimRight(portal, "/")) + footer
+	return
+}
+
 func InvoiceEmail(clinic, number, total, due, portal string) (subject, body string) {
 	subject = "Thelivu invoice " + number
 	body = fmt.Sprintf(`Hello,

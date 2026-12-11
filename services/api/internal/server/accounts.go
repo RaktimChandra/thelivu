@@ -44,6 +44,8 @@ func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.Handl
 	mux.HandleFunc("GET /v1/audit/owner-access", req(admins, s.ownerAccess))
 	mux.HandleFunc("GET /v1/clinic/settings", req(admins, s.getClinicSettings))
 	mux.HandleFunc("PUT /v1/clinic/settings", req(admins, s.putClinicSettings))
+	mux.HandleFunc("GET /v1/clinic/performance-rule", req(admins, s.getPerfRule))
+	mux.HandleFunc("PUT /v1/clinic/performance-rule", req(admins, s.putPerfRule))
 	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
 	mux.HandleFunc("PUT /v1/staff/{id}/unblinded", req([]string{auth.RoleClinicAdmin}, s.setUnblinded))
 	mux.HandleFunc("GET /v1/me/access", req(staffRoles, s.myAccess))

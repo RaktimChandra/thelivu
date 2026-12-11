@@ -3,7 +3,7 @@
 import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
   ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
-  ClinicSettings, Session, Staff, StaffIn,
+  ClinicSettings, PerfRule, PerfRuleState, Session, Staff, StaffIn,
 } from "./types";
 
 export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
@@ -104,6 +104,8 @@ export const demoRows = () => (demoPatientRows ??= [...mockPatients(), ...mockPa
 let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 const demoClinicSettings: ClinicSettings = { clinic_id: "demo", missed_days: null, default_missed_days: 3 };
+export const DEFAULT_PERF_RULE: PerfRule = { enabled: false, metric: "either", recent_days: 7, baseline_days: 28, min_trials: 40, drop_pct: 20, level_drop: 1, min_modules: 1 };
+let demoPerf: PerfRuleState = { clinic_id: "demo", saved: false, rule: { ...DEFAULT_PERF_RULE }, default: { ...DEFAULT_PERF_RULE } };
 
 export interface AuditFilter { q?: string; from?: string; to?: string; format?: "csv" }
 function auditQuery(f: AuditFilter, before?: string): string {
@@ -336,6 +338,13 @@ export const api = {
   setMissedDays: async (s: Session, days: number | null): Promise<void> => {
     if (s.demo) { demoClinicSettings.missed_days = days; return; }
     return call<void>(s, "PUT", "/v1/clinic/settings", { missed_days: days });
+  },
+  /** The clinic's performance-drop alert rule (GAP G-062): off until the study team defines it. */
+  perfRule: async (s: Session): Promise<PerfRuleState> =>
+    s.demo ? structuredClone(demoPerf) : call<PerfRuleState>(s, "GET", "/v1/clinic/performance-rule"),
+  setPerfRule: async (s: Session, rule: PerfRule): Promise<void> => {
+    if (s.demo) { demoPerf = { ...demoPerf, saved: true, rule: { ...rule } }; return; }
+    return call<void>(s, "PUT", "/v1/clinic/performance-rule", rule);
   },
   legalTemplates: async (s: Session): Promise<LegalTemplate[]> =>
     s.demo ? (await loadDemoLegal(), TEMPLATES) : (await call<{ templates: LegalTemplate[] }>(s, "GET", "/v1/legal/templates")).templates,

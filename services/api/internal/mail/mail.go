@@ -252,6 +252,15 @@ func (w *Worker) hourly(ctx context.Context) {
 			w.Log.Info("missed-days alerts raised", "count", n)
 		}
 	}
+	// Off for every clinic until it sets a rule (GAP G-062).
+	{
+		n, err := RaisePerformanceDrops(ctx, w.Pool, w.PortalURL)
+		if err != nil {
+			w.Log.Error("performance-drop alerts", "err", err)
+		} else if n > 0 {
+			w.Log.Info("performance-drop alerts raised", "count", n)
+		}
+	}
 	if w.EscalateHours > 0 {
 		n, err := EscalateAlerts(ctx, w.Pool, w.EscalateHours, w.PortalURL)
 		if err != nil {
@@ -333,6 +342,40 @@ func RaiseMissedDays(ctx context.Context, pool interface {
 	}
 	for _, h := range hits {
 		subject, body := MissedDaysEmail(h.tid, h.last, h.days, portal)
+		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
+			return 0, err
+		}
+	}
+	return len(hits), tx.Commit(ctx)
+}
+
+// RaisePerformanceDrops raises performance_drop alerts under each clinic's rule
+// and queues one email per alert to the clinic's opted-in staff, in one transaction.
+func RaisePerformanceDrops(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, portal string) (int, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+		return 0, err
+	}
+	rows, err := tx.Query(ctx, `select clinic_id::text, thelivu_id from raise_performance_drop_alerts()`)
+	if err != nil {
+		return 0, err
+	}
+	type hit struct{ clinic, tid string }
+	hits, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (hit, error) {
+		var h hit
+		return h, r.Scan(&h.clinic, &h.tid)
+	})
+	if err != nil {
+		return 0, err
+	}
+	for _, h := range hits {
+		subject, body := PerformanceDropEmail(h.tid, portal)
 		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
 			return 0, err
 		}

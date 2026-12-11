@@ -84,6 +84,7 @@ export function describe(e: AuditEntry): string {
     case "credit_note invoice": return `issued credit note ${a}`;
     case "report billing": return `opened the revenue report (${words(a)})`;
     case "export audit": return "downloaded the audit trail";
+    case "perf_rule clinic": return a === "off" ? "switched performance-drop alerts off" : a === "cleared" ? "cleared the performance-drop rule" : `set the performance-drop rule (${a})`;
     case "missed_days clinic": return a === "default" ? "set missed-days alerts to the service's default" : a === "0" ? "switched missed-days alerts off" : `set missed-days alerts to ${a} days`;
   }
   return `${words(verb)} ${words(e.entity)}${a ? ` (${words(a)})` : ""}`;

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.11.0
+  version: 2.12.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -1017,6 +1017,22 @@ paths:
       summary: Set the missed-days alert (0 = off, null = the service's default); audited
       parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
       requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {missed_days: {type: [integer, 'null'], minimum: 0, maximum: 30}}}}}}
+      responses:
+        '204': {description: Saved}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/clinic/performance-rule:
+    get:
+      tags: [accounts]
+      summary: "The clinic's performance-drop alert rule (off until set; saved=false means the starting values shown are not saved). Clinic admin - own clinic; owner - ?clinic="
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Rule, content: {application/json: {schema: {type: object, properties: {clinic_id: {type: string, format: uuid}, saved: {type: boolean}, rule: {type: object, additionalProperties: false, required: [enabled, metric, recent_days, baseline_days, min_trials, drop_pct, level_drop, min_modules], properties: {enabled: {type: boolean}, metric: {type: string, enum: [accuracy, level, either]}, recent_days: {type: integer, minimum: 3, maximum: 30}, baseline_days: {type: integer, minimum: 7, maximum: 90}, min_trials: {type: integer, minimum: 10, maximum: 500}, drop_pct: {type: integer, minimum: 5, maximum: 80}, level_drop: {type: number, minimum: 0.5, maximum: 10}, min_modules: {type: integer, minimum: 1, maximum: 10}}}, default: {type: object, additionalProperties: false, required: [enabled, metric, recent_days, baseline_days, min_trials, drop_pct, level_drop, min_modules], properties: {enabled: {type: boolean}, metric: {type: string, enum: [accuracy, level, either]}, recent_days: {type: integer, minimum: 3, maximum: 30}, baseline_days: {type: integer, minimum: 7, maximum: 90}, min_trials: {type: integer, minimum: 10, maximum: 500}, drop_pct: {type: integer, minimum: 5, maximum: 80}, level_drop: {type: number, minimum: 0.5, maximum: 10}, min_modules: {type: integer, minimum: 1, maximum: 10}}}}}}}}
+    put:
+      tags: [accounts]
+      summary: "Set the performance-drop rule: recent days compared with the baseline days before them, per game, real trials only (see migration 0020); audited with the numbers"
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [enabled, metric, recent_days, baseline_days, min_trials, drop_pct, level_drop, min_modules], properties: {enabled: {type: boolean}, metric: {type: string, enum: [accuracy, level, either]}, recent_days: {type: integer, minimum: 3, maximum: 30}, baseline_days: {type: integer, minimum: 7, maximum: 90}, min_trials: {type: integer, minimum: 10, maximum: 500}, drop_pct: {type: integer, minimum: 5, maximum: 80}, level_drop: {type: number, minimum: 0.5, maximum: 10}, min_modules: {type: integer, minimum: 1, maximum: 10}}}}}}
       responses:
         '204': {description: Saved}
         '403': {$ref: '#/components/responses/Problem'}

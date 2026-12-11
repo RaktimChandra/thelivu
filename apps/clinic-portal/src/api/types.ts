@@ -392,3 +392,10 @@ export interface ClientError {
   source: "app" | "portal"; app_version: string; platform: string; place: string; message: string;
   count: number; first_at: string; last_at: string;
 }
+
+/** A clinic's performance-drop alert rule (GAP G-062; meaning in services/api/migrations/0020). */
+export interface PerfRule {
+  enabled: boolean; metric: "accuracy" | "level" | "either"; recent_days: number; baseline_days: number;
+  min_trials: number; drop_pct: number; level_drop: number; min_modules: number;
+}
+export interface PerfRuleState { clinic_id: string; saved: boolean; rule: PerfRule; default: PerfRule }
