@@ -105,8 +105,8 @@ func TestIntegrationPerformanceDrop(t *testing.T) {
 			       now() - make_interval(days => $5) + g * interval '1 second', '1.0'
 			  from generate_series(1, $6) g`, clinicA, pid, level, correctEvery, daysAgo, n)))
 	}
-	addTrials(drop, 20, 60, 9, 4)   // baseline: 90% correct at level 4
-	addTrials(drop, 2, 60, 5, 4)    // recent: 50% correct
+	addTrials(drop, 20, 60, 9, 4) // baseline: 90% correct at level 4
+	addTrials(drop, 2, 60, 5, 4)  // recent: 50% correct
 	addTrials(steady, 20, 60, 8, 3)
 	addTrials(steady, 2, 60, 8, 3)
 
