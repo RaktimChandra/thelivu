@@ -235,5 +235,15 @@
   "reminder.body": "आज के सत्र का समय हो गया है। कुछ छोटे खेल ही काफ़ी हैं।",
   "reminder.channel": "रोज़ का रिमाइंडर",
   "settings.read_aloud": "बटन पढ़कर सुनाएँ",
-  "a11y.item": "वस्तु {n}"
+  "a11y.item": "वस्तु {n}",
+  "battery.note": "बैटरी बचाने के लिए आपका फ़ोन रिमाइंडर रोक सकता है।",
+  "battery.open": "बैटरी सेटिंग में Thelivu को अनुमति दें",
+  "battery.maker.xiaomi": "Xiaomi, Redmi या POCO पर: सेटिंग › ऐप्स › Thelivu › बैटरी सेवर › कोई प्रतिबंध नहीं, और ऑटोस्टार्ट चालू करें।",
+  "battery.maker.vivo": "vivo या iQOO पर: सेटिंग › बैटरी › बैकग्राउंड बिजली खपत › Thelivu › अनुमति दें।",
+  "battery.maker.oppo": "OPPO पर: सेटिंग › बैटरी › और सेटिंग › बैटरी उपयोग ऑप्टिमाइज़ करें › Thelivu › ऑप्टिमाइज़ न करें।",
+  "battery.maker.realme": "realme पर: सेटिंग › बैटरी › ऐप बैटरी प्रबंधन › Thelivu › बैकग्राउंड गतिविधि की अनुमति दें।",
+  "battery.maker.oneplus": "OnePlus पर: सेटिंग › बैटरी › बैटरी ऑप्टिमाइज़ेशन › Thelivu › ऑप्टिमाइज़ न करें।",
+  "battery.maker.samsung": "Samsung पर: सेटिंग › ऐप्स › Thelivu › बैटरी › अप्रतिबंधित।",
+  "battery.maker.huawei": "Huawei या Honor पर: सेटिंग › बैटरी › ऐप लॉन्च › Thelivu › मैन्युअल रूप से प्रबंधित करें, सभी चालू।",
+  "battery.maker.other": "सूची में Thelivu चुनें और उसे ऑप्टिमाइज़ न करें।"
 }

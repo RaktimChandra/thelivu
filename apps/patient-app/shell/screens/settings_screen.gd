@@ -99,6 +99,12 @@ func _reminder() -> Control:
 		box.add_child(Ui.label(I18n.t("settings.reminder_unavailable"), Ui.SIZE_XS, Ui.MUTED))
 	elif not Reminders.allowed():
 		box.add_child(Ui.label(I18n.t("settings.reminder_blocked"), Ui.SIZE_XS, Ui.MUTED))
+	elif not Reminders.battery_ok():
+		# GAP G-008: the phone's battery saver may stop the reminder.
+		box.add_child(Ui.label(I18n.t("battery.note") + " " + I18n.t(Reminders.maker_hint_key()), Ui.SIZE_XS, Ui.MUTED))
+		var fix := Ui.button(I18n.t("battery.open"), "ghost", Ui.SIZE_S, 76)
+		fix.pressed.connect(func(): Reminders.open_battery_settings())
+		box.add_child(fix)
 	return box
 
 

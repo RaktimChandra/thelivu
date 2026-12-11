@@ -116,6 +116,29 @@ type NewPatient struct {
 	GuardianName     string `json:"guardian_name"`
 	GuardianRelation string `json:"guardian_relation"`
 	GuardianConsent  bool   `json:"guardian_consent"`
+	// The person enrolling saw the "possible duplicate" warning and goes ahead.
+	ConfirmDuplicate bool `json:"confirm_duplicate"`
+}
+
+// Similar is a patient who may be the one being enrolled again (GAP G-087).
+type Similar struct {
+	ThelivuID   string    `json:"thelivu_id"`
+	DisplayName string    `json:"display_name"`
+	Status      string    `json:"status"`
+	EnrolledAt  time.Time `json:"enrolled_at"`
+}
+
+// LikelyDuplicates: patients the caller can see with the same name (ignoring case,
+// spaces and dots) and birth year.
+func LikelyDuplicates(ctx context.Context, tx pgx.Tx, name string, birthYear int) ([]Similar, error) {
+	rows, err := tx.Query(ctx, `select thelivu_id, display_name, status, enrolled_at from patients_like($1, $2)`, strings.TrimSpace(name), birthYear)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Similar, error) {
+		var x Similar
+		return x, r.Scan(&x.ThelivuID, &x.DisplayName, &x.Status, &x.EnrolledAt)
+	})
 }
 
 func Create(ctx context.Context, tx pgx.Tx, clinicID, thelivuID, pinHash string, n NewPatient, birthYear int, minor bool) (string, error) {

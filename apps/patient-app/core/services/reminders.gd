@@ -81,3 +81,24 @@ static func mark_done_today() -> void:
 ## Whether Android shows the app's notifications (true where it cannot be checked).
 static func allowed() -> bool:
 	return not available() or bool(Engine.get_singleton(SINGLETON).notificationsAllowed())
+
+
+## Battery savers (GAP G-008): Xiaomi, Vivo, Oppo, Realme and others stop the
+## alarms of "optimised" apps, so reminders may not arrive. True where it cannot be
+## checked (no add-on) or the app is already exempt.
+static func battery_ok() -> bool:
+	return not available() or bool(Engine.get_singleton(SINGLETON).batteryUnrestricted())
+
+
+## Opens the phone's list where Thelivu can be exempted. False if it could not.
+static func open_battery_settings() -> bool:
+	return available() and bool(Engine.get_singleton(SINGLETON).openBatterySettings())
+
+
+## The words for this phone's maker, if it is one known to stop apps.
+static func maker_hint_key() -> String:
+	var m := OS.get_model_name().to_lower() + " " + OS.get_name().to_lower()
+	for maker in ["xiaomi", "redmi", "poco", "vivo", "iqoo", "oppo", "realme", "oneplus", "samsung", "huawei", "honor"]:
+		if m.contains(maker):
+			return "battery.maker." + {"redmi": "xiaomi", "poco": "xiaomi", "iqoo": "vivo", "honor": "huawei"}.get(maker, maker)
+	return "battery.maker.other"

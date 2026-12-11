@@ -4,6 +4,9 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
@@ -68,6 +71,36 @@ public class ThelivuReminders extends GodotPlugin {
         Activity a = getActivity();
         if (a != null && Build.VERSION.SDK_INT >= 33) {
             a.requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 4103);
+        }
+    }
+
+    /**
+     * Whether Android's battery saver leaves the app alone (GAP G-008). Phone makers
+     * such as Xiaomi, Vivo, Oppo and Realme stop alarms of apps that are "optimised".
+     */
+    @UsedByGodot
+    public boolean batteryUnrestricted() {
+        Context c = ctx();
+        if (c == null) return true;
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isIgnoringBatteryOptimizations(c.getPackageName());
+    }
+
+    /** Opens the phone's battery-optimisation list, where the patient can exempt Thelivu. */
+    @UsedByGodot
+    public boolean openBatterySettings() {
+        Activity a = getActivity();
+        if (a == null) return false;
+        try {
+            a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            return true;
+        } catch (RuntimeException e) {
+            try {
+                a.startActivity(new Intent(Settings.ACTION_SETTINGS));
+                return true;
+            } catch (RuntimeException ignored) {
+                return false;
+            }
         }
     }
 }

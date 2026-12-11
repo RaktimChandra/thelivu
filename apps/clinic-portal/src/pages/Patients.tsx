@@ -1,3 +1,4 @@
+import { BulkEnrol } from "../components/BulkEnrol";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
@@ -14,6 +15,7 @@ export default function Patients({ session }: { session: Session }) {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [bulk, setBulk] = useState(false);
   const [reload, setReload] = useState(0);
   const [clinic, setClinic] = useState("");
   const [total, setTotal] = useState(0);
@@ -68,10 +70,12 @@ export default function Patients({ session }: { session: Session }) {
             </select>
           )}
           <input placeholder="Search name or Thelivu ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search patients" style={{ width: 260 }} />
-          {canEnrol && !enrolling && <button className="btn" onClick={() => setEnrolling(true)}>Enrol patient</button>}
+          {canEnrol && !enrolling && !bulk && <button className="btn" onClick={() => setEnrolling(true)}>Enrol patient</button>}
+          {canEnrol && !enrolling && !bulk && <button className="btn ghost" onClick={() => setBulk(true)}>From a spreadsheet</button>}
         </div>
       </div>
       {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} />}
+      {bulk && <BulkEnrol session={session} onDone={() => { setBulk(false); setReload((n) => n + 1); }} />}
       <div className="cards">
         <Stat k="Active patients" v={fig.active} n={`${fig.others} paused, withdrawn or erased`} />
         <Stat k="Signed in today" v={`${fig.signedIn} / ${fig.active}`} n="Requirement R2" />

@@ -12,7 +12,7 @@ const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabe
 describe("Enrol patient", () => {
   it("rejects a trivial PIN, then shows the hand-over card with the new ID and PIN", async () => {
     render(<EnrolPatient session={demoSession()} onDone={() => undefined} />);
-    type(/Name the patient uses/, "Lakshmi");
+    type(/Name the patient uses/, "Lakshmipriya");
     type(/Date of birth/, "1988-03-21");
     type(/PIN/, "1234");
     fireEvent.click(screen.getByText("Enrol"));

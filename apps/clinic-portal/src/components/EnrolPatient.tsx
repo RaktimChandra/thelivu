@@ -4,8 +4,8 @@
 // stored in the portal.
 import { useEffect, useState } from "react";
 import { launchApi } from "../api/launch";
-import { api } from "../api/client";
-import type { NewPatient, Session } from "../api/types";
+import { api, ApiError } from "../api/client";
+import type { NewPatient, Session, SimilarPatient } from "../api/types";
 
 const EMPTY: NewPatient = { display_name: "", date_of_birth: "", sex: "undisclosed", language: "ta", study_arm: "none", pin: "", guardian_name: "", guardian_relation: "", guardian_consent: false };
 
@@ -24,13 +24,15 @@ export function EnrolPatient({ session, onDone }: { session: Session; onDone: ()
   const [err, setErr] = useState("");
   const [made, setMade] = useState<{ name: string; tid: string; pin: string; lang: string } | null>(null);
   const [canArm, setCanArm] = useState(false);
+  const [dups, setDups] = useState<SimilarPatient[] | null>(null);
   useEffect(() => { launchApi.access(session).then((a) => setCanArm(a.study_arm)).catch(() => setCanArm(false)); }, [session]);
   const minor = !!f.date_of_birth && ageToday(f.date_of_birth) < 18;
   const set = (k: keyof NewPatient) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent, confirm = false) => {
     e.preventDefault();
     setErr("");
+    if (!confirm) setDups(null);
     if (!/^\d{4,6}$/.test(f.pin)) return setErr("The PIN is 4 to 6 digits.");
     if (/^(\d)\1+$/.test(f.pin) || "0123456789".includes(f.pin) || "9876543210".includes(f.pin))
       return setErr("Please choose a PIN that is not all the same digit or a simple run like 1234.");
@@ -40,10 +42,16 @@ export function EnrolPatient({ session, onDone }: { session: Session; onDone: ()
     try {
       const { guardian_name, guardian_relation, guardian_consent, ...base } = f;
       const r = await api.enrol(session, { ...base, display_name: f.display_name.trim(), ...(canArm ? {} : { study_arm: "none" as const }),
-        ...(minor ? { guardian_name: guardian_name?.trim(), guardian_relation: guardian_relation?.trim(), guardian_consent } : {}) });
+        ...(minor ? { guardian_name: guardian_name?.trim(), guardian_relation: guardian_relation?.trim(), guardian_consent } : {}),
+        ...(confirm ? { confirm_duplicate: true } : {}) });
       setMade({ name: f.display_name.trim(), tid: r.thelivu_id, pin: f.pin, lang: f.language });
       setF(EMPTY);
+      setDups(null);
     } catch (e2) {
+      if (e2 instanceof ApiError && e2.code === "possible_duplicate") {
+        setDups((e2.body.matches as SimilarPatient[]) ?? []);
+        return;
+      }
       setErr(e2 instanceof Error ? e2.message : String(e2));
     } finally {
       setBusy(false);
@@ -93,6 +101,12 @@ export function EnrolPatient({ session, onDone }: { session: Session; onDone: ()
         </>}
         <label>PIN (chosen with the patient)<input value={f.pin} onChange={set("pin")} inputMode="numeric" pattern="\d{4,6}" maxLength={6} required autoComplete="off" /></label>
       </div>
+      {dups && <div className="card review" role="alert" style={{ marginTop: 14 }}>
+        <b>This may be someone already enrolled.</b> Same name and birth year:
+        <ul>{dups.map((d) => <li key={d.thelivu_id}><span className="mono">{d.thelivu_id}</span> · {d.display_name} · {d.status}, enrolled {d.enrolled_at.slice(0, 10)}</li>)}</ul>
+        <div className="sub">If it is the same person, close this and open their page instead: a second account splits their progress in two.</div>
+        <button type="button" className="btn ghost sm" style={{ marginTop: 8 }} onClick={(e) => submit(e, true)}>It is a different person: enrol</button>
+      </div>}
       <div style={{ marginTop: 14, display: "flex", gap: 10, alignItems: "center" }}>
         <button className="btn" disabled={busy}>{busy ? "Enrolling…" : "Enrol"}</button>
         <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>

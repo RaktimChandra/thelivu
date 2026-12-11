@@ -3,7 +3,7 @@
 import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
   ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
-  CareTeam, ClinicSettings, PerfRule, PerfRuleState, RosterCounts, Session, Staff, StaffIn,
+  BulkResult, BulkRow, CareTeam, ClinicSettings, PerfRule, PerfRuleState, RosterCounts, Session, Staff, StaffIn,
 } from "./types";
 
 export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
@@ -17,6 +17,8 @@ export const TWO_FACTOR_EVENT = "thelivu:two-factor-required";
 export const AGREEMENTS_EVENT = "thelivu:agreements-required";
 
 export class ApiError extends Error {
+  /** The whole problem body, for answers that carry more (duplicate matches, row problems). */
+  public body: Record<string, unknown> = {};
   constructor(public status: number, message: string, public code = "") {
     super(message);
   }
@@ -49,15 +51,19 @@ export async function call<T>(s: Session, method: string, path: string, body?: u
   if (!res.ok) {
     let detail = res.statusText;
     let code = "";
+    let problem: Record<string, unknown> = {};
     try {
       const p = await res.json();
+      problem = p ?? {};
       detail = p.detail || p.title || detail;
       code = p.code || "";
     } catch { /* not JSON */ }
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     if (code === "two_factor_required") window.dispatchEvent(new Event(TWO_FACTOR_EVENT));
     if (code === "agreements_required") window.dispatchEvent(new Event(AGREEMENTS_EVENT));
-    throw new ApiError(res.status, detail, code);
+    const err = new ApiError(res.status, detail, code);
+    err.body = problem;
+    throw err;
   }
   const text = await res.text(); // 201/204 replies may have no body
   return (text ? JSON.parse(text) : undefined) as T;
@@ -201,6 +207,13 @@ export const api = {
   },
   enrol: async (s: Session, p: NewPatient): Promise<{ id: string; thelivu_id: string }> => {
     if (s.demo) {
+      const norm = (x: string) => x.toLowerCase().replace(/[\s.]/g, "");
+      const same = demoRows().filter((r) => r.clinic_id === "demo" && norm(r.display_name) === norm(p.display_name));
+      if (same.length && !p.confirm_duplicate) {
+        const e = new ApiError(409, "a patient with the same name and birth year is already enrolled", "possible_duplicate");
+        e.body = { matches: same.map((r) => ({ thelivu_id: r.thelivu_id, display_name: r.display_name, status: r.status, enrolled_at: r.enrolled_at })) };
+        throw e;
+      }
       const [, m, d] = p.date_of_birth.split("-");
       const tid = `${p.display_name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase().padEnd(3, "X")}-${d}${m}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
       const row: PatientSummary = { id: demoId(), thelivu_id: tid, display_name: p.display_name, language: p.language, status: "active",
@@ -210,6 +223,29 @@ export const api = {
       return { id: row.id, thelivu_id: tid };
     }
     return call(s, "POST", "/v1/patients", p);
+  },
+  /** Up to 200 adults from a spreadsheet; each gets a random PIN, returned once (GAP G-085). */
+  bulkEnrol: async (s: Session, rows: BulkRow[], confirm = false): Promise<BulkResult[]> => {
+    if (s.demo) {
+      const out: BulkResult[] = [];
+      for (const [i, r] of rows.entries()) {
+        const pin = String(10000 + Math.floor(Math.random() * 90000));
+        const res = await api.enrol(s, { ...r, sex: (r.sex || "undisclosed") as NewPatient["sex"], language: (r.language || "ta") as NewPatient["language"],
+          study_arm: (r.study_arm || "none") as NewPatient["study_arm"], pin, confirm_duplicate: true });
+        out.push({ row: i + 1, id: res.id, thelivu_id: res.thelivu_id, display_name: r.display_name, pin });
+      }
+      return out;
+    }
+    return (await call<{ enrolled: BulkResult[] }>(s, "POST", "/v1/patients/bulk", { patients: rows, confirm_duplicates: confirm })).enrolled;
+  },
+  /** The owner moves a patient, with their records, to another clinic (GAP G-086). */
+  movePatient: async (s: Session, id: string, clinicId: string, reason: string): Promise<void> => {
+    if (s.demo) {
+      const r = demoRows().find((x) => x.id === id);
+      if (r) { r.clinic_id = clinicId; }
+      return;
+    }
+    return call<void>(s, "POST", `/v1/patients/${id}/move`, { clinic_id: clinicId, reason });
   },
   patchPatient: async (s: Session, id: string, p: PatientPatch): Promise<void> => {
     if (s.demo) {

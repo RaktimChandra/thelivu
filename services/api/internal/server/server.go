@@ -86,6 +86,8 @@ func (s *Server) Handler() http.Handler {
 	// Clinic portal
 	mux.HandleFunc("GET /v1/patients", req(staffRoles, s.listPatients))
 	mux.HandleFunc("POST /v1/patients", req(clinicRoles, s.createPatient))
+	mux.HandleFunc("POST /v1/patients/bulk", req(clinicRoles, s.bulkEnrol))
+	mux.HandleFunc("POST /v1/patients/{id}/move", req([]string{auth.RolePlatformAdmin}, s.movePatient))
 	mux.HandleFunc("GET /v1/patients/{id}/progress", req(staffRoles, s.progress))
 	mux.HandleFunc("GET /v1/patients/{id}/outcomes", req(staffRoles, s.outcomes))
 	mux.HandleFunc("GET /v1/patients/{id}/activity", req(staffRoles, s.activity))
@@ -122,7 +124,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.13.0"
+const APIVersion = "2.14.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
@@ -625,6 +627,23 @@ func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
 		if len(g) < 2 || len(g) > 120 || len(rel) < 2 || len(rel) > 60 || !in.GuardianConsent {
 			httpx.JSON(w, 422, map[string]any{"type": "about:blank", "title": "Guardian consent required", "status": 422, "code": "guardian_required",
 				"detail": "this patient is under 18: record the parent's or lawful guardian's name and relationship, and confirm they consented"})
+			return
+		}
+	}
+	// Probably the same person enrolled twice (GAP G-087): ask before going ahead.
+	if !in.ConfirmDuplicate {
+		var dups []patients.Similar
+		if err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+			dups, err = patients.LikelyDuplicates(r.Context(), tx, in.DisplayName, dob.Year())
+			return
+		}); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		if len(dups) > 0 {
+			httpx.JSON(w, http.StatusConflict, map[string]any{"type": "about:blank", "title": "Possible duplicate", "status": 409, "code": "possible_duplicate",
+				"detail":  "a patient with the same name and birth year is already enrolled; check it is not the same person, then send confirm_duplicate: true to enrol anyway",
+				"matches": dups})
 			return
 		}
 	}

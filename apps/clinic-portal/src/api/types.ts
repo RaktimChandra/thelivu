@@ -174,6 +174,8 @@ export interface NewPatient {
   guardian_name?: string;
   guardian_relation?: string;
   guardian_consent?: boolean;
+  /** Seen the "possible duplicate" warning and going ahead (GAP G-087). */
+  confirm_duplicate?: boolean;
 }
 
 export interface PatientPatch {
@@ -409,3 +411,9 @@ export interface RosterCounts { total: number; active: number; signed_in_today: 
 
 /** Need-to-know access (GAP G-075): who looks after a patient. */
 export interface CareTeam { assigned_only: boolean; clinicians: { id: string; name: string; assigned: boolean }[] }
+
+/** One row of a bulk enrolment spreadsheet (GAP G-085). */
+export interface BulkRow { display_name: string; date_of_birth: string; sex?: string; language?: string; study_arm?: string }
+export interface BulkResult { row: number; id: string; thelivu_id: string; display_name: string; pin: string }
+/** A patient who may be the one being enrolled again (GAP G-087). */
+export interface SimilarPatient { thelivu_id: string; display_name: string; status: string; enrolled_at: string }

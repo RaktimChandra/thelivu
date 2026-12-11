@@ -148,3 +148,38 @@ func (s *Server) putAssignments(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// movePatient: the owner moves a patient and their records to another clinic
+// (GAP G-086, migration 0025).
+func (s *Server) movePatient(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	id := r.PathValue("id")
+	var in struct {
+		ClinicID string `json:"clinic_id"`
+		Reason   string `json:"reason"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if !uuidRe.MatchString(id) || !uuidRe.MatchString(in.ClinicID) || len(in.Reason) > 300 {
+		httpx.Problem(w, r, 422, "Invalid move", "clinic_id is a clinic ID; reason at most 300 characters")
+		return
+	}
+	var moved bool
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `select patient_move($1, $2, $3)`, id, in.ClinicID, in.Reason).Scan(&moved)
+	})
+	var pg *pgconn.PgError
+	switch {
+	case errors.As(err, &pg) && pg.Code == "22023":
+		httpx.Problem(w, r, 422, "Invalid move", pg.Message)
+		return
+	case err != nil:
+		s.fail(w, r, err)
+		return
+	case !moved:
+		httpx.Problem(w, r, http.StatusNotFound, "Not found", "no such patient, or the clinic is not active")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

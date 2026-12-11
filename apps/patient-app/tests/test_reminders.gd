@@ -40,3 +40,13 @@ func test_words_exist_in_every_language(t) -> void:
 		for k in ["reminder.title", "reminder.body", "reminder.channel", "settings.reminder", "settings.reminder_time"]:
 			t.check(d.has(k) and str(d[k]) != "", "%s has %s" % [code, k])
 		t.check(not str(d.get("reminder.body", "")).to_lower().contains("schizo"), "the lock-screen text never names an illness (%s)" % code)
+
+
+func test_battery_saver_guidance(t) -> void:
+	t.check(Reminders.battery_ok(), "nothing to warn about without the add-on")
+	t.check(not Reminders.open_battery_settings(), "and nothing to open")
+	t.check(Reminders.maker_hint_key().begins_with("battery.maker."), "a hint for the phone's maker")
+	for code in I18n.SUPPORTED:
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://locales/%s.json" % code))
+		for k in ["battery.note", "battery.open", "battery.maker.xiaomi", "battery.maker.vivo", "battery.maker.oppo", "battery.maker.samsung", "battery.maker.other"]:
+			t.check(d.has(k), "%s has %s" % [code, k])

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.13.0
+  version: 2.14.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -280,7 +280,9 @@ paths:
                 guardian_name: {type: string, maxLength: 120, description: Required under 18}
                 guardian_relation: {type: string, maxLength: 60, description: Required under 18}
                 guardian_consent: {type: boolean, description: Required true under 18}
+                confirm_duplicate: {type: boolean, description: "Enrol even though a patient with the same name and birth year exists (after a 409 possible_duplicate)"}
       responses:
+        '409': {description: "possible_duplicate: a Problem with matches: [{thelivu_id, display_name, status, enrolled_at}]"}
         '201':
           description: Enrolled
           content:
@@ -1042,6 +1044,39 @@ paths:
       responses:
         '204': {description: Saved}
         '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/patients/bulk:
+    post:
+      tags: [patients]
+      summary: "Enrol up to 200 adults from a spreadsheet; each gets a random 5-digit PIN, returned once (no-store). All or nothing: 422 rows_invalid or 409 possible_duplicate list every row's problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [patients]
+              properties:
+                confirm_duplicates: {type: boolean}
+                patients:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: {type: object, required: [display_name, date_of_birth], properties: {display_name: {type: string}, date_of_birth: {type: string, format: date}, sex: {type: string}, language: {type: string}, study_arm: {type: string}}}
+      responses:
+        '201': {description: "Enrolled: {enrolled: [{row, id, thelivu_id, display_name, pin}]}"}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/move:
+    post:
+      tags: [patients]
+      summary: "Owner only: move the patient and all their records to another active clinic; care team cleared, phone signed out; audited in both clinics"
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [clinic_id, reason], properties: {clinic_id: {type: string, format: uuid}, reason: {type: string, minLength: 5, maxLength: 300}}}}}}
+      responses:
+        '204': {description: Moved}
+        '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/clinic/access:
     get:

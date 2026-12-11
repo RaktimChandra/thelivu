@@ -235,5 +235,15 @@
   "reminder.body": "Time for today's session. A few short games are enough.",
   "reminder.channel": "Daily reminder",
   "settings.read_aloud": "Read buttons aloud",
-  "a11y.item": "Item {n}"
+  "a11y.item": "Item {n}",
+  "battery.note": "Your phone may stop the reminder to save battery.",
+  "battery.open": "Allow Thelivu in battery settings",
+  "battery.maker.xiaomi": "On Xiaomi, Redmi or POCO: Settings › Apps › Thelivu › Battery saver › No restrictions, and turn on Autostart.",
+  "battery.maker.vivo": "On vivo or iQOO: Settings › Battery › Background power consumption › Thelivu › Allow.",
+  "battery.maker.oppo": "On OPPO: Settings › Battery › More settings › Optimise battery use › Thelivu › Don't optimise.",
+  "battery.maker.realme": "On realme: Settings › Battery › App battery management › Thelivu › allow background activity.",
+  "battery.maker.oneplus": "On OnePlus: Settings › Battery › Battery optimisation › Thelivu › Don't optimise.",
+  "battery.maker.samsung": "On Samsung: Settings › Apps › Thelivu › Battery › Unrestricted.",
+  "battery.maker.huawei": "On Huawei or Honor: Settings › Battery › App launch › Thelivu › Manage manually, all on.",
+  "battery.maker.other": "Choose Thelivu in the list and set it to not optimised."
 }

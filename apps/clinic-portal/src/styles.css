@@ -142,3 +142,8 @@ td .pill.warn { margin-left: 0; }
 .report .write-here { border: 1px solid var(--line); border-radius: 8px; height: 140px; }
 .report .sign-line { border-top: 1px solid #333; padding-top: 4px; font-size: 13px; color: #4f625d; margin-top: 40px; }
 @media print { .report { max-width: none; } .report h2 { break-after: avoid; } .report table { break-inside: avoid; } }
+
+/* Bulk enrolment PIN sheet (G-085): cards in a grid that prints on A4 */
+.pin-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.pin-sheet .handover-card { break-inside: avoid; border: 1px dashed var(--line); }
+tr.warn-row td { background: var(--turmeric-soft); }
