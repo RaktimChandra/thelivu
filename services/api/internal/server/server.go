@@ -125,7 +125,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.14.0"
+const APIVersion = "2.15.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.

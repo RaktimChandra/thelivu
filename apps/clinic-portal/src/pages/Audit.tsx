@@ -96,6 +96,7 @@ export function describe(e: AuditEntry): string {
     case "move_out patient": return "moved a patient to another clinic";
     case "move_in patient": return "received a patient from another clinic";
     case "assign patient": return a === "0" ? "removed everyone from a patient's care team" : `set a patient's care team (${a} clinician${a === "1" ? "" : "s"})`;
+    case "alert_digest staff": return a === "true" ? "chose a morning digest of routine alerts" : "chose an email per alert";
     case "require_2fa clinic": return a === "true" ? "required two-factor sign-in of all staff" : "required two-factor of administrators only";
     case "assigned_only clinic": return a === "true" ? "switched on need-to-know access" : "switched off need-to-know access";
     case "perf_rule clinic": return a === "off" ? "switched performance-drop alerts off" : a === "cleared" ? "cleared the performance-drop rule" : `set the performance-drop rule (${a})`;

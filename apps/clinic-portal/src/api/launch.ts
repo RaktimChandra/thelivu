@@ -22,6 +22,7 @@ export const resetPassword = (token: string, password: string) => publicPost("/v
 
 // ---------------------------------------------------------------- demo state
 let demoNotify = true;
+let demoDigest = false;
 /** Demo: does the owner see names? Off by default, as in production (migration 0011). */
 export let demoOwnerNames = false;
 const demoUnblinded = new Set<string>(["demo-me"]);
@@ -221,6 +222,13 @@ export const launchApi = {
   isDemoUnblinded: (id: string) => demoUnblinded.has(id),
   notifications: async (s: Session): Promise<boolean> =>
     s.demo ? demoNotify : (await call<{ alerts: boolean }>(s, "GET", "/v1/me/notifications")).alerts,
+  /** Routine alerts as one email each morning instead of one by one (GAP G-064). */
+  digest: async (s: Session): Promise<boolean> =>
+    s.demo ? demoDigest : !!(await call<{ digest?: boolean }>(s, "GET", "/v1/me/notifications")).digest,
+  setDigest: async (s: Session, on: boolean): Promise<void> => {
+    if (s.demo) { demoDigest = on; return; }
+    return call<void>(s, "PUT", "/v1/me/notifications", { digest: on });
+  },
   setNotifications: async (s: Session, on: boolean): Promise<void> => {
     if (s.demo) { demoNotify = on; return; }
     return call<void>(s, "PUT", "/v1/me/notifications", { alerts: on });

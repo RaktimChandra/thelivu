@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.14.0
+  version: 2.15.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -811,13 +811,13 @@ paths:
       responses:
         '200':
           description: Setting
-          content: {application/json: {schema: {type: object, required: [alerts], properties: {alerts: {type: boolean}}}}}
+          content: {application/json: {schema: {type: object, required: [alerts], properties: {alerts: {type: boolean}, digest: {type: boolean, description: "routine alerts as one email each morning (2.15+)"}}}}}
     put:
       tags: [clinic]
-      summary: Switch alert emails on or off for yourself
+      summary: "Switch alert emails on or off for yourself, and/or the morning digest of routine alerts (stopped playing, results dropped); 'not feeling well' is always sent at once"
       requestBody:
         required: true
-        content: {application/json: {schema: {type: object, additionalProperties: false, required: [alerts], properties: {alerts: {type: boolean}}}}}
+        content: {application/json: {schema: {type: object, additionalProperties: false, minProperties: 1, properties: {alerts: {type: boolean}, digest: {type: boolean}}}}}
       responses:
         '204': {description: Saved}
   /v1/overview:

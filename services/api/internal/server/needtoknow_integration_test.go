@@ -26,6 +26,7 @@ import (
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
+	"github.com/RaktimChandra/thelivu/services/api/internal/mail"
 )
 
 func TestIntegrationNeedToKnow(t *testing.T) {
@@ -218,6 +219,59 @@ func TestIntegrationNeedToKnow(t *testing.T) {
 		code, out = call("POST", "/v1/auth/staff/login", "", map[string]string{"email": "doc@srm.test", "password": "correct horse battery"})
 		if out["two_factor_required"] == true {
 			t.Fatal("off again from the next sign-in", out)
+		}
+	})
+
+	t.Run("routine alerts as a morning digest; not-well alerts at once (G-064)", func(t *testing.T) {
+		if code, _ := call("PUT", "/v1/me/notifications", doc, map[string]any{"digest": true}); code != 204 {
+			t.Fatal(code)
+		}
+		_, out := call("GET", "/v1/me/notifications", doc, nil)
+		if out["digest"] != true || out["alerts"] != true {
+			t.Fatal(out)
+		}
+		must(t, noErr(owner.Exec(ctx, `delete from email_outbox`)))
+		must(t, noErr(owner.Exec(ctx, `insert into patients (clinic_id, thelivu_id, display_name, pin_hash, created_at) values ($1, 'SRM-0301-DG', 'Quiet', 'x', now() - interval '20 days')`, clinicA)))
+		must(t, noErr(owner.Exec(ctx, `update clinics set missed_days = 3 where id = $1`, clinicA)))
+		if _, err := mail.RaiseMissedDays(ctx, pool, 0, "https://portal.thelivu.test"); err != nil {
+			t.Fatal(err)
+		}
+		count := func(addr string) (n int) {
+			must(t, owner.QueryRow(ctx, `select count(*) from email_outbox where to_addr = $1`, addr).Scan(&n))
+			return
+		}
+		if count("doc@srm.test") != 0 || count("a@srm.test") == 0 {
+			t.Fatal("the digest chooser waits; others hear at once", count("doc@srm.test"), count("a@srm.test"))
+		}
+		ist := time.FixedZone("IST", 19800)
+		early := time.Date(2026, 12, 11, 7, 30, 0, 0, ist)
+		if n, err := mail.SendDigestsAt(ctx, pool, "https://portal.thelivu.test", early); err != nil || n != 0 {
+			t.Fatal("not before 8 in the morning", n, err)
+		}
+		morning := time.Now().In(ist)
+		if morning.Hour() < 8 {
+			morning = morning.Add(time.Duration(8-morning.Hour()) * time.Hour)
+		}
+		if n, err := mail.SendDigestsAt(ctx, pool, "https://portal.thelivu.test", morning); err != nil || n != 1 {
+			t.Fatal("one digest", n, err)
+		}
+		var body string
+		must(t, owner.QueryRow(ctx, `select body from email_outbox where to_addr = 'doc@srm.test'`).Scan(&body))
+		if !strings.Contains(body, "SRM-0301-DG: stopped playing") || strings.Contains(body, "Quiet") {
+			t.Fatal("Thelivu IDs only", body)
+		}
+		if n, _ := mail.SendDigestsAt(ctx, pool, "https://portal.thelivu.test", morning); n != 0 {
+			t.Fatal("once a day", n)
+		}
+		var pid string
+		must(t, owner.QueryRow(ctx, `select id from patients where thelivu_id = 'SRM-0301-DG'`).Scan(&pid))
+		ptok, _ := auth.Issue([]byte("integration-secret-integration-secret"), auth.Principal{Subject: pid, Role: auth.RolePatient, ClinicID: clinicA, PatientID: pid}, time.Hour, time.Now())
+		before := count("doc@srm.test")
+		if code, _ := call("POST", "/v1/me/alerts", ptok, map[string]any{"kind": "not_well", "context": "home"}); code != 201 {
+			t.Fatal("alert", code)
+		}
+		if count("doc@srm.test") != before+1 {
+			t.Fatal("not feeling well reaches the digest chooser at once")
 		}
 	})
 }

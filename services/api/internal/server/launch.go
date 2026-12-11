@@ -158,42 +158,57 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getNotifications(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
-	var on bool
+	var on, digest bool
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select notify_alerts from staff where id = $1`, p.Subject).Scan(&on)
+		return tx.QueryRow(r.Context(), `select notify_alerts, alert_digest from staff where id = $1`, p.Subject).Scan(&on, &digest)
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]bool{"alerts": on})
+	httpx.JSON(w, 200, map[string]bool{"alerts": on, "digest": digest})
 }
 
 func (s *Server) putNotifications(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
 	var in struct {
 		Alerts *bool `json:"alerts"`
+		Digest *bool `json:"digest"` // routine alerts as one email each morning (GAP G-064)
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.Alerts == nil {
-		httpx.Problem(w, r, 422, "Invalid setting", "send alerts: true or false")
+	if in.Alerts == nil && in.Digest == nil {
+		httpx.Problem(w, r, 422, "Invalid setting", "send alerts and/or digest, each true or false")
 		return
 	}
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
 		var ok bool
-		if err := tx.QueryRow(r.Context(), `select staff_set_own_notify($1)`, *in.Alerts).Scan(&ok); err != nil {
-			return err
+		if in.Alerts != nil {
+			if err := tx.QueryRow(r.Context(), `select staff_set_own_notify($1)`, *in.Alerts).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return patients.ErrNotFound
+			}
+			action := "notify_alerts:off"
+			if *in.Alerts {
+				action = "notify_alerts:on"
+			}
+			if err := patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, action, "staff", p.Subject); err != nil {
+				return err
+			}
 		}
-		if !ok {
-			return patients.ErrNotFound
+		if in.Digest != nil {
+			if err := tx.QueryRow(r.Context(), `select staff_set_own_digest($1)`, *in.Digest).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return patients.ErrNotFound
+			}
+			return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, fmt.Sprintf("alert_digest:%t", *in.Digest), "staff", p.Subject)
 		}
-		action := "notify_alerts:off"
-		if *in.Alerts {
-			action = "notify_alerts:on"
-		}
-		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, action, "staff", p.Subject)
+		return nil
 	})
 	if err != nil {
 		s.fail(w, r, err)

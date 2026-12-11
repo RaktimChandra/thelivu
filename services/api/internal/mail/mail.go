@@ -300,6 +300,15 @@ func (w *Worker) hourly(ctx context.Context) {
 			w.Log.Info("missed-days alerts raised", "count", n)
 		}
 	}
+	// Morning digest of routine alerts for those who chose it (GAP G-064).
+	{
+		n, err := SendDigests(ctx, w.Pool, w.PortalURL)
+		if err != nil {
+			w.Log.Error("alert digests", "err", err)
+		} else if n > 0 {
+			w.Log.Info("alert digests queued", "count", n)
+		}
+	}
 	// Off for every clinic until it sets a rule (GAP G-062).
 	{
 		n, err := RaisePerformanceDrops(ctx, w.Pool, w.PortalURL)
@@ -390,11 +399,61 @@ func RaiseMissedDays(ctx context.Context, pool interface {
 	}
 	for _, h := range hits {
 		subject, body := MissedDaysEmail(h.tid, h.last, h.days, portal)
-		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
+		// Routine: not to those who chose the morning digest (migration 0028).
+		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3)`, h.clinic, subject, body); err != nil {
 			return 0, err
 		}
 	}
 	return len(hits), tx.Commit(ctx)
+}
+
+// SendDigests queues each morning digest that is due (from 08:00 IST, once a day).
+// A person with nothing new that day gets no email.
+func SendDigests(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, portal string) (int, error) {
+	return SendDigestsAt(ctx, pool, portal, time.Now())
+}
+
+// SendDigestsAt is SendDigests as if it were now (tests).
+func SendDigestsAt(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, portal string, now time.Time) (int, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `select set_config('app.role', 'system', true)`); err != nil {
+		return 0, err
+	}
+	rows, err := tx.Query(ctx, `select to_addr, clinic_id::text, items from alert_digests_due($1)`, now)
+	if err != nil {
+		return 0, err
+	}
+	type due struct {
+		to, clinic string
+		items      []string
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (due, error) {
+		var d due
+		return d, r.Scan(&d.to, &d.clinic, &d.items)
+	})
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, d := range list {
+		if len(d.items) == 0 {
+			continue
+		}
+		subject, body := DigestEmail(d.items, portal)
+		if _, err := tx.Exec(ctx, `insert into email_outbox (clinic_id, to_addr, subject, body, kind) values ($1, $2, $3, $4, 'alert')`, d.clinic, d.to, subject, body); err != nil {
+			return 0, err
+		}
+		n++
+	}
+	return n, tx.Commit(ctx)
 }
 
 // RaisePerformanceDrops raises performance_drop alerts under each clinic's rule
@@ -424,7 +483,7 @@ func RaisePerformanceDrops(ctx context.Context, pool interface {
 	}
 	for _, h := range hits {
 		subject, body := PerformanceDropEmail(h.tid, portal)
-		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, $3)`, h.clinic, subject, body); err != nil {
+		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3)`, h.clinic, subject, body); err != nil {
 			return 0, err
 		}
 	}

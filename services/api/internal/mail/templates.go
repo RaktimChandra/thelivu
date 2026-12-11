@@ -71,6 +71,28 @@ You get this email because alerts are switched on for your account. You can swit
 	return
 }
 
+// DigestEmail: the morning summary of routine alerts (GAP G-064). Thelivu IDs only.
+func DigestEmail(items []string, portal string) (subject, body string) {
+	subject = fmt.Sprintf("Thelivu: %d alert(s) from the last day", len(items))
+	if len(items) == 1 {
+		subject = "Thelivu: 1 alert from the last day"
+	}
+	var b strings.Builder
+	for _, it := range items {
+		b.WriteString("  - " + oneLine(it) + "\n")
+	}
+	body = fmt.Sprintf(`Good morning. These routine alerts were raised in the last day and are still open:
+
+%s
+Open them in the portal and record your follow-up:
+
+%s/#/alerts
+
+"I'm not feeling well" alerts are not held for this summary: they still reach you at once.
+You get this summary because you chose it under Account in the portal.`, b.String(), strings.TrimRight(portal, "/")) + footer
+	return
+}
+
 func InvoiceEmail(clinic, number, total, due, portal string) (subject, body string) {
 	subject = "Thelivu invoice " + number
 	body = fmt.Sprintf(`Hello,

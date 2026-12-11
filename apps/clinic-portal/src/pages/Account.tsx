@@ -106,8 +106,19 @@ function TwoFactor({ session, onToken }: { session: Session; onToken: (t: string
 // Thelivu ID; details stay in the portal.
 function AlertEmails({ session }: { session: Session }) {
   const [on, setOn] = useState<boolean | null>(null);
+  const [digest, setDigest] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { launchApi.notifications(session).then(setOn).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) })); }, [session]);
+  useEffect(() => {
+    launchApi.notifications(session).then(setOn).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
+    launchApi.digest(session).then(setDigest).catch(() => undefined);
+  }, [session]);
+  const toggleDigest = async (next: boolean) => {
+    try {
+      await launchApi.setDigest(session, next);
+      setDigest(next);
+      setMsg({ ok: true, text: next ? "Routine alerts now come as one email each morning at 8. \"Not feeling well\" alerts still come at once." : "Each alert is emailed as it happens." });
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); }
+  };
   const toggle = async (next: boolean) => {
     try {
       await launchApi.setNotifications(session, next);
@@ -123,6 +134,8 @@ function AlertEmails({ session }: { session: Session }) {
       <div className="sub">An email when one of your clinic's patients presses "I'm not feeling well", or has not played for several days.</div>
       {on !== null && <label className="check" style={{ marginTop: 10 }}>
         <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Email me about alerts</label>}
+      {on && <label className="check" style={{ marginTop: 6 }}>
+        <input type="checkbox" checked={digest} onChange={(e) => toggleDigest(e.target.checked)} /> Send routine alerts (stopped playing, results dropped) as one email each morning. "I'm not feeling well" always comes at once.</label>}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </div>
   );
