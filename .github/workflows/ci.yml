@@ -28,19 +28,61 @@ jobs:
       - if: failure()
         run: tail -60 /tmp/thelivu-tests.log
 
-  android-reminders:
-    name: Android reminder add-on (compile the AAR)
+  android-play-build:
+    name: Android Play build (reminder add-on, Gradle, AAB for API 36)
     runs-on: ubuntu-24.04
+    env:
+      GODOT: 4.5.1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.11.1'}
-      - name: Build ThelivuReminders.release.aar and .debug.aar (Android SDK is on the runner)
+      - name: Android SDK platform 36 and build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" >/dev/null
+      - name: Build ThelivuReminders.release.aar and .debug.aar
         run: gradle --no-daemon -p android/reminders copyToGodot
+      - name: Install Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates && unzip -q templates.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates ~/.local/share/godot/export_templates/${GODOT}.stable
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.5.tres
+      - name: Import the project
+        working-directory: apps/patient-app
+        run: godot --headless --import >/dev/null 2>&1 || true
+      - name: Export the Play bundle (AAB), signed with a throwaway key
+        working-directory: apps/patient-app
+        run: |
+          # Throwaway key: proves the pipeline. Play uploads use the owner's upload key (docs/operations/PLAY-RELEASE.md).
+          keytool -genkeypair -keystore /tmp/ci.keystore -alias ci -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass ci-throwaway -keypass ci-throwaway -dname "CN=Thelivu CI" -noprompt
+          mkdir -p ../../build/android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/ci.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER=ci \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=ci-throwaway \
+            godot --headless --install-android-build-template --export-release "Android (Play)" ../../build/android/thelivu.aab 2>&1 | tail -60
+          test -s ../../build/android/thelivu.aab
+      - name: Check the bundle (reminder add-on inside, target API 36)
+        run: |
+          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar bundletool.jar dump manifest --bundle build/android/thelivu.aab > /tmp/manifest.xml
+          grep -q 'targetSdkVersion="36"' /tmp/manifest.xml
+          grep -q 'org.thelivu.reminders.ReminderReceiver' /tmp/manifest.xml
+          grep -q 'org.godotengine.plugin.v2.ThelivuReminders' /tmp/manifest.xml
+          grep -q 'android.permission.POST_NOTIFICATIONS' /tmp/manifest.xml
+          echo "bundle ok: $(du -h build/android/thelivu.aab | cut -f1)"
       - uses: actions/upload-artifact@v4
-        with: {name: thelivu-reminders-aar, path: apps/patient-app/addons/thelivu_reminders/bin/*.aar, retention-days: 30}
+        with:
+          name: thelivu-play-bundle-ci-signed
+          path: |
+            build/android/thelivu.aab
+            apps/patient-app/addons/thelivu_reminders/bin/*.aar
+          retention-days: 14
 
   api:
     name: API (Go + PostgreSQL RLS integration)
