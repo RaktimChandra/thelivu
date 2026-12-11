@@ -2,7 +2,7 @@
 // Builds ThelivuReminders.release.aar / .debug.aar, which Godot's gradle export
 // adds to the app (apps/patient-app/addons/thelivu_reminders). See README.md.
 plugins {
-    id "com.android.library" version "8.7.3"
+    id "com.android.library" version "9.5.3"
 }
 
 android {
