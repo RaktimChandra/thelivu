@@ -20,7 +20,7 @@ android {
 
 dependencies {
     // Provided by the Godot app at run time; the version matches the engine (4.5.1).
-    compileOnly "org.godotengine:godot:4.5.1.stable"
+    compileOnly "org.godotengine:godot:4.7.2.stable"
 }
 
 // Copy the built AARs next to the Godot export plugin that adds them.
