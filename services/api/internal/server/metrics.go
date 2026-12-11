@@ -35,11 +35,12 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 	var queued, failed, open, escalated, failedJobs int
+	var clientErrs int64
 	var size int64
 	var billing, retention, backup *time.Time
 	err := s.db.Tx(ctx, db.System, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `select outbox_queued, outbox_failed, alerts_open, alerts_escalated, db_bytes, last_billing, last_retention,
-			last_backup, failed_jobs_24h from ops_status()`).Scan(&queued, &failed, &open, &escalated, &size, &billing, &retention, &backup, &failedJobs)
+			last_backup, failed_jobs_24h, client_errors_24h() from ops_status()`).Scan(&queued, &failed, &open, &escalated, &size, &billing, &retention, &backup, &failedJobs, &clientErrs)
 	})
 	up := 1
 	if err != nil {
@@ -54,6 +55,7 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "# TYPE thelivu_alerts_open gauge\nthelivu_alerts_open %d\nthelivu_alerts_open_escalated %d\n", open, escalated)
 	fmt.Fprintf(w, "# TYPE thelivu_db_size_bytes gauge\nthelivu_db_size_bytes %d\n", size)
 	fmt.Fprintf(w, "# TYPE thelivu_jobs_failed_24h gauge\nthelivu_jobs_failed_24h %d\n", failedJobs)
+	fmt.Fprintf(w, "# TYPE thelivu_client_errors_24h gauge\nthelivu_client_errors_24h %d\n", clientErrs)
 	fmt.Fprintln(w, "# HELP thelivu_job_last_success_timestamp_seconds When each scheduled job last succeeded (0: never).")
 	fmt.Fprintln(w, "# TYPE thelivu_job_last_success_timestamp_seconds gauge")
 	for _, j := range []struct {

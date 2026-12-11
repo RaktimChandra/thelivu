@@ -65,6 +65,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /readyz", s.ready)
 	mux.HandleFunc("GET /v1/app/status", s.appStatus)
 	mux.HandleFunc("GET /metrics", s.metrics)
+	mux.HandleFunc("POST /v1/client-errors", s.clientErrors)
+	mux.HandleFunc("GET /v1/platform/client-errors", req([]string{auth.RolePlatformAdmin}, s.listClientErrors))
 
 	mux.HandleFunc("POST /v1/auth/patient/login", s.patientLogin)
 	mux.HandleFunc("POST /v1/auth/staff/login", s.staffLogin)
@@ -100,6 +102,9 @@ func (s *Server) Handler() http.Handler {
 			Middleware([]string{"/v1/auth/patient/login", "/v1/auth/staff/login",
 				"/v1/auth/staff/password/forgot", "/v1/auth/staff/password/reset"}, h)
 	}
+	// Error reports need no sign-in, so they get their own, separate allowance per address:
+	// 20 reports a minute (each up to 50 errors) is far above any real client.
+	h = httpx.NewRateLimit(20, 3*time.Second, s.cfg.TrustProxy).Middleware([]string{"/v1/client-errors"}, h)
 	h = s.appVersionGate(h)
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
@@ -108,7 +113,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.10.0"
+const APIVersion = "2.11.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.

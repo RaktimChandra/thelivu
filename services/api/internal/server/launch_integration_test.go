@@ -62,7 +62,7 @@ func TestIntegrationLaunch(t *testing.T) {
 	owner, err := pgx.Connect(ctx, ownerURL)
 	must(t, err)
 	defer owner.Close(ctx)
-	for _, f := range []string{"0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
+	for _, f := range []string{"0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
 		_, _ = owner.Exec(ctx, string(down))
 	}

@@ -386,3 +386,9 @@ export interface OwnerAccess { at: string; owner: string; action: string; what: 
 
 /** A clinic's own settings (GAP G-063). missed_days: null = the service's default, 0 = off. */
 export interface ClinicSettings { clinic_id: string; missed_days: number | null; default_missed_days: number }
+
+/** An error reported by a patient's phone or a staff browser (GAP G-006, G-083). No identity. */
+export interface ClientError {
+  source: "app" | "portal"; app_version: string; platform: string; place: string; message: string;
+  count: number; first_at: string; last_at: string;
+}

@@ -4,7 +4,8 @@
 ## demo build), overridable by the clinic in Settings (store key settings.api_base).
 ## Everything the patient does works offline first; this client only signs in and
 ## then, whenever there is a network, uploads queued trials and events, pending
-## "not feeling well" alerts, and fetches clinician difficulty overrides.
+## "not feeling well" alerts and the app's own error reports (scrubbed, no
+## identity: ErrorLog), and fetches clinician difficulty overrides.
 ##
 ## The access token is kept in the app's private storage (user://), never logged.
 extends Node
@@ -16,9 +17,11 @@ const SYNC_EVERY_S := 120.0
 
 var _timer: Timer
 var _busy := false
+var errors := ErrorLog.new()
 
 
 func _ready() -> void:
+	OS.add_logger(errors)
 	_timer = Timer.new()
 	_timer.wait_time = SYNC_EVERY_S
 	_timer.autostart = true
@@ -158,6 +161,7 @@ func sync_now() -> void:
 	_send_sessions()
 	_send_alerts()
 	_send_privacy()
+	_send_errors()
 	_fetch_overrides()
 	fetch_legal(func(_ok: bool, _notice: Dictionary): pass)
 	get_tree().create_timer(5.0).timeout.connect(func():
@@ -197,6 +201,39 @@ func _send_alerts() -> void:
 			if code == 201:
 				a["synced"] = true
 				Store.save())
+
+
+## Errors caught since the last sync, kept on the device until the server has them.
+## No token is sent: the report carries no identity (see services/api clienterrors.go).
+func keep_errors() -> void:
+	var fresh := errors.drain()
+	if not fresh.is_empty():
+		Store.set_value("errors.unsent", ErrorLog.merge(Store.get_value("errors.unsent", []), fresh), false)
+		Store.save()
+
+
+func _send_errors() -> void:
+	keep_errors()
+	var unsent: Array = Store.get_value("errors.unsent", [])
+	if unsent.is_empty():
+		return
+	var body := {"source": "app", "platform": (OS.get_name() + " " + OS.get_version()).left(40), "errors": unsent}
+	var req := HTTPRequest.new()
+	req.timeout = 15.0
+	add_child(req)
+	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray):
+		req.queue_free()
+		if result == HTTPRequest.RESULT_SUCCESS and (code == 204 or code == 422):
+			Store.set_value("errors.unsent", [], false)   # 422: never storable; do not retry forever
+			Store.save())
+	if req.request(base_url() + "/v1/client-errors", headers(), HTTPClient.METHOD_POST, JSON.stringify(body)) != OK:
+		req.queue_free()
+
+
+func _notification(what: int) -> void:
+	# The app may be closed for good after this: keep what was caught.
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		keep_errors()
 
 
 ## The patient's notice and choices. done(ok, notice_to_show): ok is false when the

@@ -7,6 +7,7 @@ import { launchApi, rupees } from "../api/launch";
 import { Stat } from "../components/Stat";
 import type { ClinicTotals, DayTotals, Overview as OverviewData, Session } from "../api/types";
 import { mailWarning } from "./Email";
+import { errorsWarning } from "./Errors";
 
 /** Things that need attention for one clinic, most urgent first. */
 export function attention(c: ClinicTotals, now = Date.now()): string[] {
@@ -46,10 +47,12 @@ export default function Overview({ session }: { session: Session }) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [err, setErr] = useState("");
   const [mailNote, setMailNote] = useState<string | null>(null);
+  const [errNote, setErrNote] = useState<string | null>(null);
   useEffect(() => { launchApi.overview(session).then(setData).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, [session]);
   // The owner is warned here when emails are not getting through (GAP G-058).
   useEffect(() => {
     if (session.role === "platform_admin") launchApi.mail(session).then((m) => setMailNote(mailWarning(m.health))).catch(() => undefined);
+    if (session.role === "platform_admin") launchApi.clientErrors(session, 1).then((l) => setErrNote(errorsWarning(l))).catch(() => undefined);
   }, [session]);
   if (err) return <div className="card msg err" role="alert">{err}</div>;
   if (!data) return <div className="empty">Loading…</div>;
@@ -66,6 +69,9 @@ export default function Overview({ session }: { session: Session }) {
         <div className="sub">{owner ? "Every clinic at a glance: patients, engagement, safety follow-up and billing." : "Your clinic at a glance."}</div></div></div>
       {owner && mailNote && <div className="card review" role="alert" style={{ marginBottom: 16 }}>
         <b>Email problem:</b> {mailNote}. Password links, alerts or invoices may not have reached people. <Link to="/email">Open Email delivery</Link>
+      </div>}
+      {owner && errNote && <div className="card" role="status" style={{ marginBottom: 16 }}>
+        <b>App errors:</b> {errNote}. <Link to="/errors">Open App errors</Link>
       </div>}
       <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
         {owner && <Stat k="Clinics" v={data.clinics.filter((c) => c.status === "active").length} n={`${data.clinics.length} in total`} />}

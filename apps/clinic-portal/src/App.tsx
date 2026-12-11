@@ -9,6 +9,7 @@ import Alerts from "./pages/Alerts";
 import Staff from "./pages/Staff";
 import Clinics from "./pages/Clinics";
 import Email from "./pages/Email";
+import Errors from "./pages/Errors";
 import ProgressReport from "./pages/ProgressReport";
 import Help from "./pages/Help";
 import Account from "./pages/Account";
@@ -73,6 +74,7 @@ export default function App() {
           {admin && <NavLink to="/staff">Staff</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
           {session.role === "platform_admin" && <NavLink to="/email">Email delivery</NavLink>}
+          {session.role === "platform_admin" && <NavLink to="/errors">App errors</NavLink>}
           {admin && <NavLink to="/billing">Billing</NavLink>}
           {admin && <NavLink to="/audit">Audit trail</NavLink>}
           <NavLink to="/legal">{session.role === "platform_admin" ? "Notices & agreements" : "Agreements"}</NavLink>
@@ -101,6 +103,7 @@ export default function App() {
           {admin && <Route path="/staff" element={<Staff session={session} />} />}
           {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
           {session.role === "platform_admin" && <Route path="/email" element={<Email session={session} />} />}
+          {session.role === "platform_admin" && <Route path="/errors" element={<Errors session={session} />} />}
           <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
           {admin && <Route path="/audit" element={<Audit session={session} />} />}
           {admin && <Route path="/overview" element={<Overview session={session} />} />}

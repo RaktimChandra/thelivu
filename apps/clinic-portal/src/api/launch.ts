@@ -4,7 +4,7 @@
 import { API, ApiError, call, demoRows } from "./client";
 import { DEMO_CLINICS, isoDay } from "./mock";
 import type { Access, OwnerAccess, BillingAccount, BillingAccountIn, BillingSettings, CreditNote, Invoice, MailHealth, MonthRow, Overview, PaymentIn, ReceiptIn,
-  Session } from "./types";
+  Session, ClientError } from "./types";
 
 async function publicPost(path: string, body: unknown): Promise<void> {
   const res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -231,6 +231,17 @@ export const launchApi = {
     const at = new Date(Date.now() - 3 * 864e5).toISOString();
     return [{ at, owner: "Thelivu support (demo)", action: "read", what: "patient_progress",
       patient: s.role === "platform_admin" ? `Patient ${demoPseudonym("00000000-0000-4000-8000-000000000002")}` : "Karthik", clinic: "SRM MCH&RC Psychiatry (demo)" }];
+  },
+  /** Errors from phones and browsers, grouped (owner only; GAP G-006, G-083). */
+  clientErrors: async (s: Session, days: number): Promise<ClientError[]> => {
+    if (!s.demo) return (await call<{ errors: ClientError[] }>(s, "GET", `/v1/platform/client-errors?days=${days}`)).errors;
+    const ago = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
+    return [
+      { source: "app", app_version: "0.3.4", platform: "Android 13", place: "res://games/d3_story_recall/story_recall.gd:88 _on_answer",
+        message: "Invalid access to property or key 'audio' on a base object of type 'Nil'.", count: 4, first_at: ago(30), last_at: ago(2) },
+      { source: "portal", app_version: "0.4.3", platform: "Chrome/120", place: "/patients/<id>",
+        message: "TypeError: Cannot read properties of undefined (reading 'length')", count: 1, first_at: ago(50), last_at: ago(50) },
+    ].filter((e) => Date.parse(e.last_at) > Date.now() - days * 864e5) as ClientError[];
   },
   /** The owner's view of email delivery (GAP G-057, G-058). */
   mail: async (s: Session): Promise<MailHealth> =>
