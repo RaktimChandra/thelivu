@@ -4,6 +4,8 @@
 package db
 
 import (
+	"github.com/RaktimChandra/thelivu/services/api/internal/reqinfo"
+
 	"context"
 	"errors"
 	"fmt"
@@ -46,10 +48,12 @@ func (d *DB) Tx(ctx context.Context, p auth.Principal, fn func(pgx.Tx) error) er
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	ri := reqinfo.From(ctx) // recorded on every audit entry this transaction writes (migration 0021)
 	if _, err := tx.Exec(ctx,
 		`select set_config('app.role', $1, true), set_config('app.clinic_id', $2, true),
-		        set_config('app.patient_id', $3, true), set_config('app.user_id', $4, true)`,
-		p.Role, p.ClinicID, p.PatientID, p.Subject); err != nil {
+		        set_config('app.patient_id', $3, true), set_config('app.user_id', $4, true),
+		        set_config('app.ip', $5, true), set_config('app.ua', $6, true), set_config('app.request_id', $7, true)`,
+		p.Role, p.ClinicID, p.PatientID, p.Subject, ri.IP, ri.UserAgent, ri.RequestID); err != nil {
 		return err
 	}
 	if p.Role != System.Role {

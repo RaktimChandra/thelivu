@@ -2,6 +2,9 @@
 package httpx
 
 import (
+	"github.com/RaktimChandra/thelivu/services/api/internal/reqinfo"
+	"strings"
+
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -90,6 +93,19 @@ func Logging(log *slog.Logger, next http.Handler) http.Handler {
 				"status", sw.status, "ms", time.Since(start).Milliseconds())
 		}()
 		next.ServeHTTP(sw, r)
+	})
+}
+
+// ClientInfo records the caller's address and browser/app for audit entries
+// (reqinfo). Runs inside Logging, so the request ID is already known.
+func ClientInfo(trustProxy bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ua := r.UserAgent()
+		if len(ua) > 200 {
+			ua = ua[:200]
+		}
+		info := reqinfo.Info{IP: ClientAddr(r, trustProxy), UserAgent: strings.ToValidUTF8(ua, ""), RequestID: RequestID(r.Context())}
+		next.ServeHTTP(w, r.WithContext(reqinfo.With(r.Context(), info)))
 	})
 }
 

@@ -109,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 	h = httpx.CORS(s.cfg.AllowedOrigins, h)
 	h = httpx.Security(h)
 	h = s.met.Middleware(h)
+	h = httpx.ClientInfo(s.cfg.TrustProxy, h)
 	return httpx.Logging(s.log, h)
 }
 

@@ -231,6 +231,10 @@ export interface AuditEntry {
   action: string;
   entity: string;
   entity_id: string;
+  /** Where the request came from (API 2.12+); null for scheduled jobs and older entries. */
+  ip?: string | null;
+  user_agent?: string | null;
+  request_id?: string | null;
 }
 
 export type LegalKind = "patient_notice" | "clinic_agreement" | "data_processing_agreement" | "staff_terms" | "study_consent";

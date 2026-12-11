@@ -1,6 +1,6 @@
 class_name Reminders
 extends RefCounted
-## Daily reminder (GAP G-064): one gentle notification at the time the patient
+## Daily reminder (GAP G-007): one gentle notification at the time the patient
 ## chose, skipped on days the session is already done. Off until the patient turns
 ## it on in Settings; Android 13+ asks for permission at that moment, never at start.
 ##

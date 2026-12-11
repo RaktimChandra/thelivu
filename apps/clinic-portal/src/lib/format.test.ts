@@ -36,3 +36,13 @@ describe("synthetic data", () => {
     for (const m of p.modules) expect(m.level_end).toBeGreaterThanOrEqual(1);
   });
 });
+
+import { deviceOf } from "../pages/Audit";
+describe("audit device names", () => {
+  it("names common browsers and the app", () => {
+    expect(deviceOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")).toBe("Chrome on Windows");
+    expect(deviceOf("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Edg/120.0")).toBe("Edge on Android");
+    expect(deviceOf("Godot/4.5.1 (Android)")).toBe("Thelivu app");
+    expect(deviceOf(null)).toBe("");
+  });
+});

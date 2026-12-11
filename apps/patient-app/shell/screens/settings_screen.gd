@@ -63,7 +63,7 @@ func _after_sync(refresh: Callable) -> void:
 	refresh.call()
 
 
-## Daily reminder: on/off and the time, in 15-minute steps (GAP G-064).
+## Daily reminder: on/off and the time, in 15-minute steps (GAP G-007).
 func _reminder() -> Control:
 	var box := Ui.vbox(10)
 	var row := Ui.hbox(12)

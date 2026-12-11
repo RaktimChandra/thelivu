@@ -605,13 +605,20 @@ func (s *Server) auditTrail(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="thelivu-audit.csv"`)
 	cw := csv.NewWriter(w)
-	_ = cw.Write([]string{"When (UTC)", "Who", "Role", "Action", "Record type", "Record ID"})
+	_ = cw.Write([]string{"When (UTC)", "Who", "Role", "Action", "Record type", "Record ID", "From address", "Browser or app", "Request ID"})
+	str := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return csvCell(*p)
+	}
 	for _, e := range out {
 		who := e.ActorID
 		if e.ActorName != nil {
 			who = *e.ActorName
 		}
-		_ = cw.Write([]string{e.At.UTC().Format(time.RFC3339), csvCell(who), e.ActorRole, csvCell(e.Action), e.Entity, csvCell(e.EntityID)})
+		_ = cw.Write([]string{e.At.UTC().Format(time.RFC3339), csvCell(who), e.ActorRole, csvCell(e.Action), e.Entity, csvCell(e.EntityID),
+			str(e.IP), str(e.UserAgent), str(e.RequestID)})
 	}
 	cw.Flush()
 }

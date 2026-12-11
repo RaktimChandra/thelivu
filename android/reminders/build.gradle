@@ -1,4 +1,4 @@
-// Daily reminder notifications for the Thelivu patient app (GAP G-064).
+// Daily reminder notifications for the Thelivu patient app (GAP G-007).
 // Builds ThelivuReminders.release.aar / .debug.aar, which Godot's gradle export
 // adds to the app (apps/patient-app/addons/thelivu_reminders). See README.md.
 plugins {

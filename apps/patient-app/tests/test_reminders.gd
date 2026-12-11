@@ -1,4 +1,4 @@
-## Daily reminder settings (GAP G-064). The Android add-on itself is compiled in CI
+## Daily reminder settings (GAP G-007). The Android add-on itself is compiled in CI
 ## (android/reminders); here: the time arithmetic, the saved choice, and that a build
 ## without the add-on still works and says so.
 extends Node

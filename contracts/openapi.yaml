@@ -609,6 +609,9 @@ paths:
                         action: {type: string}
                         entity: {type: string}
                         entity_id: {type: string}
+                        ip: {type: [string, 'null'], description: Caller's address; null for scheduled jobs and entries before 2.12}
+                        user_agent: {type: [string, 'null'], description: Browser or app (first 200 characters)}
+                        request_id: {type: [string, 'null'], description: Matches the API's log line}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/legal/templates:
     get:

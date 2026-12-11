@@ -57,6 +57,9 @@ type AuditEntry struct {
 	Action    string    `json:"action"`
 	Entity    string    `json:"entity"`
 	EntityID  string    `json:"entity_id"`
+	IP        *string   `json:"ip"`         // where the request came from (migration 0021); null for jobs and older entries
+	UserAgent *string   `json:"user_agent"` // the browser or app
+	RequestID *string   `json:"request_id"` // matches the API's log line
 }
 
 // AuditFilter narrows the audit trail (GAP G-067). Q matches the person's name,
@@ -73,7 +76,7 @@ type AuditFilter struct {
 func AuditTrail(ctx context.Context, tx pgx.Tx, f AuditFilter) ([]AuditEntry, error) {
 	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(f.Q))
 	rows, err := tx.Query(ctx, `
-		select a.at, a.actor_id, coalesce(s.name, case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end), a.actor_role, a.action, a.entity, a.entity_id
+		select a.at, a.actor_id, coalesce(s.name, case when app_may_see_identity() then p.display_name else 'Patient ' || patient_pseudonym(p.id) end), a.actor_role, a.action, a.entity, a.entity_id, a.ip, a.user_agent, a.request_id
 		from audit_log a
 		left join staff s on s.id::text = a.actor_id
 		left join patients p on p.id::text = a.actor_id
@@ -81,14 +84,15 @@ func AuditTrail(ctx context.Context, tx pgx.Tx, f AuditFilter) ([]AuditEntry, er
 		  and ($3::date is null or a.at >= ($3::date::timestamp at time zone 'Asia/Kolkata'))
 		  and ($4::date is null or a.at < (($4::date + 1)::timestamp at time zone 'Asia/Kolkata'))
 		  and ($5 = '' or s.name ilike '%' || $5 || '%' escape '\' or a.action ilike '%' || $5 || '%' escape '\'
-		       or a.entity ilike '%' || $5 || '%' escape '\' or a.entity_id ilike '%' || $5 || '%' escape '\')
+		       or a.entity ilike '%' || $5 || '%' escape '\' or a.entity_id ilike '%' || $5 || '%' escape '\'
+		       or a.ip = $5 or a.request_id = $5)
 		order by a.at desc, a.id desc limit $2`, f.Before, f.Limit, f.From, f.To, q)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AuditEntry, error) {
 		var e AuditEntry
-		err := r.Scan(&e.At, &e.ActorID, &e.ActorName, &e.ActorRole, &e.Action, &e.Entity, &e.EntityID)
+		err := r.Scan(&e.At, &e.ActorID, &e.ActorName, &e.ActorRole, &e.Action, &e.Entity, &e.EntityID, &e.IP, &e.UserAgent, &e.RequestID)
 		return e, err
 	})
 }

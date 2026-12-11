@@ -38,6 +38,15 @@ const KIND: Record<string, string> = {
 const PURPOSE: Record<string, string> = { care: "care", research: "research", product_improvement: "app improvement", model_training: "model training" };
 const words = (x: string) => x.replace(/_/g, " ");
 
+/** "Chrome on Windows", "Thelivu app", … from a browser's or app's user agent. */
+export function deviceOf(ua?: string | null): string {
+  if (!ua) return "";
+  if (/Godot|Thelivu/i.test(ua)) return "Thelivu app";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+  return browser && os ? `${browser} on ${os}` : browser || os || ua.slice(0, 40);
+}
+
 /** One audit entry in plain words. Unknown actions fall back to their raw name. */
 export function describe(e: AuditEntry): string {
   const [verb, a = "", b = ""] = e.action.split(":");
@@ -116,7 +125,7 @@ export default function Audit({ session }: { session: Session }) {
       <OwnerAccessCard session={session} />
       <form className="row-btns" style={{ marginBottom: 12, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); load(undefined, f); }}
         role="search" aria-label="Search the audit trail">
-        <label style={{ flex: 1, minWidth: 220 }}>Search (name, action, record ID)<input value={f.q} maxLength={100}
+        <label style={{ flex: 1, minWidth: 220 }}>Search (name, action, record ID, address)<input value={f.q} maxLength={100}
           onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="e.g. Priya, export, erase" /></label>
         <label>From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
         <label>To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
@@ -125,7 +134,7 @@ export default function Audit({ session }: { session: Session }) {
       </form>
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
-          <thead><tr><th>When</th><th>Who</th><th>Role</th><th>What</th><th>Record</th></tr></thead>
+          <thead><tr><th>When</th><th>Who</th><th>Role</th><th>What</th><th>Record</th><th>From</th></tr></thead>
           <tbody>{rows.map((e, i) => (
             <tr key={i}>
               <td style={{ whiteSpace: "nowrap" }}>{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
@@ -133,13 +142,14 @@ export default function Audit({ session }: { session: Session }) {
               <td style={{ textTransform: "capitalize" }}>{e.actor_role.replace("_", " ")}</td>
               <td>{describe(e)}</td>
               <td className="mono">{e.entity_id === "*" ? "all" : e.entity_id.slice(0, 8)}</td>
+              <td title={e.request_id ? `Request ${e.request_id}` : undefined}>{e.ip ? <><span className="mono">{e.ip}</span><div className="sub">{deviceOf(e.user_agent)}</div></> : "–"}</td>
             </tr>
           ))}</tbody>
         </table>
         {rows.length === 0 && !error && <div className="empty">No entries yet.</div>}
       </div>
       {more && rows.length > 0 && <div style={{ marginTop: 12 }}><button className="btn ghost" onClick={() => load(rows[rows.length - 1].at)}>Show older</button></div>}
-      <p className="sub" style={{ marginTop: 12 }}>The download holds up to 10,000 entries matching the search, and is itself recorded in the audit trail.</p>
+      <p className="sub" style={{ marginTop: 12 }}>The download holds up to 10,000 entries matching the search, and is itself recorded in the audit trail. Opening the same list or record again within 10 minutes is recorded once; every change is recorded every time. Search also finds an address or a request ID.</p>
     </>
   );
 }
