@@ -7,6 +7,7 @@ import { Stat } from "../components/Stat";
 import { OutcomesPanel } from "../components/OutcomesPanel";
 import { ConsentPanel } from "../components/ConsentPanel";
 import { AccountPanel } from "../components/AccountPanel";
+import { CareTeamPanel } from "../components/CareTeamPanel";
 import { ActivityPanel } from "../components/ActivityPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
@@ -129,6 +130,7 @@ export default function PatientDetail({ session }: { session: Session }) {
       <OverrideForm session={session} patientId={id} />
       <ActivityPanel session={session} patientId={id} />
       <ConsentPanel session={session} patientId={id} />
+      <CareTeamPanel session={session} patientId={id} />
       {who && <AccountPanel session={session} patient={who} onChanged={() => setRev((n) => n + 1)} />}
     </>
   );

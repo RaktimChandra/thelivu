@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.12.0
+  version: 2.13.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -1038,6 +1038,39 @@ paths:
       responses:
         '204': {description: Saved}
         '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/clinic/access:
+    get:
+      tags: [accounts]
+      summary: "Need-to-know access: whether clinicians see only their assigned patients (clinic admin - own clinic; owner - ?clinic=)"
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Setting, content: {application/json: {schema: {type: object, properties: {clinic_id: {type: string, format: uuid}, assigned_only: {type: boolean}}}}}}
+    put:
+      tags: [accounts]
+      summary: Switch need-to-know access on or off; audited
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [assigned_only], properties: {assigned_only: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/patients/{id}/assignments:
+    get:
+      tags: [patients]
+      summary: The clinic's clinicians and whether each looks after this patient (any staff who can see the patient)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Care team, content: {application/json: {schema: {type: object, properties: {assigned_only: {type: boolean}, clinicians: {type: array, items: {type: object, properties: {id: {type: string}, name: {type: string}, assigned: {type: boolean}}}}}}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [patients]
+      summary: Set who looks after the patient (replaces the list; active clinicians of the patient's clinic only); clinic admin or owner; audited
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [staff_ids], properties: {staff_ids: {type: array, maxItems: 50, items: {type: string, format: uuid}}}}}}}
+      responses:
+        '204': {description: Saved}
+        '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/clinic/performance-rule:
     get:

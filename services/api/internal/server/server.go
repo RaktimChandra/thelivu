@@ -100,6 +100,7 @@ func (s *Server) Handler() http.Handler {
 	s.twoFactorRoutes(mux, req)
 	s.legalRoutes(mux, req)
 	s.launchRoutes(mux, req)
+	s.needToKnowRoutes(mux, req)
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {
@@ -121,7 +122,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.12.0"
+const APIVersion = "2.13.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
@@ -789,7 +790,7 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
 	var out []alert
 	var total int
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select count(*)::int from alerts where acknowledged_at is null`).Scan(&total); err != nil {
+		if err := tx.QueryRow(r.Context(), `select count(*)::int from alerts a join patients p on p.id = a.patient_id where a.acknowledged_at is null`).Scan(&total); err != nil {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `select a.id, a.patient_id, p.display_name, a.kind, a.context, a.created_at, a.escalation_level

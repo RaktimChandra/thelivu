@@ -3,7 +3,7 @@
 import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
   ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
-  ClinicSettings, PerfRule, PerfRuleState, RosterCounts, Session, Staff, StaffIn,
+  CareTeam, ClinicSettings, PerfRule, PerfRuleState, RosterCounts, Session, Staff, StaffIn,
 } from "./types";
 
 export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
@@ -105,6 +105,9 @@ let demoAlertRows: Alert[] | null = null;
 let demoStaffRows: Staff[] | null = null;
 const demoClinicSettings: ClinicSettings = { clinic_id: "demo", missed_days: null, default_missed_days: 3 };
 export const DEFAULT_PERF_RULE: PerfRule = { enabled: false, metric: "either", recent_days: 7, baseline_days: 28, min_trials: 40, drop_pct: 20, level_drop: 1, min_modules: 1 };
+let demoAssignedOnly = false;
+const demoCare = new Map<string, string[]>();
+const DEMO_CLINICIANS = [{ id: "00000000-0000-4000-8000-0000000000c1", name: "Dr. Priya Raman" }, { id: "00000000-0000-4000-8000-0000000000c2", name: "Arun Kumar (psychologist)" }];
 let demoPerf: PerfRuleState = { clinic_id: "demo", saved: false, rule: { ...DEFAULT_PERF_RULE }, default: { ...DEFAULT_PERF_RULE } };
 
 export interface AuditFilter { q?: string; from?: string; to?: string; format?: "csv" }
@@ -347,6 +350,22 @@ export const api = {
   setMissedDays: async (s: Session, days: number | null): Promise<void> => {
     if (s.demo) { demoClinicSettings.missed_days = days; return; }
     return call<void>(s, "PUT", "/v1/clinic/settings", { missed_days: days });
+  },
+  /** Whether clinicians see only the patients assigned to them (GAP G-075). */
+  clinicAccess: async (s: Session): Promise<boolean> =>
+    s.demo ? demoAssignedOnly : (await call<{ assigned_only: boolean }>(s, "GET", "/v1/clinic/access")).assigned_only,
+  setClinicAccess: async (s: Session, on: boolean): Promise<void> => {
+    if (s.demo) { demoAssignedOnly = on; return; }
+    return call<void>(s, "PUT", "/v1/clinic/access", { assigned_only: on });
+  },
+  careTeam: async (s: Session, patientId: string): Promise<CareTeam> => {
+    if (!s.demo) return call<CareTeam>(s, "GET", `/v1/patients/${patientId}/assignments`);
+    const on = demoCare.get(patientId) ?? [];
+    return { assigned_only: demoAssignedOnly, clinicians: DEMO_CLINICIANS.map((c) => ({ ...c, assigned: on.includes(c.id) })) };
+  },
+  setCareTeam: async (s: Session, patientId: string, staffIds: string[]): Promise<void> => {
+    if (s.demo) { demoCare.set(patientId, [...staffIds]); return; }
+    return call<void>(s, "PUT", `/v1/patients/${patientId}/assignments`, { staff_ids: staffIds });
   },
   /** The clinic's performance-drop alert rule (GAP G-062): off until the study team defines it. */
   perfRule: async (s: Session): Promise<PerfRuleState> =>

@@ -1,5 +1,6 @@
 // Staff of the clinic (clinic admin) or of every clinic (platform admin). People are
 // disabled, never deleted, so the audit trail keeps who did what.
+import { AccessSetting } from "../components/AccessSetting";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { launchApi } from "../api/launch";
@@ -116,6 +117,7 @@ export default function Staff({ session }: { session: Session }) {
   return (
     <>
       <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal. Clinicians see and manage patients; clinic admins also manage staff.</div></div></div>
+      <AccessSetting session={session} />
       {review.length > 0 && (
         <div className="card review" role="note" style={{ marginBottom: 16 }}>
           <h2>Access review</h2>

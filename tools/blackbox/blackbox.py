@@ -183,6 +183,10 @@ ROUTES = [
     ("GET", "/v1/clinic/performance-rule", ADMINS, None),
     ("PUT", "/v1/clinic/performance-rule", ADMINS, {}),
     ("GET", f"/v1/billing/invoices/{FAKE}/pdf", ADMINS, None),
+    ("GET", "/v1/clinic/access", ADMINS, None),
+    ("PUT", "/v1/clinic/access", ADMINS, {}),
+    ("GET", f"/v1/patients/{FAKE}/assignments", STAFF, None),
+    ("PUT", f"/v1/patients/{FAKE}/assignments", ADMINS, {"staff_ids": []}),
 ]
 print(f"A. {len(ROUTES)} routes x {len(ROLES)} roles")
 for method, path, allowed, body in ROUTES:

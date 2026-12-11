@@ -512,8 +512,9 @@ func (s *Server) ackAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		// Only for a patient the caller can see (need-to-know, migration 0024).
 		tag, err := tx.Exec(r.Context(), `update alerts set acknowledged_by = $2::uuid, acknowledged_at = now(), ack_note = $3
-			where id = $1::bigint and acknowledged_at is null`, id, p.Subject, in.Note)
+			where id = $1::bigint and acknowledged_at is null and patient_id in (select id from patients)`, id, p.Subject, in.Note)
 		if err != nil {
 			return err
 		}

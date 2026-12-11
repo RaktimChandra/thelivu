@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import ErrorBoundary from "./ErrorBoundary";
 import { _pendingErrorReports, _resetErrorReports } from "../lib/errorReport";
 
-function Broken(): JSX.Element { throw new Error("page broke"); }
+function Broken(): never { throw new Error("page broke"); }
 
 describe("ErrorBoundary", () => {
   it("shows a calm message instead of a blank screen and reports the error", () => {
