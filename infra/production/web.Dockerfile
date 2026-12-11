@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Clinic portal built for the production API, served by Caddy with HTTPS.
-FROM node:22-alpine AS portal
+FROM node:25-alpine AS portal
 WORKDIR /src
 COPY apps/clinic-portal/package.json apps/clinic-portal/package-lock.json ./
 RUN npm ci
