@@ -271,6 +271,9 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("record consent: %d", code)
 	}
 	code, ex = call("GET", "/v1/research/trials?purpose=model_training&since=2020-01-01", tokRoot, nil)
+	if dc, _ := ex["disclosure"].(map[string]any); dc == nil || dc["people"].(float64) != 1 || len(dc["warnings"].([]any)) == 0 {
+		t.Fatalf("one person in the export is flagged for review (G-116): %v", ex["disclosure"])
+	}
 	if code != 200 || ex["count"].(float64) != 2 {
 		t.Fatalf("export with consent: %d %v", code, ex)
 	}

@@ -459,12 +459,20 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 		limit = v
 	}
 	var rows []patients.ResearchTrial
+	var dc patients.Disclosure
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
 		var err error
 		if rows, err = patients.ExportTrials(r.Context(), tx, purpose, since, limit); err != nil {
 			return err
 		}
-		return patients.Audit(r.Context(), tx, p.Subject, p.Role, "", "export:"+purpose, "trials", since.Format("2006-01-02"))
+		// Small groups and free text are flagged, in the answer and in the audit
+		// trail, for the study team to review before sharing (GAP G-116).
+		dc = patients.CheckDisclosure(rows)
+		action := "export:" + purpose
+		if len(dc.Warnings) > 0 {
+			action += ":review"
+		}
+		return patients.Audit(r.Context(), tx, p.Subject, p.Role, "", action, "trials", since.Format("2006-01-02"))
 	})
 	if err != nil {
 		s.fail(w, r, err)
@@ -473,7 +481,10 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 	if rows == nil {
 		rows = []patients.ResearchTrial{}
 	}
-	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows})
+	if len(dc.Warnings) > 0 {
+		w.Header().Set("X-Thelivu-Disclosure", "review")
+	}
+	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows, "disclosure": dc})
 }
 
 type sessionReq struct {

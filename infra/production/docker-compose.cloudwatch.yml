@@ -1,0 +1,29 @@
+# Send every container's log to Amazon CloudWatch Logs instead of files on the
+# server (GAP G-048): searchable from the AWS console, kept for the retention set on
+# the log group (set 400 days to cover the DPDP one-year requirement), and safe if
+# the server is lost. Use with:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.cloudwatch.yml up -d
+#
+# Needs: the EC2 instance role allowed logs:CreateLogStream and logs:PutLogEvents on
+# the group, and the group created first (AWS console, or:
+#   aws logs create-log-group --log-group-name thelivu-prod --region ap-south-1
+#   aws logs put-retention-policy --log-group-name thelivu-prod --retention-in-days 400)
+# Cost: about $0.50 per GB ingested plus storage; a pilot writes well under 1 GB a month.
+x-cloudwatch: &cloudwatch
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:-ap-south-1}
+    awslogs-group: ${LOG_GROUP:-thelivu-prod}
+    awslogs-create-group: "false"
+    tag: "{{.Name}}"
+    mode: non-blocking
+    max-buffer-size: 4m
+
+services:
+  db: {logging: *cloudwatch}
+  migrate: {logging: *cloudwatch}
+  api: {logging: *cloudwatch}
+  web: {logging: *cloudwatch}
+  jobs: {logging: *cloudwatch}
+  backup: {logging: *cloudwatch}

@@ -11,8 +11,17 @@
 # jobs    the scheduler: invoices daily at 02:30 IST, retention monthly (api jobs)
 # backup  nightly pg_dump into ./backups, encrypted with age, kept for BACKUP_KEEP_DAYS
 name: thelivu
+
+# Logs (GAP G-048): every container's log is rotated on the server (20 MB x 10 per
+# service), so a busy day cannot fill the disk. For one searchable store kept for a
+# year, add docker-compose.cloudwatch.yml (docs/operations/MONITORING.md, "Logs").
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "20m", max-file: "10"}
+
 services:
   db:
+    logging: *logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -27,6 +36,7 @@ services:
     networks: [internal]
 
   migrate:
+    logging: *logging
     build: ../../services/api
     image: thelivu/api:${THELIVU_VERSION:-local}
     command: ["migrate"]
@@ -39,6 +49,7 @@ services:
     networks: [internal]
 
   api:
+    logging: *logging
     image: thelivu/api:${THELIVU_VERSION:-local}
     restart: unless-stopped
     depends_on:
@@ -78,6 +89,7 @@ services:
     networks: [internal]
 
   web:
+    logging: *logging
     image: thelivu/web:${THELIVU_VERSION:-local}
     build:
       context: ../..
@@ -100,6 +112,7 @@ services:
     networks: [internal]
 
   jobs:
+    logging: *logging
     image: thelivu/api:${THELIVU_VERSION:-local}
     command: ["jobs"]
     restart: unless-stopped
@@ -118,6 +131,7 @@ services:
     networks: [internal]
 
   backup:
+    logging: *logging
     build:
       context: .
       dockerfile: backup.Dockerfile

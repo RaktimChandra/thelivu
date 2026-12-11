@@ -721,6 +721,10 @@ paths:
                   purpose: {type: string}
                   since: {type: string, format: date}
                   count: {type: integer}
+                  disclosure:
+                    type: object
+                    description: "Statistical-disclosure check (2.13+): people, people per study arm, and warnings about groups under min_group or free text, for review before sharing. The X-Thelivu-Disclosure: review header is set when there are warnings"
+                    properties: {people: {type: integer}, people_per_arm: {type: object, additionalProperties: {type: integer}}, min_group: {type: integer}, warnings: {type: array, items: {type: string}}}
                   trials:
                     type: array
                     items:

@@ -22,4 +22,14 @@ Requests by status class and their duration (no paths, so no patient IDs); datab
 
 ## Logs
 
-The API writes one JSON line per request (method, path, status, time; never bodies) to standard output. On one VM, Docker keeps them; for the one-year retention DPDP Rules 2025 expect (rule 6), send them to the cloud provider's log service (AWS CloudWatch Logs: the `awslogs` Docker log driver, 365-day retention) (GAP G-048).
+The API writes one JSON line per request (method, path, status, time, request ID; never bodies) to standard output. The request ID is also stored on every audit entry, so an audit entry leads to its log line and back.
+
+**On the server (default):** Docker keeps each container's log, rotated at 20 MB × 10 files per service, so logs cannot fill the disk. Read them with `docker compose logs api --since 1h` (terminal on the server, in `infra/production`). This keeps days to weeks, not a year.
+
+**For a year, searchable (GAP G-048):** DPDP Rules 2025 (rule 6) expect logs of access to personal data to be kept for a year. Send every container's log to AWS CloudWatch Logs with the override file:
+
+1. In AWS (once): create the log group and set its retention to 400 days (commands at the top of `infra/production/docker-compose.cloudwatch.yml`), and allow the server's instance role to write to it.
+2. On the server: `docker compose -f docker-compose.yml -f docker-compose.cloudwatch.yml up -d`.
+3. Check: AWS console → CloudWatch → Log groups → thelivu-prod shows a stream per container within a minute.
+
+Cost for a pilot: well under ₹100 a month. The audit trail itself (who looked at which patient) stays in the database and its backups for as long as the database keeps it; the logs add the technical detail.
