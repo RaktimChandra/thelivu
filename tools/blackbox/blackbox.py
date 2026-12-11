@@ -183,6 +183,7 @@ ROUTES = [
     ("GET", "/v1/platform/security-events", {"owner"}, None),
     ("GET", "/v1/me/sign-ins", STAFF, None),
     ("GET", "/v1/data-quality", ADMINS, None),
+    ("GET", "/v1/reports/monthly?month=2026-11", ADMINS, None),
     ("PUT", "/v1/me/profile", STAFF, {}),
     ("GET", "/v1/clinic/performance-rule", ADMINS, None),
     ("PUT", "/v1/clinic/performance-rule", ADMINS, {}),

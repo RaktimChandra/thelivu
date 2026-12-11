@@ -76,6 +76,15 @@ func TestIntegrationMoveAndDuplicates(t *testing.T) {
 		_ = json.Unmarshal(b, &out)
 		return code, out
 	}
+	rawCall := func(method, path, token string) (int, []byte, http.Header) {
+		req, _ := http.NewRequest(method, ts.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		must(t, err)
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, b, res.Header
+	}
 	tokenOf := func(email string) string {
 		code, out := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": email, "password": "correct horse battery"})
 		if code != 200 {
@@ -215,6 +224,27 @@ func TestIntegrationMoveAndDuplicates(t *testing.T) {
 			t.Fatal("another clinic sees none of it", code, out)
 		}
 		if code, _ := call("GET", "/v1/data-quality", doc, nil); code != 403 {
+			t.Fatal("admins only", code)
+		}
+	})
+
+	t.Run("monthly report for the clinic head (G-074, G-089)", func(t *testing.T) {
+		month := time.Now().In(time.FixedZone("IST", 19800)).Format("2006-01")
+		code, out := call("GET", "/v1/reports/monthly?month="+month, admA, nil)
+		if code != 200 || out["clinic"] != "SRM MCH&RC" || out["month"] != month || out["still_training"] == nil {
+			t.Fatal(code, out)
+		}
+		code, b, hdr := rawCall("GET", "/v1/reports/monthly?format=pdf&month="+month, admA)
+		if code != 200 || !bytes.HasPrefix(b, []byte("%PDF")) || !strings.Contains(hdr.Get("Content-Disposition"), "Thelivu-monthly-SRM-MCH-RC-"+month) {
+			t.Fatal(code, hdr)
+		}
+		if code, _ := call("GET", "/v1/reports/monthly?month="+month+"&clinic="+clinicA, admB, nil); code != 403 {
+			t.Fatal("not another clinic's", code)
+		}
+		if code, _ := call("GET", "/v1/reports/monthly?month=2099-01", admA, nil); code != 422 {
+			t.Fatal("not the future", code)
+		}
+		if code, _ := call("GET", "/v1/reports/monthly?month="+month, doc, nil); code != 403 {
 			t.Fatal("admins only", code)
 		}
 	})

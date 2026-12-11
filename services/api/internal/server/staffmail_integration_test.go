@@ -512,7 +512,7 @@ func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 // resetSchema takes the test database down to nothing and migrates it up again.
 func resetSchema(t *testing.T, ctx context.Context, owner *pgx.Conn) {
 	t.Helper()
-	for _, f := range []string{"0030_data_quality", "0029_staff_self_service", "0028_alert_digest", "0027_security_events", "0026_clinic_2fa", "0025_patient_move_duplicates", "0024_need_to_know", "0023_shared_rate_limit", "0022_invoice_pdf_mail", "0021_audit_fields", "0020_performance_drop", "0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors",
+	for _, f := range []string{"0031_monthly_report", "0030_data_quality", "0029_staff_self_service", "0028_alert_digest", "0027_security_events", "0026_clinic_2fa", "0025_patient_move_duplicates", "0024_need_to_know", "0023_shared_rate_limit", "0022_invoice_pdf_mail", "0021_audit_fields", "0020_performance_drop", "0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors",
 		"0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts",
 		"0002_v2_events", "0001_init"} {
 		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")

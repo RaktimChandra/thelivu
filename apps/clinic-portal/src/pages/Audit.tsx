@@ -91,6 +91,7 @@ export function describe(e: AuditEntry): string {
     case "receipt invoice": return "recorded a payment";
     case "receipt_removed invoice": return `removed a payment (${a})`;
     case "credit_note invoice": return `issued credit note ${a}`;
+    case "report clinic": return `opened the monthly report (${b || a})`;
     case "report billing": return `opened the revenue report (${words(a)})`;
     case "export audit": return "downloaded the audit trail";
     case "move_out patient": return "moved a patient to another clinic";

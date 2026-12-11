@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /metrics", s.metrics)
 	mux.HandleFunc("POST /v1/client-errors", s.clientErrors)
 	mux.HandleFunc("GET /v1/platform/client-errors", req([]string{auth.RolePlatformAdmin}, s.listClientErrors))
+	mux.HandleFunc("GET /v1/reports/monthly", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.monthlyReport))
 	mux.HandleFunc("GET /v1/data-quality", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.dataQuality))
 	mux.HandleFunc("GET /v1/platform/security-events", req([]string{auth.RolePlatformAdmin}, s.listSecurityEvents))
 
@@ -127,7 +128,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.17.0"
+const APIVersion = "2.18.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
