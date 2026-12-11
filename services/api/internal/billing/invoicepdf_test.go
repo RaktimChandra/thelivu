@@ -1,0 +1,32 @@
+package billing
+
+import (
+	"bytes"
+	"os"
+	"testing"
+)
+
+func sampleInvoice() Invoice {
+	return Invoice{Number: "TLV/2026-27/0007", Title: "Tax invoice", PeriodStart: "2026-12-01", PeriodEnd: "2027-02-28",
+		Subtotal: 4500000, CGST: 405000, SGST: 405000, Total: 5310000, GSTBP: 1800, SACCode: "998314", Status: "issued",
+		IssuedOn: "2026-12-01", DueOn: "2026-12-16", PONumber: "PO/SRM/2026/118",
+		Seller: Party{Name: "Thelivu Health LLP", Address: "12 Example Road\nChennai 600001", GSTIN: "33ABCDE1234F1Z5", StateCode: "33"},
+		Buyer:  Party{Name: "SRM MCH&RC — Psychiatry (சென்னை)", Address: "Kattankulathur, Chengalpattu 603203", GSTIN: "33AAATS1234A1Z2", StateCode: "33"},
+		PaymentNote: "NEFT to account 0000000000 (IFSC EXMP0000001). Quote the invoice number.",
+		Received:    2000000, TDS: 90000, Credited: 0, Balance: 3220000,
+		CreditNotes: []CreditNote{{Number: "TLVC/2026-27/0001", IssuedOn: "2026-12-20", Subtotal: 100000, CGST: 9000, SGST: 9000, Total: 118000, Reason: "Five days without service (outage)"}},
+	}
+}
+
+func TestInvoicePDF(t *testing.T) {
+	b := InvoicePDF(sampleInvoice())
+	for _, want := range []string{"(Tax invoice) Tj", "(TLV/2026-27/0007) Tj", "(Rs. 53,100.00) Tj", "(CGST 9%) Tj", "(Still due) Tj",
+		"(Your PO no. PO/SRM/2026/118) Tj", "(Credit note) Tj", "/Count 2", "(Thelivu clinic subscription, 2026-12-01 to 2027-02-28 \\(3 months\\)) Tj"} {
+		if !bytes.Contains(b, []byte(want)) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if p := os.Getenv("THELIVU_PDF_OUT"); p != "" {
+		_ = os.WriteFile(p, b, 0o644)
+	}
+}

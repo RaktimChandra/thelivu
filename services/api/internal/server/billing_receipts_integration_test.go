@@ -23,8 +23,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
+	"github.com/RaktimChandra/thelivu/services/api/internal/billing"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
 	"github.com/RaktimChandra/thelivu/services/api/internal/db"
+	"github.com/RaktimChandra/thelivu/services/api/internal/mail"
 )
 
 func TestIntegrationBillingReceipts(t *testing.T) {
@@ -238,4 +240,49 @@ func TestIntegrationBillingReceipts(t *testing.T) {
 			t.Fatal(out)
 		}
 	})
+
+	t.Run("invoice as a PDF: download and email attachment (G-123)", func(t *testing.T) {
+		code, b, _ := raw("GET", "/v1/billing/invoices/"+id+"/pdf", admA, nil)
+		if code != 200 || !bytes.HasPrefix(b, []byte("%PDF-1.4")) || !bytes.Contains(b, []byte("("+inv["number"].(string)+") Tj")) {
+			t.Fatal("the clinic downloads its invoice", code, len(b))
+		}
+		if code, _, _ := raw("GET", "/v1/billing/invoices/"+id+"/pdf", admB, nil); code != 404 {
+			t.Fatal("not another clinic's", code)
+		}
+		acct["po_number"], acct["billing_email"], acct["next_period_start"] = "PO/SRM/2026/118", "accounts@srm.test", "2030-01-01"
+		if code, _ := call("PUT", "/v1/billing/accounts/"+clinicA, root, acct); code != 204 {
+			t.Fatal("account", code)
+		}
+		code, inv2 := call("POST", "/v1/billing/accounts/"+clinicA+"/invoices", root, nil)
+		if code != 201 {
+			t.Fatal(code, inv2)
+		}
+		var queued string
+		must(t, owner.QueryRow(ctx, `select invoice_id::text from email_outbox where kind = 'invoice' and to_addr = 'accounts@srm.test' order by id desc limit 1`).Scan(&queued))
+		if queued != inv2["id"] {
+			t.Fatal("the email names its invoice", queued)
+		}
+		sent := &captureSender{}
+		w := &mail.Worker{Pool: pool, Sender: sent, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), InvoicePDF: billing.MailAttachment(pool)}
+		if _, err := w.SendDue(ctx, 50); err != nil {
+			t.Fatal(err)
+		}
+		var got *mail.Message
+		for i := range sent.msgs {
+			if sent.msgs[i].To == "accounts@srm.test" {
+				got = &sent.msgs[i]
+			}
+		}
+		if got == nil || len(got.Attachments) != 1 || !bytes.HasPrefix(got.Attachments[0].Data, []byte("%PDF")) ||
+			got.Attachments[0].Name != billing.PDFName(inv2["number"].(string)) {
+			t.Fatal("the invoice email carries the PDF", got, len(sent.msgs))
+		}
+	})
+}
+
+type captureSender struct{ msgs []mail.Message }
+
+func (c *captureSender) Send(_ context.Context, m mail.Message) error {
+	c.msgs = append(c.msgs, m)
+	return nil
 }

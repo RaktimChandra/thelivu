@@ -88,7 +88,8 @@ func main() {
 		sender = mail.Log{L: log}
 	}
 	worker := &mail.Worker{Pool: database.Pool, Sender: sender, Log: log, Every: 5 * time.Second,
-		MissedDays: cfg.MissedDays, EscalateHours: cfg.EscalateHours, PortalURL: cfg.PortalURL}
+		MissedDays: cfg.MissedDays, EscalateHours: cfg.EscalateHours, PortalURL: cfg.PortalURL,
+		InvoicePDF: billing.MailAttachment(database.Pool)}
 	go worker.Run(ctx)
 	go func() {
 		log.Info("listening", "addr", cfg.Addr, "env", cfg.Env)

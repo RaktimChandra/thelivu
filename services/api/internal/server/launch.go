@@ -56,6 +56,7 @@ func (s *Server) launchRoutes(mux *http.ServeMux, req func([]string, http.Handle
 	mux.HandleFunc("POST /v1/billing/accounts/{clinic}/invoices", req(platform, s.issueInvoice))
 	mux.HandleFunc("GET /v1/billing/invoices", req(admins, s.listInvoices))
 	mux.HandleFunc("GET /v1/billing/invoices/{id}", req(admins, s.getInvoice))
+	mux.HandleFunc("GET /v1/billing/invoices/{id}/pdf", req(admins, s.getInvoicePDF))
 	mux.HandleFunc("PUT /v1/billing/invoices/{id}/payment", req(platform, s.setInvoicePayment))
 	mux.HandleFunc("POST /v1/billing/invoices/{id}/receipts", req(platform, s.recordReceipt))
 	mux.HandleFunc("POST /v1/billing/receipts/{id}/remove", req(platform, s.removeReceipt))
@@ -365,6 +366,20 @@ func (s *Server) getInvoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, out)
+}
+
+// getInvoicePDF downloads the invoice, with its credit notes, as a PDF (GAP G-123).
+func (s *Server) getInvoicePDF(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	var out billing.Invoice
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) { out, err = billing.GetInvoice(r.Context(), tx, r.PathValue("id")); return })
+	if err != nil {
+		s.billingFail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+billing.PDFName(out.Number)+`"`)
+	_, _ = w.Write(billing.InvoicePDF(out))
 }
 
 func (s *Server) setInvoicePayment(w http.ResponseWriter, r *http.Request) {

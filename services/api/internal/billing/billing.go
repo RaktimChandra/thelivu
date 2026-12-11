@@ -769,8 +769,9 @@ func IssueAndNotify(ctx context.Context, tx pgx.Tx, clinic string, today time.Ti
 	}
 	if to != nil {
 		subject, body := tlmail.InvoiceEmail(inv.ClinicName, inv.Number, Rupees(inv.Total), inv.DueOn, portal)
-		if _, err := tx.Exec(ctx, `insert into email_outbox (clinic_id, to_addr, subject, body, kind) values ($1, $2, $3, $4, 'invoice')`,
-			clinic, *to, subject, body); err != nil {
+		// The worker attaches the invoice as a PDF when it sends (GAP G-123).
+		if _, err := tx.Exec(ctx, `insert into email_outbox (clinic_id, to_addr, subject, body, kind, invoice_id) values ($1, $2, $3, $4, 'invoice', $5)`,
+			clinic, *to, subject, body, inv.ID); err != nil {
 			return inv, err
 		}
 	}
@@ -790,28 +791,28 @@ func start(next *time.Time, today time.Time) time.Time {
 // days after the due date, to the clinic's billing email, each once. Returns how
 // many were queued. Run daily by the scheduler (api jobs → api billing -apply).
 func SendReminders(ctx context.Context, tx pgx.Tx, today time.Time, portal string) (int, error) {
-	rows, err := tx.Query(ctx, `select clinic_id::text, clinic_name, number, to_addr, balance, to_char(due_on, 'YYYY-MM-DD'), days_overdue, n
+	rows, err := tx.Query(ctx, `select clinic_id::text, clinic_name, number, to_addr, balance, to_char(due_on, 'YYYY-MM-DD'), days_overdue, n, invoice_id::text
 		from billing_reminders_due($1)`, today)
 	if err != nil {
 		return 0, err
 	}
 	type due struct {
-		clinic, name, number, to, dueOn string
-		balance                         int64
-		late                            int
-		n                               int16
+		clinic, name, number, to, dueOn, id string
+		balance                             int64
+		late                                int
+		n                                   int16
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (due, error) {
 		var d due
-		return d, r.Scan(&d.clinic, &d.name, &d.number, &d.to, &d.balance, &d.dueOn, &d.late, &d.n)
+		return d, r.Scan(&d.clinic, &d.name, &d.number, &d.to, &d.balance, &d.dueOn, &d.late, &d.n, &d.id)
 	})
 	if err != nil {
 		return 0, err
 	}
 	for _, d := range list {
 		subject, body := tlmail.ReminderEmail(d.name, d.number, Rupees(d.balance), d.dueOn, d.late, int(d.n), portal)
-		if _, err := tx.Exec(ctx, `insert into email_outbox (clinic_id, to_addr, subject, body, kind) values ($1, $2, $3, $4, 'invoice')`,
-			d.clinic, d.to, subject, body); err != nil {
+		if _, err := tx.Exec(ctx, `insert into email_outbox (clinic_id, to_addr, subject, body, kind, invoice_id) values ($1, $2, $3, $4, 'invoice', $5)`,
+			d.clinic, d.to, subject, body, d.id); err != nil {
 			return 0, err
 		}
 	}

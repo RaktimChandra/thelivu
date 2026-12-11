@@ -77,3 +77,30 @@ func TestReminderEmail(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestComposeWithAttachment(t *testing.T) {
+	pdf := []byte("%PDF-1.4 " + strings.Repeat("x", 200))
+	raw, err := Compose("Thelivu <no-reply@thelivu.in>", Message{To: "a@srm.in", Subject: "Invoice", Body: "See attached.",
+		Attachments: []Attachment{{Name: "Thelivu-TLV-2026-27-0001.pdf", Type: "application/pdf", Data: pdf}}}, time.Unix(0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	for _, want := range []string{"Content-Type: multipart/mixed; boundary=\"thelivu-", "Content-Type: text/plain; charset=utf-8",
+		`Content-Disposition: attachment; filename="Thelivu-TLV-2026-27-0001.pdf"`, "Content-Transfer-Encoding: base64", "JVBERi0xLjQg"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	for _, line := range strings.Split(s, "\r\n") {
+		if len(line) > 998 {
+			t.Fatal("a line longer than SMTP allows")
+		}
+	}
+	if !strings.HasSuffix(strings.TrimSpace(s), "--") {
+		t.Fatal("the multipart message is closed")
+	}
+	if _, err := Compose("x@thelivu.in", Message{To: "a@srm.in", Subject: "s", Body: "b", Attachments: []Attachment{{Name: "a\r\nBcc: x", Type: "application/pdf"}}}, time.Unix(0, 0)); err == nil {
+		t.Fatal("header injection through a file name is refused")
+	}
+}

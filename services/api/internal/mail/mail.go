@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -24,9 +25,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Message is one plain-text email.
+// Message is one plain-text email, with files attached if any.
 type Message struct {
 	To, Subject, Body string
+	Attachments       []Attachment
+}
+
+// Attachment is a file sent with an email (an invoice PDF).
+type Attachment struct {
+	Name, Type string
+	Data       []byte
 }
 
 // Sender delivers one message or returns why it could not.
@@ -125,13 +133,37 @@ func Compose(from string, m Message, now time.Time) ([]byte, error) {
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", m.Subject))
 	fmt.Fprintf(&b, "Date: %s\r\n", now.UTC().Format(time.RFC1123Z))
 	fmt.Fprintf(&b, "Message-ID: <%s@%s>\r\n", hex.EncodeToString(id), domain)
-	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+	b.WriteString("MIME-Version: 1.0\r\n")
+	boundary := ""
+	if len(m.Attachments) > 0 {
+		bb := make([]byte, 16)
+		_, _ = rand.Read(bb)
+		boundary = "thelivu-" + hex.EncodeToString(bb)
+		fmt.Fprintf(&b, "Content-Type: multipart/mixed; boundary=\"%s\"\r\n\r\n--%s\r\n", boundary, boundary)
+	}
+	b.WriteString("Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
 	qp := quotedprintable.NewWriter(&b)
 	if _, err := qp.Write([]byte(strings.ReplaceAll(m.Body, "\n", "\r\n"))); err != nil {
 		return nil, err
 	}
 	if err := qp.Close(); err != nil {
 		return nil, err
+	}
+	for _, a := range m.Attachments {
+		if strings.ContainsAny(a.Name+a.Type, "\r\n\"") {
+			return nil, errors.New("attachment name or type contains a line break or quote")
+		}
+		fmt.Fprintf(&b, "\r\n--%s\r\nContent-Type: %s; name=\"%s\"\r\nContent-Disposition: attachment; filename=\"%s\"\r\nContent-Transfer-Encoding: base64\r\n\r\n",
+			boundary, a.Type, a.Name, a.Name)
+		enc := base64.StdEncoding.EncodeToString(a.Data)
+		for len(enc) > 76 {
+			b.WriteString(enc[:76] + "\r\n")
+			enc = enc[76:]
+		}
+		b.WriteString(enc + "\r\n")
+	}
+	if boundary != "" {
+		fmt.Fprintf(&b, "--%s--\r\n", boundary)
 	}
 	return b.Bytes(), nil
 }
@@ -167,6 +199,9 @@ type Worker struct {
 	// twice as long to the owner (0 = off).
 	EscalateHours int
 	PortalURL     string
+	// InvoicePDF draws an invoice for attaching to its email (GAP G-123); nil sends
+	// invoice emails without the file.
+	InvoicePDF func(ctx context.Context, invoiceID string) (Attachment, error)
 }
 
 func (w *Worker) Run(ctx context.Context) {
@@ -201,25 +236,38 @@ func (w *Worker) SendDue(ctx context.Context, limit int) (int, error) {
 	type job struct {
 		id                int64
 		to, subject, body string
+		invoice           *string
 	}
 	var jobs []job
 	if err := w.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `select id, to_addr, subject, body from outbox_claim($1)`, limit)
+		rows, err := tx.Query(ctx, `select id, to_addr, subject, body, invoice_id::text from outbox_claim($1)`, limit)
 		if err != nil {
 			return err
 		}
 		jobs, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (job, error) {
 			var j job
-			return j, r.Scan(&j.id, &j.to, &j.subject, &j.body)
+			return j, r.Scan(&j.id, &j.to, &j.subject, &j.body, &j.invoice)
 		})
 		return err
 	}); err != nil {
 		return 0, err
 	}
 	for _, j := range jobs {
-		sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-		err := w.Sender.Send(sctx, Message{To: j.to, Subject: j.subject, Body: j.body})
-		cancel()
+		m := Message{To: j.to, Subject: j.subject, Body: j.body}
+		var err error
+		if j.invoice != nil && w.InvoicePDF != nil {
+			var a Attachment
+			if a, err = w.InvoicePDF(ctx, *j.invoice); err == nil {
+				m.Attachments = []Attachment{a}
+			} else {
+				err = fmt.Errorf("drawing the invoice PDF: %w", err)
+			}
+		}
+		if err == nil {
+			sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+			err = w.Sender.Send(sctx, m)
+			cancel()
+		}
 		var msg *string
 		if err != nil {
 			s := err.Error()

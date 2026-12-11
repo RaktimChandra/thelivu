@@ -97,7 +97,16 @@ export default function InvoiceView({ session }: { session: Session }) {
     <div className="invoice-page">
       <div className="row-btns no-print" style={{ marginBottom: 12 }}>
         <Link to="/billing" className="btn ghost sm">Back to billing</Link>
-        <button className="btn sm" onClick={() => window.print()}>Print or save as PDF</button>
+        <button className="btn sm" onClick={() => window.print()}>Print</button>
+        {!session.demo && <button className="btn ghost sm" onClick={async () => {
+          try {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(await launchApi.invoicePdf(session, inv.id));
+            a.download = `Thelivu-${inv.number.replace(/[/\\ ]/g, "-")}.pdf`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
+        }}>Download PDF</button>}
       </div>
       <article className="card invoice" aria-label={`${inv.title} ${inv.number}`}>
         <header style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "flex-start" }}>

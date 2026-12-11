@@ -875,6 +875,14 @@ paths:
       responses:
         '200': {description: Invoice, content: {application/json: {schema: {$ref: '#/components/schemas/Invoice'}}}}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/billing/invoices/{id}/pdf:
+    get:
+      tags: [billing]
+      summary: The invoice and its credit notes as a PDF (the file attached to invoice and reminder emails)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: PDF, content: {application/pdf: {schema: {type: string, format: binary}}}}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/billing/invoices/{id}/payment:
     put:
       tags: [billing]

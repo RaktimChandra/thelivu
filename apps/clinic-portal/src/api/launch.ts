@@ -297,6 +297,12 @@ export const launchApi = {
     const r = await call<{ invoices: Invoice[]; total?: number }>(s, "GET", `/v1/billing/invoices${offset ? `?offset=${offset}` : ""}`);
     return { invoices: r.invoices, total: r.total ?? r.invoices.length };
   },
+  /** The invoice as a PDF, the same file the clinic receives by email (GAP G-123). Not in the demo (no server). */
+  invoicePdf: async (s: Session, id: string): Promise<Blob> => {
+    const res = await fetch(`${API}/v1/billing/invoices/${id}/pdf`, { headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new ApiError(res.status, res.statusText);
+    return res.blob();
+  },
   invoice: async (s: Session, id: string): Promise<Invoice> => {
     if (!s.demo) return call<Invoice>(s, "GET", `/v1/billing/invoices/${id}`);
     const i = demoInvoices.find((x) => x.id === id && (s.role === "platform_admin" || x.clinic_id === "demo"));
