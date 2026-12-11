@@ -4,7 +4,8 @@
 extends Node
 
 signal done
-var _async := {"test_finger_lands_on_target_at_any_scale": true, "test_finger_on_real_instructions_screen": true}
+var _async := {"test_finger_lands_on_target_at_any_scale": true, "test_finger_on_real_instructions_screen": true,
+	"test_rapid_taps_all_land_in_order": true}
 
 
 func is_async(name: String) -> bool:
@@ -94,4 +95,30 @@ func test_finger_on_real_instructions_screen(t) -> void:
 	App.go("home")
 	main.queue_free()
 	await get_tree().process_frame
+	done.emit()
+
+
+## Taps asked for faster than the finger can travel are queued, not lost: the
+## demo used to stall when a second tap cancelled the first in flight.
+func test_rapid_taps_all_land_in_order(t) -> void:
+	var hand := DemoHand.new()
+	var holder := Control.new()
+	holder.size = Vector2(600, 900)
+	get_tree().root.add_child(holder)
+	holder.add_child(hand)
+	var got: Array = []
+	for i in 4:
+		var p := Vector2(100 + i * 100, 200 + i * 100)
+		hand.glide_to(func() -> Vector2: return p, 0.2, func(): got.append(i))
+	var start := Time.get_ticks_msec()
+	while got.size() < 4 and Time.get_ticks_msec() - start < 10000:
+		await get_tree().process_frame
+	t.eq(got, [0, 1, 2, 3], "every queued tap is pressed, in order")
+	t.check(hand.point().distance_to(Vector2(400, 500)) < 1.0, "the finger ends on the last target")
+	hand.glide_to(func() -> Vector2: return Vector2(5, 5), 0.2, func(): got.append(99))
+	hand.cancel()
+	for k in 30:
+		await get_tree().process_frame
+	t.check(not got.has(99), "cancelled taps are never pressed")
+	holder.queue_free()
 	done.emit()

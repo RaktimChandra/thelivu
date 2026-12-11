@@ -106,7 +106,7 @@ func demo_tap(target: Control, delay := 1.1) -> void:
 	after(delay, func():
 		if _hand == null or not is_instance_valid(target):
 			return
-		_hand.glide_to(func() -> Vector2: return demo_point(target), 0.55, func():
+		_hand.glide_to(func() -> Vector2: return demo_point(target) if is_instance_valid(target) else _hand.point(), 0.55, func():
 			if tok != _token or not is_instance_valid(target):
 				return
 			_hand.snap_to(demo_point(target))
@@ -255,6 +255,8 @@ func _next() -> void:
 		return
 	_busy = false
 	_token += 1
+	if _hand:
+		_hand.cancel()   # taps queued for the trial that just ended are dropped
 	if _index > 0:
 		_end_trial()
 	if _index >= ctx.n_trials:

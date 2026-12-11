@@ -87,7 +87,8 @@ func archive_overflow(path: String, limit := QUEUE_LIMIT) -> int:
 	var n := lines.size() - limit
 	DirAccess.make_dir_recursive_absolute(ARCHIVE_DIR)
 	var kind := "events" if path == EVENTS_PATH else "trials"
-	var name := "%s/%s_%d_%s.jsonl.gz" % [ARCHIVE_DIR, kind, int(Time.get_unix_time_from_system()), _uuid().left(8)]
+	# kind_time_random_rows: the row count in the name lets archived_count() skip decompressing
+	var name := "%s/%s_%d_%s_%d.jsonl.gz" % [ARCHIVE_DIR, kind, int(Time.get_unix_time_from_system()), _uuid().left(8), n]
 	var gz := FileAccess.open_compressed(name, FileAccess.WRITE, FileAccess.COMPRESSION_GZIP)
 	if gz == null:
 		return 0   # cannot write (storage full): keep the queue as it is
@@ -99,19 +100,27 @@ func archive_overflow(path: String, limit := QUEUE_LIMIT) -> int:
 	return n
 
 
-## Rows waiting in archive files (counted from their names' sizes would be wrong,
-## so they are read; archives exist only after weeks offline).
+## Rows waiting in archive files. Each archive's count is in its file name
+## (written when it is made), so nothing is decompressed to count.
 func archived_count() -> int:
 	var n := 0
 	for name in _archives():
-		var gz := FileAccess.open_compressed(name, FileAccess.READ, FileAccess.COMPRESSION_GZIP)
-		if gz:
-			n += gz.get_as_text().count("\n")
+		var parts := name.get_file().trim_suffix(".jsonl.gz").split("_")
+		n += int(parts[parts.size() - 1]) if parts.size() >= 4 else 0
 	return n
 
 
+## Cheap enough for every home-screen visit: looks at file sizes (about 300 bytes
+## a row), never reads the queues.
 func backlog_large() -> bool:
-	return not _archives().is_empty() or pending_count() + pending_events() > BACKLOG_WARN
+	return not _archives().is_empty() or _size(QUEUE_PATH) + _size(EVENTS_PATH) > BACKLOG_WARN * 300
+
+
+func _size(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		return 0
+	var f := FileAccess.open(path, FileAccess.READ)
+	return f.get_length() if f else 0
 
 
 func _archives() -> PackedStringArray:

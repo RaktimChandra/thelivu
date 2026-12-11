@@ -12,6 +12,8 @@ var _ripple := 0.0
 var _pos := Vector2(-200, -200)
 var _photo: Texture2D
 var _tween: Tween
+var _queue: Array = []
+var _moving := false
 
 
 func _ready() -> void:
@@ -28,12 +30,39 @@ func move_to(dest: Vector2, dur: float, on_arrive: Callable) -> void:
 
 ## Glide towards a point that is read again every frame, so the finger follows a
 ## target that moves or resizes during the glide, and lands exactly on it.
+##
+## Taps are a queue: a tap asked for while the finger is still on its way to the
+## previous one waits until that one has been pressed. (Cancelling the glide in
+## flight lost the earlier press on slow frames, and the demo stalled.)
 func glide_to(dest: Callable, dur: float, on_arrive: Callable) -> void:
+	_queue.append([dest, dur, on_arrive])
+	if not _moving:
+		_next()
+
+
+## Forget any queued taps (the screen is being cleared).
+func cancel() -> void:
+	_queue.clear()
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	_moving = false
+	modulate.a = 0.0
+
+
+func _next() -> void:
+	if _queue.is_empty():
+		_moving = false
+		return
+	_moving = true
+	var job: Array = _queue.pop_front()
+	var dest: Callable = job[0]
+	var dur: float = job[1]
+	var on_arrive: Callable = job[2]
 	if _pos.x < -100:
 		_pos = Vector2(size.x * 0.6, size.y + 60)
 	var from := _pos
 	if _tween and _tween.is_valid():
-		_tween.kill()
+		_tween.kill()   # only the fade-out of the previous tap, which is cosmetic
 	_tween = create_tween()
 	var tw := _tween
 	# Fade in as it sets off, glide (following the target), tap, then fade out, so
@@ -43,7 +72,13 @@ func glide_to(dest: Callable, dur: float, on_arrive: Callable) -> void:
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ripple = 0.001
-		on_arrive.call())
+		on_arrive.call()
+		if not _queue.is_empty():
+			_ripple = 0.0
+			queue_redraw()
+			_next.call_deferred()   # the next tap leaves straight from here
+		else:
+			_moving = false)
 	tw.tween_method(func(v): _ripple = v; queue_redraw(), 0.001, 1.0, 0.45)
 	tw.tween_callback(func(): _ripple = 0.0; queue_redraw())
 	tw.tween_property(self, "modulate:a", 0.0, 0.25)
