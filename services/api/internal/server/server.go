@@ -104,6 +104,7 @@ func (s *Server) Handler() http.Handler {
 	s.legalRoutes(mux, req)
 	s.launchRoutes(mux, req)
 	s.needToKnowRoutes(mux, req)
+	s.selfServiceRoutes(mux, req)
 
 	var h http.Handler = mux
 	if s.cfg.AuthPerMin > 0 {
@@ -125,7 +126,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.15.0"
+const APIVersion = "2.16.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
@@ -332,6 +333,7 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.recordSignIn(r, uid, mfa)
 	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "name": name,
 		"two_factor": sealed != nil, "two_factor_required": s.mustUse2FA(p) && !mfa})
 }

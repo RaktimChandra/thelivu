@@ -1,7 +1,8 @@
 // My account: change your own password. Other sessions end; this one continues.
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { api } from "../api/client";
+import { api, saveSession, SIGNED_OUT_EVENT } from "../api/client";
+import { deviceOf } from "./Audit";
 import { launchApi } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
 import type { Session } from "../api/types";
@@ -41,7 +42,64 @@ export default function Account({ session, onToken }: { session: Session; onToke
       <TwoFactor session={session} onToken={onToken} />
       {(session.role === "clinic_admin" || session.role === "clinician") && <AlertEmails session={session} />}
       {session.role === "platform_admin" && <OwnerNames session={session} />}
+      <Profile session={session} />
+      <SignIns session={session} />
     </>
+  );
+}
+
+// Own name and email (GAP G-095). The new email is used for sign-in and for every
+// email from then on; the current password confirms the change.
+function Profile({ session }: { session: Session }) {
+  const [name, setName] = useState(session.name);
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  if (session.demo) return null;
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await launchApi.setOwnProfile(session, name.trim(), email.trim(), pw);
+      saveSession({ ...session, name: name.trim() });
+      setPw("");
+      setMsg({ ok: true, text: `Saved. Sign in with ${email.trim().toLowerCase()} from now on.` });
+    } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) }); }
+  };
+  return (
+    <form className="card" style={{ maxWidth: 520, marginTop: 16 }} onSubmit={save} aria-labelledby="profile-h">
+      <h2 id="profile-h">Name and email</h2>
+      <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
+        <label>Your name<input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} /></label>
+        <label>Email address (for signing in and alerts)<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+        <label>Current password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete="current-password" /></label>
+      </div>
+      <button className="btn" style={{ marginTop: 12 }}>Save</button>
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+    </form>
+  );
+}
+
+// Recent sign-ins and "sign out everywhere" (GAP G-118): if a phone or a shared
+// computer was lost, end every session at once.
+function SignIns({ session }: { session: Session }) {
+  const [rows, setRows] = useState<{ at: string; ip: string | null; user_agent: string | null; two_factor: boolean }[] | null>(null);
+  useEffect(() => { launchApi.ownSignIns(session).then(setRows).catch(() => setRows([])); }, [session]);
+  const out = async () => {
+    if (!(await confirmAction("Sign out of Thelivu on every computer and phone, this one included? You will sign in again here.", "Sign out everywhere"))) return;
+    await launchApi.signOutEverywhere(session);
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  };
+  return (
+    <div className="card" style={{ maxWidth: 720, marginTop: 16 }}>
+      <h2>Recent sign-ins</h2>
+      <div className="sub">The last 20 times this account signed in. If one was not you, change your password and sign out everywhere.</div>
+      <table style={{ marginTop: 8 }}>
+        <thead><tr><th>When</th><th>From</th><th>Browser</th><th>Code</th></tr></thead>
+        <tbody>{(rows ?? []).map((r, i) => <tr key={i}><td>{new Date(r.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+          <td className="mono">{r.ip ?? "–"}</td><td>{deviceOf(r.user_agent)}</td><td>{r.two_factor ? "yes" : "no"}</td></tr>)}</tbody>
+      </table>
+      <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={out}>Sign out everywhere</button>
+    </div>
   );
 }
 

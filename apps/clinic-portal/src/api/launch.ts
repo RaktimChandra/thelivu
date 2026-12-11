@@ -222,6 +222,20 @@ export const launchApi = {
   isDemoUnblinded: (id: string) => demoUnblinded.has(id),
   notifications: async (s: Session): Promise<boolean> =>
     s.demo ? demoNotify : (await call<{ alerts: boolean }>(s, "GET", "/v1/me/notifications")).alerts,
+  /** Own name and email (GAP G-095): the current password confirms it. */
+  setOwnProfile: async (s: Session, name: string, email: string, currentPassword: string): Promise<void> => {
+    if (s.demo) return;
+    return call<void>(s, "PUT", "/v1/me/profile", { name, email, current_password: currentPassword });
+  },
+  /** The last 20 sign-ins to this account (GAP G-118). */
+  ownSignIns: async (s: Session): Promise<{ at: string; ip: string | null; user_agent: string | null; two_factor: boolean }[]> =>
+    s.demo ? [{ at: new Date().toISOString(), ip: "203.0.113.10", user_agent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0", two_factor: false }]
+      : (await call<{ sign_ins: { at: string; ip: string | null; user_agent: string | null; two_factor: boolean }[] }>(s, "GET", "/v1/me/sign-ins")).sign_ins,
+  /** Ends every session of this account, this one included. */
+  signOutEverywhere: async (s: Session): Promise<void> => {
+    if (s.demo) return;
+    return call<void>(s, "POST", "/v1/me/sign-out-everywhere");
+  },
   /** Routine alerts as one email each morning instead of one by one (GAP G-064). */
   digest: async (s: Session): Promise<boolean> =>
     s.demo ? demoDigest : !!(await call<{ digest?: boolean }>(s, "GET", "/v1/me/notifications")).digest,

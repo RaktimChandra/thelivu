@@ -169,4 +169,38 @@ func TestIntegrationAuditFields(t *testing.T) {
 			t.Fatal("no address for a job", *ip)
 		}
 	})
+
+	t.Run("staff look after their own account (G-095, G-118)", func(t *testing.T) {
+		tok := tokenOf("doc@srm.test")
+		code, out := call("GET", "/v1/me/sign-ins", tok, nil)
+		ins, _ := out["sign_ins"].([]any)
+		if code != 200 || len(ins) == 0 || ins[0].(map[string]any)["user_agent"] != "AuditTest/1.0" && ins[0].(map[string]any)["user_agent"] != "Go-http-client/1.1" {
+			t.Fatal("recent sign-ins with where they came from", code, out)
+		}
+		if code, _ := call("PUT", "/v1/me/profile", tok, map[string]any{"name": "Dr. Renamed", "email": "a@srm.test", "current_password": "correct horse battery"}); code != 409 {
+			t.Fatal("not another account's email", code)
+		}
+		if code, _ := call("PUT", "/v1/me/profile", tok, map[string]any{"name": "Dr. Renamed", "email": "doc2@srm.test", "current_password": "wrong"}); code != 401 {
+			t.Fatal("the password is checked", code)
+		}
+		if code, _ := call("PUT", "/v1/me/profile", tok, map[string]any{"name": "Dr. Renamed", "email": "Doc.New@SRM.test", "current_password": "correct horse battery"}); code != 204 {
+			t.Fatal(code)
+		}
+		var name, email string
+		must(t, owner.QueryRow(ctx, `select name, email::text from staff where email = 'doc.new@srm.test'`).Scan(&name, &email))
+		if name != "Dr. Renamed" {
+			t.Fatal(name)
+		}
+		if code, _ := call("POST", "/v1/me/sign-out-everywhere", tok, nil); code != 204 {
+			t.Fatal(code)
+		}
+		if code, _ := call("GET", "/v1/me/sign-ins", tok, nil); code != 401 {
+			t.Fatal("this session ended too", code)
+		}
+		var n int
+		must(t, owner.QueryRow(ctx, `select count(*) from audit_log where action in ('update_own_profile', 'sign_out_everywhere')`).Scan(&n))
+		if n != 2 {
+			t.Fatal("both audited", n)
+		}
+	})
 }

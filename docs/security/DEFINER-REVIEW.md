@@ -10,7 +10,7 @@ the function checks who is calling, or has a recorded reason why it need not.
 **Still needed:** a second person reads each function against its row, ticks the last
 column and signs below. The automated check finds missing guards, not wrong ones.
 
-58 functions.
+62 functions.
 
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
@@ -66,9 +66,13 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `security_failure` | 0027_security_events.up.sql | yes | yes | open: sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in | ok | |
 | `staff_issue_reset` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `staff_own_password_hash` | 0003_accounts.up.sql | yes | yes | `app.user_id` | ok | |
+| `staff_own_signins` | 0029_staff_self_service.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_set_own_digest` | 0028_alert_digest.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_set_own_notify` | 0009_mail.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_set_own_password` | 0003_accounts.up.sql | yes | yes | `app.user_id` | ok | |
+| `staff_set_own_profile` | 0029_staff_self_service.up.sql | yes | yes | `app.user_id` | ok | |
+| `staff_sign_out_everywhere` | 0029_staff_self_service.up.sql | yes | yes | `app.user_id` | ok | |
+| `staff_signin_record` | 0029_staff_self_service.up.sql | yes | yes | open: sign-in: notes a successful sign-in for the person's own list (G-118); called by the API's sign-in code after the password and code were checked | ok | |
 | `staff_totp_begin` | 0005_two_factor.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_totp_enable` | 0005_two_factor.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_totp_state` | 0005_two_factor.up.sql | yes | yes | `app.user_id` | ok | |

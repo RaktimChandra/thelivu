@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.15.0
+  version: 2.16.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -804,6 +804,28 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
         '429': {$ref: '#/components/responses/Problem'}
+  /v1/me/profile:
+    put:
+      tags: [accounts]
+      summary: "Change your own name and sign-in email (G-095); the current password confirms it; 409 if another account has the email; audited"
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, required: [name, email, current_password], properties: {name: {type: string, minLength: 2, maxLength: 120}, email: {type: string, format: email}, current_password: {type: string}}}}}}
+      responses:
+        '204': {description: Saved}
+        '401': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/me/sign-ins:
+    get:
+      tags: [accounts]
+      summary: Your last 20 sign-ins (time, address, browser, whether a code was used) (G-118)
+      responses:
+        '200': {description: "Sign-ins: {sign_ins: [{at, ip, user_agent, two_factor}]}"}
+  /v1/me/sign-out-everywhere:
+    post:
+      tags: [accounts]
+      summary: End every session of your account, this one included (G-118); audited
+      responses:
+        '204': {description: Signed out}
   /v1/me/notifications:
     get:
       tags: [clinic]

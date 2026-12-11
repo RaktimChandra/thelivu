@@ -42,6 +42,7 @@ OPEN = {
     "audit_skip_repeat_views": "trigger: drops a repeated view entry; reads only the caller's own entries",
     "raise_missed_day_alerts": "hourly job (system role); raises alerts, returns Thelivu IDs for the clinic's own emails",
     "billing_reminders_due": "checks app_role() itself",
+    "staff_signin_record": "sign-in: notes a successful sign-in for the person's own list (G-118); called by the API's sign-in code after the password and code were checked",
     "security_failure": "sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in",
     "security_events_24h": "returns one number for monitoring",
     "clinic_requires_2fa": "sign-in: says whether a clinic requires two-factor; no personal data",
