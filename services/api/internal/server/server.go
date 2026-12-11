@@ -164,6 +164,18 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, map[string]string{"status": "ready"})
 }
 
+// dbUnavailable: the database could not be reached (connection refused or lost,
+// or it is shutting down), as opposed to a query that failed.
+func dbUnavailable(err error) bool {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		return pg.Code == "57P01" || pg.Code == "57P02" || pg.Code == "57P03" || strings.HasPrefix(pg.Code, "08")
+	}
+	var ce *pgconn.ConnectError
+	return errors.As(err, &ce) || pgconn.SafeToRetry(err) ||
+		strings.Contains(err.Error(), "connection refused") || strings.Contains(err.Error(), "failed to connect")
+}
+
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var pg *pgconn.PgError
 	switch {
@@ -190,6 +202,12 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Problem(w, r, http.StatusTooManyRequests, "Too many links", pg.Message)
 	case errors.As(err, &pg) && pg.Code == "23505":
 		httpx.Problem(w, r, http.StatusConflict, "Conflict", pg.ConstraintName)
+	case dbUnavailable(err):
+		// The database is down or restarting (GAP G-194): say so, and when to retry;
+		// the phone keeps its data and the portal can show a clear message.
+		s.log.Warn("database unavailable", "request_id", httpx.RequestID(r.Context()), "err", err)
+		w.Header().Set("Retry-After", "30")
+		httpx.Problem(w, r, http.StatusServiceUnavailable, "Temporarily unavailable", "the service is restarting; try again in a minute")
 	default:
 		s.log.Error("handler", "request_id", httpx.RequestID(r.Context()), "err", err)
 		httpx.Problem(w, r, http.StatusInternalServerError, "Internal error", "")
