@@ -335,13 +335,25 @@ func (s *Server) issueInvoice(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listInvoices(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
 	clinic := r.URL.Query().Get("clinic")
+	offset, err := strconv.Atoi(r.URL.Query().Get("offset"))
+	if r.URL.Query().Get("offset") == "" {
+		offset, err = 0, nil
+	}
+	if err != nil || offset < 0 {
+		httpx.Problem(w, r, 422, "Invalid query", "offset is 0 or more")
+		return
+	}
 	var out []billing.Invoice
-	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) { out, err = billing.ListInvoices(r.Context(), tx, clinic); return })
+	var total int
+	err = s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		out, total, err = billing.ListInvoices(r.Context(), tx, clinic, offset)
+		return
+	})
 	if err != nil {
 		s.billingFail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"invoices": nonNil(out)})
+	httpx.JSON(w, 200, map[string]any{"invoices": nonNil(out), "total": total, "page_size": billing.InvoicePage})
 }
 
 func (s *Server) getInvoice(w http.ResponseWriter, r *http.Request) {

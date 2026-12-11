@@ -403,3 +403,6 @@ export interface PerfRule {
   min_trials: number; drop_pct: number; level_drop: number; min_modules: number;
 }
 export interface PerfRuleState { clinic_id: string; saved: boolean; rule: PerfRule; default: PerfRule }
+
+/** The roster's headline figures over every matching patient (API 2.12+; GAP G-079). */
+export interface RosterCounts { total: number; active: number; signed_in_today: number; not_seen_3: number; open_alerts: number }

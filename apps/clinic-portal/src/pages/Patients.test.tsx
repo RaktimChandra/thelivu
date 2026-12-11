@@ -40,3 +40,24 @@ describe("Demo enrolment", () => {
     expect(row?.enrolled_at).toBeTruthy();
   });
 });
+
+describe("Very large roster", () => {
+  it("past one page, the figures come from the server and count everyone (G-079)", async () => {
+    const { cleanup } = await import("@testing-library/react");
+    const { vi } = await import("vitest");
+    cleanup();
+    const client = await import("../api/client");
+    const s = demoSession();
+    const page = (await client.api.roster(s)).patients.slice(0, 3);
+    const spy = vi.spyOn(client.api, "roster").mockResolvedValue({
+      patients: page, total: 5400,
+      counts: { total: 5400, active: 5000, signed_in_today: 3100, not_seen_3: 420, open_alerts: 17 },
+    });
+    render(<MemoryRouter><Patients session={s} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("3100 / 5000")).toBeTruthy());
+    expect(screen.getByText("420")).toBeTruthy();
+    expect(screen.getByText("17")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/count all of them/);
+    spy.mockRestore();
+  });
+});

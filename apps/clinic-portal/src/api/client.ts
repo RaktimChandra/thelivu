@@ -3,7 +3,7 @@
 import { mockActivity, mockAlerts, mockConsents, mockOutcomes, mockPatients, mockProgress } from "./mock";
 import type {
   ActivityItem, Alert, AuditEntry, Clinic, ClinicIn, Erased, LegalAcceptance, LegalDocument, LegalKind, LegalTemplate, Consent, ConsentIn, NewPatient, Outcomes, Override, PatientPatch, PatientSummary, Progress,
-  ClinicSettings, PerfRule, PerfRuleState, Session, Staff, StaffIn,
+  ClinicSettings, PerfRule, PerfRuleState, RosterCounts, Session, Staff, StaffIn,
 } from "./types";
 
 export const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8080";
@@ -150,7 +150,7 @@ export const ROSTER_PAGE = 2000;
 export const api = {
   patients: async (s: Session): Promise<PatientSummary[]> => (await api.roster(s)).patients,
   /** One page of the roster (search by name or Thelivu ID) and how many patients match in all. */
-  roster: async (s: Session, q = "", limit = ROSTER_PAGE): Promise<{ patients: PatientSummary[]; total: number }> => {
+  roster: async (s: Session, q = "", limit = ROSTER_PAGE): Promise<{ patients: PatientSummary[]; total: number; counts?: RosterCounts }> => {
     if (s.demo) {
       const owner = s.role === "platform_admin";
       const { demoOwnerNames, demoPseudonym } = await import("./launch");
@@ -178,8 +178,17 @@ export const api = {
     s.demo ? mockProgress(id, days) : call<Progress>(s, "GET", `/v1/patients/${id}/progress?days=${days}`),
   outcomes: async (s: Session, id: string): Promise<Outcomes> =>
     s.demo ? mockOutcomes(id) : call<Outcomes>(s, "GET", `/v1/patients/${id}/outcomes`),
-  alerts: async (s: Session): Promise<Alert[]> =>
-    s.demo ? (demoAlertRows ??= mockAlerts()) : (await call<{ alerts: Alert[] | null }>(s, "GET", "/v1/alerts")).alerts ?? [],
+  alerts: async (s: Session): Promise<Alert[]> => (await api.alertPage(s)).alerts,
+  /** Open alerts, 100 a page, newest first; `before` is the last id of the previous page (GAP G-078). */
+  alertPage: async (s: Session, before = 0): Promise<{ alerts: Alert[]; open_total: number }> => {
+    if (s.demo) {
+      const all = (demoAlertRows ??= mockAlerts());
+      const rows = all.filter((a) => !before || a.id < before).slice(0, 100);
+      return { alerts: rows, open_total: all.length };
+    }
+    const r = await call<{ alerts: Alert[] | null; open_total?: number }>(s, "GET", `/v1/alerts${before ? `?before=${before}` : ""}`);
+    return { alerts: r.alerts ?? [], open_total: r.open_total ?? (r.alerts ?? []).length };
+  },
   ackAlert: async (s: Session, id: number, note: string): Promise<void> => {
     if (s.demo) {
       demoAlertRows = (demoAlertRows ?? mockAlerts()).filter((a) => a.id !== id);

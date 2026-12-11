@@ -143,6 +143,20 @@ func TestIntegrationAuditFields(t *testing.T) {
 		}
 	})
 
+	t.Run("roster figures count every patient, not one page (G-079)", func(t *testing.T) {
+		must(t, noErr(owner.Exec(ctx, `insert into patients (clinic_id, thelivu_id, display_name, pin_hash, status, created_at)
+			values ($1, 'SRM-0202-AU', 'Second', 'x', 'active', now() - interval '10 days'), ($1, 'SRM-0203-AU', 'Paused', 'x', 'paused', now())`, clinicA)))
+		must(t, noErr(owner.Exec(ctx, `insert into alerts (clinic_id, patient_id, kind) values ($1, $2, 'not_well')`, clinicA, pid)))
+		code, out := call("GET", "/v1/patients?limit=1", admA, nil)
+		c, _ := out["counts"].(map[string]any)
+		if code != 200 || len(out["patients"].([]any)) != 1 || c == nil {
+			t.Fatal(code, out)
+		}
+		if c["total"].(float64) != 3 || c["active"].(float64) != 2 || c["open_alerts"].(float64) != 1 || c["not_seen_3"].(float64) != 1 || c["signed_in_today"].(float64) != 0 {
+			t.Fatal("counts over all matching patients", c)
+		}
+	})
+
 	t.Run("entries from scheduled jobs have no address", func(t *testing.T) {
 		tx, err := pool.Begin(ctx)
 		must(t, err)

@@ -49,8 +49,19 @@ export default function Alerts({ session }: { session: Session }) {
   const [open, setOpen] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
-  const load = () => api.alerts(session).then(setRows).catch((e) => setError(String(e.message ?? e)));
+  const [total, setTotal] = useState(0);
+  const [checked, setChecked] = useState<Date | null>(null);
+  const load = () => api.alertPage(session).then((r) => { setRows(r.alerts); setTotal(r.open_total); setChecked(new Date()); setError(""); })
+    .catch((e) => setError(String(e.message ?? e)));
+  const older = () => rows && rows.length > 0 && api.alertPage(session, rows[rows.length - 1].id)
+    .then((r) => setRows([...rows, ...r.alerts.filter((a) => !rows.some((x) => x.id === a.id))])).catch((e) => setError(String(e.message ?? e)));
   useEffect(() => { load(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
+  // New alerts appear without a reload (GAP G-096): every minute while the page is in
+  // view and no follow-up is being written.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible" && open === null) load(); }, 60_000);
+    return () => clearInterval(t);
+  }, [session, open]); // eslint-disable-line react-hooks/exhaustive-deps
   const canAck = session.role === "clinic_admin" || session.role === "clinician";
 
   const ack = async (a: Alert) => {
@@ -101,6 +112,10 @@ export default function Alerts({ session }: { session: Session }) {
           </table>
         </div>
       )}
+      {rows && total > rows.length && <div className="row-btns" style={{ marginTop: 12, alignItems: "center" }}>
+        <span className="sub">Showing {rows.length} of {total} open alerts.</span>
+        <button className="btn ghost sm" onClick={older}>Show older</button></div>}
+      {checked && <p className="sub" style={{ marginTop: 12 }} aria-live="off">Checked for new alerts at {checked.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}; this page checks again every minute.</p>}
     </>
   );
 }

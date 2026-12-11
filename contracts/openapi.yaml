@@ -256,6 +256,10 @@ paths:
                 properties:
                   patients: {type: array, items: {$ref: '#/components/schemas/PatientSummary'}}
                   total: {type: integer, description: Patients matching the query in all pages}
+                  counts:
+                    type: object
+                    description: Headline figures over every matching patient, not only this page (2.12+)
+                    properties: {total: {type: integer}, active: {type: integer}, signed_in_today: {type: integer}, not_seen_3: {type: integer}, open_alerts: {type: integer}}
     post:
       tags: [clinic]
       summary: Enrol a patient; returns the Thelivu ID derived from name + DOB (R1)
@@ -755,9 +759,10 @@ paths:
   /v1/alerts:
     get:
       tags: [clinic]
-      summary: Open safety alerts for the clinic
+      summary: Open safety alerts for the clinic, 100 a page, newest first; ?before=<id> for the next older page
+      parameters: [{name: before, in: query, schema: {type: integer}}]
       responses:
-        '200': {description: Alerts}
+        '200': {description: "Alerts: {alerts, open_total}"}
   /v1/auth/staff/password/forgot:
     post:
       tags: [auth]
@@ -857,9 +862,11 @@ paths:
   /v1/billing/invoices:
     get:
       tags: [billing]
-      summary: Invoices, newest first (owner - all, optionally ?clinic=; clinic admin - own)
+      summary: Invoices, newest first, 200 a page (owner - all, optionally ?clinic=; clinic admin - own)
+      parameters: [{name: clinic, in: query, schema: {type: string, format: uuid}}, {name: offset, in: query, schema: {type: integer, minimum: 0}}]
       responses:
-        '200': {description: Invoices}
+        '200': {description: "Invoices: {invoices, total, page_size}"}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/billing/invoices/{id}:
     get:
       tags: [billing]

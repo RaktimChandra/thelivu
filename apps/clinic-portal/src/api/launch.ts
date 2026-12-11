@@ -287,9 +287,16 @@ export const launchApi = {
   },
   issueInvoice: async (s: Session, clinic: string): Promise<Invoice> =>
     s.demo ? demoIssue(clinic) : call<Invoice>(s, "POST", `/v1/billing/accounts/${clinic}/invoices`),
-  invoices: async (s: Session): Promise<Invoice[]> =>
-    s.demo ? demoInvoices.filter((i) => s.role === "platform_admin" || i.clinic_id === "demo").map((i) => ({ ...i }))
-      : (await call<{ invoices: Invoice[] }>(s, "GET", "/v1/billing/invoices")).invoices,
+  invoices: async (s: Session): Promise<Invoice[]> => (await launchApi.invoicePage(s)).invoices,
+  /** Invoices newest first, 200 a page (GAP G-078); offset = how many are already shown. */
+  invoicePage: async (s: Session, offset = 0): Promise<{ invoices: Invoice[]; total: number }> => {
+    if (s.demo) {
+      const all = demoInvoices.filter((i) => s.role === "platform_admin" || i.clinic_id === "demo");
+      return { invoices: all.slice(offset, offset + 200).map((i) => ({ ...i })), total: all.length };
+    }
+    const r = await call<{ invoices: Invoice[]; total?: number }>(s, "GET", `/v1/billing/invoices${offset ? `?offset=${offset}` : ""}`);
+    return { invoices: r.invoices, total: r.total ?? r.invoices.length };
+  },
   invoice: async (s: Session, id: string): Promise<Invoice> => {
     if (!s.demo) return call<Invoice>(s, "GET", `/v1/billing/invoices/${id}`);
     const i = demoInvoices.find((x) => x.id === id && (s.role === "platform_admin" || x.clinic_id === "demo"));

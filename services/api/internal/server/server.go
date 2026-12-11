@@ -564,10 +564,10 @@ func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var list []patients.Summary
-	var total int
+	var counts patients.Counts
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
 		var err error
-		if list, total, err = patients.List(r.Context(), tx, f); err != nil {
+		if list, counts, err = patients.List(r.Context(), tx, f); err != nil {
 			return err
 		}
 		return patients.Audit(r.Context(), tx, p.Subject, p.Role, p.ClinicID, "list", "patients", "*")
@@ -576,7 +576,7 @@ func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"patients": nonNil(list), "total": total})
+	httpx.JSON(w, 200, map[string]any{"patients": nonNil(list), "total": counts.Total, "counts": counts})
 }
 
 func (s *Server) createPatient(w http.ResponseWriter, r *http.Request) {
@@ -777,10 +777,17 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
 		CreatedAt   time.Time `json:"created_at"`
 		Escalation  int16     `json:"escalation_level"` // 1: clinic admins emailed; 2: the owner too
 	}
+	// Pages of 100, newest first; ?before=<id> gives the next older page (GAP G-078).
+	before, _ := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
 	var out []alert
+	var total int
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(r.Context(), `select count(*)::int from alerts where acknowledged_at is null`).Scan(&total); err != nil {
+			return err
+		}
 		rows, err := tx.Query(r.Context(), `select a.id, a.patient_id, p.display_name, a.kind, a.context, a.created_at, a.escalation_level
-			from alerts a join patients p on p.id = a.patient_id where a.acknowledged_at is null order by a.created_at desc limit 200`)
+			from alerts a join patients p on p.id = a.patient_id where a.acknowledged_at is null and ($1 = 0 or a.id < $1)
+			order by a.id desc limit 100`, before)
 		if err != nil {
 			return err
 		}
@@ -795,5 +802,5 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"alerts": out})
+	httpx.JSON(w, 200, map[string]any{"alerts": nonNil(out), "open_total": total})
 }

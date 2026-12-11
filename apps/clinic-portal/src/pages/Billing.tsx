@@ -208,12 +208,15 @@ export default function Billing({ session }: { session: Session }) {
   const owner = session.role === "platform_admin";
   const [accounts, setAccounts] = useState<BillingAccount[] | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invTotal, setInvTotal] = useState(0);
   const [editing, setEditing] = useState("");
   const [paying, setPaying] = useState("");
   const [voiding, setVoiding] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => Promise.all([launchApi.billingAccounts(session), launchApi.invoices(session)])
-    .then(([a, i]) => { setAccounts(a); setInvoices(i); }).catch((e) => setMsg({ ok: false, text: err(e) }));
+  const load = () => Promise.all([launchApi.billingAccounts(session), launchApi.invoicePage(session)])
+    .then(([a, i]) => { setAccounts(a); setInvoices(i.invoices); setInvTotal(i.total); }).catch((e) => setMsg({ ok: false, text: err(e) }));
+  const olderInvoices = () => launchApi.invoicePage(session, invoices.length)
+    .then((r) => setInvoices([...invoices, ...r.invoices])).catch((e) => setMsg({ ok: false, text: err(e) }));
   useEffect(() => { load(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (text: string) => { setEditing(""); setPaying(""); setVoiding(""); if (text) setMsg({ ok: true, text }); load(); };
   const issue = async (a: BillingAccount) => {
@@ -281,6 +284,9 @@ export default function Billing({ session }: { session: Session }) {
               {voiding === i.id && <tr><td colSpan={7}><VoidForm session={session} i={i} onDone={done} /></td></tr>}
             </Fragment>))}</tbody>
         </table>
+        {invTotal > invoices.length && <div className="row-btns" style={{ padding: "10px 16px", alignItems: "center" }}>
+          <span className="sub">Showing {invoices.length} of {invTotal} invoices.</span>
+          <button className="btn ghost sm" onClick={olderInvoices}>Show older</button></div>}
       </div>
       <Report session={session} owner={owner} />
     </>

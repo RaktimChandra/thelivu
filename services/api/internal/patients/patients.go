@@ -47,12 +47,30 @@ const rosterWhere = `from patients p join clinics c on c.id = p.clinic_id
 		     or (not app_may_see_identity() and patient_pseudonym(p.id) ilike '%' || $1 || '%' escape '\'))
 		  and ($2 = '' or p.clinic_id = nullif($2, '')::uuid)`
 
-// List returns one page of the roster and the number of patients matching f.
-func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
+// Counts are the roster's headline figures over every matching patient, not just
+// the page loaded (GAP G-079).
+type Counts struct {
+	Total         int `json:"total"`
+	Active        int `json:"active"`
+	SignedInToday int `json:"signed_in_today"` // active patients who trained today (India time)
+	NotSeen3      int `json:"not_seen_3"`      // active, enrolled over 3 days ago, no training in the last 3 days
+	OpenAlerts    int `json:"open_alerts"`
+}
+
+// List returns one page of the roster and the figures for every patient matching f.
+func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, Counts, error) {
 	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(f.Q))
-	var total int
-	if err := tx.QueryRow(ctx, `select count(*)::int `+rosterWhere, q, f.Clinic).Scan(&total); err != nil {
-		return nil, 0, err
+	var c Counts
+	if err := tx.QueryRow(ctx, `
+		with today as (select (now() at time zone 'Asia/Kolkata')::date d),
+		m as (select p.id, p.status, p.created_at `+rosterWhere+`)
+		select count(*)::int, count(*) filter (where m.status = 'active')::int,
+		       count(*) filter (where m.status = 'active' and exists (select 1 from patient_days pd, today where pd.patient_id = m.id and pd.day = today.d))::int,
+		       count(*) filter (where m.status = 'active' and m.created_at < now() - interval '3 days'
+		                          and not exists (select 1 from patient_days pd, today where pd.patient_id = m.id and pd.day > today.d - 3))::int,
+		       (select count(*) from alerts al join m m2 on m2.id = al.patient_id where al.acknowledged_at is null)::int
+		from m`, q, f.Clinic).Scan(&c.Total, &c.Active, &c.SignedInToday, &c.NotSeen3, &c.OpenAlerts); err != nil {
+		return nil, Counts{}, err
 	}
 	// One row per patient from the daily roll-up. The caller's rights (names, arms)
 	// are read once, not per row.
@@ -75,7 +93,7 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 		                   from patient_days pd where pd.patient_id = p.id and pd.day > today.d - 7) w on true
 		order by c.name, case when acc.ident then p.display_name else patient_pseudonym(p.id) end, p.id`, q, f.Clinic, f.Limit, f.Offset)
 	if err != nil {
-		return nil, 0, err
+		return nil, Counts{}, err
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Summary, error) {
 		var s Summary
@@ -83,7 +101,7 @@ func List(ctx context.Context, tx pgx.Tx, f Filter) ([]Summary, int, error) {
 			&s.LastActive, &s.DaysActive7, &s.TrialsToday, &s.SignedInToday, &s.OpenAlerts, &s.ClinicID, &s.ClinicName, &s.EnrolledAt, &s.AppVersion)
 		return s, err
 	})
-	return list, total, err
+	return list, c, err
 }
 
 type NewPatient struct {

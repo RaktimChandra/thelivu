@@ -430,14 +430,22 @@ func scanInvoice(r pgx.Row) (Invoice, error) {
 }
 
 // ListInvoices: the owner sees every clinic's invoices, a clinic admin their own.
-func ListInvoices(ctx context.Context, tx pgx.Tx, clinicID string) ([]Invoice, error) {
+// InvoicePage is how many invoices one request returns; offset pages through older ones.
+const InvoicePage = 200
+
+func ListInvoices(ctx context.Context, tx pgx.Tx, clinicID string, offset int) ([]Invoice, int, error) {
+	var total int
+	if err := tx.QueryRow(ctx, `select count(*)::int from invoices i where $1 = '' or i.clinic_id = nullif($1, '')::uuid`, clinicID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
 	rows, err := tx.Query(ctx, `select `+invoiceCols+` from invoices i join clinics c on c.id = i.clinic_id
 		join invoice_balances x on x.invoice_id = i.id
-		where $1 = '' or i.clinic_id = nullif($1, '')::uuid order by i.issued_on desc, i.number desc limit 500`, clinicID)
+		where $1 = '' or i.clinic_id = nullif($1, '')::uuid order by i.issued_on desc, i.number desc limit $2 offset $3`, clinicID, InvoicePage, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Invoice, error) { return scanInvoice(r) })
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Invoice, error) { return scanInvoice(r) })
+	return list, total, err
 }
 
 func GetInvoice(ctx context.Context, tx pgx.Tx, id string) (Invoice, error) {

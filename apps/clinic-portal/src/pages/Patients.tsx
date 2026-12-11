@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
 import { launchApi } from "../api/launch";
-import type { PatientSummary, Session } from "../api/types";
+import type { PatientSummary, Session, RosterCounts } from "../api/types";
 import { Stat } from "../components/Stat";
 import { EnrolPatient } from "../components/EnrolPatient";
 import { ago } from "../lib/format";
@@ -17,6 +17,7 @@ export default function Patients({ session }: { session: Session }) {
   const [reload, setReload] = useState(0);
   const [clinic, setClinic] = useState("");
   const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState<RosterCounts | null>(null);
   const [found, setFound] = useState<PatientSummary[] | null>(null);
   // Blinding: the arm column shows only for staff allowed to see study arms.
   const [canArm, setCanArm] = useState(false);
@@ -25,7 +26,7 @@ export default function Patients({ session }: { session: Session }) {
   const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
   useEffect(() => {
-    api.roster(session).then((r) => { setRows(r.patients); setTotal(r.total); }).catch((e) => setError(String(e.message ?? e)));
+    api.roster(session).then((r) => { setRows(r.patients); setTotal(r.total); setCounts(r.counts ?? null); }).catch((e) => setError(String(e.message ?? e)));
   }, [session, reload]);
   // Past one page (very large rosters), search asks the server instead of filtering what is loaded.
   const partial = rows !== null && total > rows.length;
@@ -47,7 +48,12 @@ export default function Patients({ session }: { session: Session }) {
   // Someone enrolled in the last 3 days who has not trained yet is not "missing".
   const since = (iso?: string | null) => (iso ? Date.now() - new Date(iso).getTime() : Infinity);
   const notSeen3 = active.filter((p) => since(p.last_active) > 3 * 86400e3 && since(p.enrolled_at) > 3 * 86400e3).length;
-  const alerts = scope.reduce((a, p) => a + p.open_alerts, 0);
+  const alertsLoaded = scope.reduce((a, p) => a + p.open_alerts, 0);
+  // Past one page, the figures come from the server and count every patient (GAP G-079).
+  const server = partial && !clinic && counts;
+  const fig = server
+    ? { active: counts.active, others: counts.total - counts.active, signedIn: counts.signed_in_today, notSeen3: counts.not_seen_3, alerts: counts.open_alerts }
+    : { active: active.length, others: scope.length - active.length, signedIn, notSeen3, alerts: alertsLoaded };
   return (
     <>
       <div className="head">
@@ -67,13 +73,13 @@ export default function Patients({ session }: { session: Session }) {
       </div>
       {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} />}
       <div className="cards">
-        <Stat k="Active patients" v={active.length} n={`${scope.length - active.length} paused, withdrawn or erased`} />
-        <Stat k="Signed in today" v={`${signedIn} / ${active.length}`} n="Requirement R2" />
-        <Stat k="Not seen for 3+ days" v={notSeen3} n="Consider a reminder call" warn={notSeen3 > 0} />
-        <Stat k="Open safety alerts" v={alerts} n="'I'm not feeling well' presses" warn={alerts > 0} />
+        <Stat k="Active patients" v={fig.active} n={`${fig.others} paused, withdrawn or erased`} />
+        <Stat k="Signed in today" v={`${fig.signedIn} / ${fig.active}`} n="Requirement R2" />
+        <Stat k="Not seen for 3+ days" v={fig.notSeen3} n="Consider a reminder call" warn={fig.notSeen3 > 0} />
+        <Stat k="Open safety alerts" v={fig.alerts} n="'I'm not feeling well' presses" warn={fig.alerts > 0} />
       </div>
       {partial && <div className="msg" role="status" style={{ marginBottom: 8 }}>
-        Showing the first {rows.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} patients; the figures above count these. Search by name or Thelivu ID to find anyone.</div>}
+        Showing the first {rows.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} patients; {server ? "the figures above count all of them" : "the figures above count these"}. Search by name or Thelivu ID to find anyone.</div>}
       <div className="card" style={{ padding: 0, overflow: "auto" }}>
         <table>
           <thead>
