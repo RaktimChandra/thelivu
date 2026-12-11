@@ -233,5 +233,7 @@
   "settings.reminder_blocked": "உங்கள் தொலைபேசி அமைப்புகளில் Thelivu அறிவிப்புகள் அணைக்கப்பட்டுள்ளன, எனவே நினைவூட்டல் தோன்றாது.",
   "reminder.title": "Thelivu",
   "reminder.body": "இன்றைய அமர்வுக்கான நேரம். சில சிறிய விளையாட்டுகள் போதும்.",
-  "reminder.channel": "தினசரி நினைவூட்டல்"
+  "reminder.channel": "தினசரி நினைவூட்டல்",
+  "settings.read_aloud": "பொத்தான்களை உரக்கப் படி",
+  "a11y.item": "பொருள் {n}"
 }

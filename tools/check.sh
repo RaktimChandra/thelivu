@@ -18,4 +18,5 @@ done
 python3 contracts/validate_contracts.py | grep -v "^ok" || true
 python3 contracts/validate_contracts.py >/dev/null || { echo "contracts: FAILED"; exit 1; }
 (cd "$ROOT/tools/analysis" && python3 -m unittest -q test_calibration 2>/dev/null) || { echo "analysis tools: FAILED"; exit 1; }
+python3 tools/a11y/colour_check.py >/dev/null || { python3 tools/a11y/colour_check.py | grep FAIL; echo "colour check: FAILED"; exit 1; }
 echo "check: all green"

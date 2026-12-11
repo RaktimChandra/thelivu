@@ -120,6 +120,7 @@ func _option_button(o: Dictionary) -> Control:
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
+	b.accessibility_name = _L(o.text)
 	b.add_theme_stylebox_override("hover", Ui.box(Color(Ui.TEAL, 0.06), 18, Ui.TEAL, 2))
 	b.add_theme_stylebox_override("pressed", Ui.box(Color(Ui.TEAL, 0.12), 18, Ui.TEAL, 3))
 	b.add_theme_stylebox_override("focus", Ui.box(Color.TRANSPARENT, 18, Ui.TURMERIC, 4))

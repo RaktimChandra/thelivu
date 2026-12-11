@@ -84,6 +84,7 @@ func _show(name: String, params: Dictionary) -> void:
 	next.modulate.a = 0.0
 	_holder.add_child(next)
 	next.build()
+	Access.label_buttons(next)   # names for screen readers (GAP G-016)
 	var old := _current
 	_current = next
 	var tw := create_tween().set_parallel(true)

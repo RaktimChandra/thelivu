@@ -191,6 +191,7 @@ func _make_shelf(n: int) -> void:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(side, side)
 			b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
+			b.accessibility_name = item_name(k + 1)
 			var pv := Product.new()
 			Ui.fill(pv)
 			pv.offset_left = side * 0.08

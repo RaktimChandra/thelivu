@@ -361,3 +361,9 @@ func _make_frame() -> void:
 	feedback = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
 	feedback.custom_minimum_size.y = Ui.s(52)
 	root.add_child(feedback)
+
+
+## Spoken name for a drawn item with no words on it ("Item 3"), for screen readers
+## and "read buttons aloud" (GAP G-016). Counts from 1 in reading order.
+func item_name(n: int) -> String:
+	return I18n.t("a11y.item", {"n": n})

@@ -22,6 +22,7 @@ const SUITES := [
 	"res://tests/test_offline_queue.gd",
 	"res://tests/test_error_log.gd",
 	"res://tests/test_reminders.gd",
+	"res://tests/test_access.gd",
 	"res://tests/test_smoke.gd",
 ]
 

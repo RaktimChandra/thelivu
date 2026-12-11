@@ -10,6 +10,36 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
+	get_viewport().gui_focus_changed.connect(_on_focus)
+
+
+## "Read buttons aloud" (GAP G-016): with the setting on, a button says its name
+## when it is selected (tapped, or reached with a keyboard or switch). Not inside a
+## game's play, where the game speaks for itself and the words may be the task.
+func _on_focus(c: Control) -> void:
+	if not bool(Store.settings().get("read_aloud", false)) or _in_play(c):
+		return
+	var n := Access.name_of(c)
+	if n != "":
+		read_name(n)
+
+
+func read_name(n: String) -> void:
+	var voices := DisplayServer.tts_get_voices_for_language(I18n.lang)
+	if voices.is_empty():
+		return
+	if DisplayServer.tts_is_speaking():
+		DisplayServer.tts_stop()
+	DisplayServer.tts_speak(n, voices[0], 70, 1.0, 1.0)
+
+
+static func _in_play(c: Node) -> bool:
+	var n := c
+	while n != null:
+		if n is GameModule:
+			return str(n.get("_phase")) == "play"
+		n = n.get_parent()
+	return false
 
 
 func speak(lines: PackedStringArray, module_dir := "", clip := "") -> void:

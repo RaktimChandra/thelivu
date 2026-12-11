@@ -100,6 +100,7 @@ func _make_cells(n: int) -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(side, side)
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
+		b.accessibility_name = item_name(k + 1)
 		for st in ["hover", "pressed"]:
 			b.add_theme_stylebox_override(st, Ui.box(Ui.PAPER, 18, Ui.TEAL, 3))
 		b.add_theme_stylebox_override("focus", Ui.box(Color.TRANSPARENT, 18, Ui.TURMERIC, 5))

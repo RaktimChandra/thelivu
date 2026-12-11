@@ -233,5 +233,7 @@
   "settings.reminder_blocked": "आपके फ़ोन की सेटिंग में Thelivu के नोटिफ़िकेशन बंद हैं, इसलिए रिमाइंडर नहीं दिखेगा।",
   "reminder.title": "Thelivu",
   "reminder.body": "आज के सत्र का समय हो गया है। कुछ छोटे खेल ही काफ़ी हैं।",
-  "reminder.channel": "रोज़ का रिमाइंडर"
+  "reminder.channel": "रोज़ का रिमाइंडर",
+  "settings.read_aloud": "बटन पढ़कर सुनाएँ",
+  "a11y.item": "वस्तु {n}"
 }

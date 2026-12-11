@@ -31,6 +31,7 @@ func build() -> void:
 		trow.add_child(tb)
 	b.add_child(_toggle("settings.sound", "sound"))
 	b.add_child(_toggle("settings.voice", "voice"))
+	b.add_child(_toggle("settings.read_aloud", "read_aloud", false))
 	b.add_child(_reminder())
 	var data := Ui.button(I18n.t("settings.your_data"), "ghost", Ui.SIZE_M)
 	data.pressed.connect(func(): App.go("privacy", {"review": true}))
@@ -101,14 +102,14 @@ func _reminder() -> Control:
 	return box
 
 
-func _toggle(label_key: String, setting: String) -> Control:
+func _toggle(label_key: String, setting: String, default := true) -> Control:
 	var s := Store.settings()
 	var row := Ui.hbox(12)
 	var l := Ui.label(I18n.t(label_key), Ui.SIZE_M, Ui.INK)
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
-	var on: bool = s.get(setting, true)
+	var on: bool = s.get(setting, default)
 	var t := Ui.button(I18n.t("common.on") if on else I18n.t("common.off"), "primary" if on else "ghost", Ui.SIZE_S, 80)
 	t.custom_minimum_size.x = Ui.s(150)
 	t.pressed.connect(func():

@@ -30,7 +30,7 @@ func _defaults() -> Dictionary:
 		"settings": {
 			"text_scale": 1.0, "high_contrast": false, "sound": true, "voice": true,
 			"captions": false, "reading_support": false,
-			"reminder_on": false, "reminder_time": "18:00",
+			"reminder_on": false, "reminder_time": "18:00", "read_aloud": false,
 			"adapt": {},     # clinic overrides of AppConfig.ADAPT (ADR-0008)
 			"session_budget_min": AppConfig.SESSION_BUDGET_MIN,
 			"block_games": AppConfig.SESSION_BLOCK_GAMES,

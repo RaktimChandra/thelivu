@@ -1,0 +1,4 @@
+{
+  "find_on_shelf": "Colour never decides the answer: a distractor either shares the target's shape and colour and differs in the label symbol, or differs from it in shape as well as colour (make_set). A colour-blind patient still finds every item by shape and symbol; colour only makes the clearly different items a little easier for others.",
+  "where_put_it": "At the 'distinct' level each compartment has its own pastel colour AND its own mark, and every compartment keeps its place in the 3 x 3 grid. Position and mark carry the location; the colour is an extra memory aid, so for a colour-blind patient the 'distinct' level is slightly closer to the 'similar' one. Recorded for the study team (docs/ACCESSIBILITY.md)."
+}

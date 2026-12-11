@@ -233,5 +233,7 @@
   "settings.reminder_blocked": "Notifications are turned off for Thelivu in your phone's settings, so the reminder cannot appear.",
   "reminder.title": "Thelivu",
   "reminder.body": "Time for today's session. A few short games are enough.",
-  "reminder.channel": "Daily reminder"
+  "reminder.channel": "Daily reminder",
+  "settings.read_aloud": "Read buttons aloud",
+  "a11y.item": "Item {n}"
 }
