@@ -55,6 +55,10 @@ Preferred-Languages: en, ta, hi
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 	root * /srv/portal
-	try_files {path} /index.html
-	file_server
+	# Inside a handle, so the more specific security.txt handle wins: Caddy runs
+	# try_files before handle, which would otherwise rewrite it to index.html.
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
 }
