@@ -90,7 +90,8 @@ export default function Overview({ session }: { session: Session }) {
       <div className="card" style={{ marginBottom: 16 }}>
         <h2>Patients who played each day</h2>
         <div className="sub">Last 30 days{owner ? ", all clinics" : ""}. A steady or rising line means patients keep up their training; a falling line is worth a look.</div>
-        <Trend days={data.days} />
+        {data.days.some((d) => d.patients > 0) ? <Trend days={data.days} />
+          : <div className="empty">No patient has played in the last 30 days yet. The chart fills in as patients train.</div>}
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>

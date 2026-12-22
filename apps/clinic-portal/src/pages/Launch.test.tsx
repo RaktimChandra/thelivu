@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { demoSession } from "../api/client";
-import { rupees } from "../api/launch";
+import { launchApi, rupees } from "../api/launch";
 import type { ClinicTotals } from "../api/types";
 import Overview, { attention } from "./Overview";
 import Billing from "./Billing";
@@ -36,6 +36,13 @@ describe("Overview", () => {
     expect((await screen.findAllByText("SRM MCH&RC Psychiatry (demo)")).length).toBeGreaterThan(0);
     expect(screen.queryAllByText("SCARF Chennai (demo)")).toHaveLength(0);
     expect(screen.queryByText("Monthly contract value")).toBeNull();
+  });
+  it("says so when nobody has played yet instead of an empty chart", async () => {
+    const days = Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, patients: 0, trials: 0 }));
+    vi.spyOn(launchApi, "overview").mockResolvedValue({ clinics: [clinic({ enrolled: 0, active: 0, played_7d: 0, last_activity: null })], days });
+    render(<MemoryRouter><Overview session={demoSession("platform_admin")} /></MemoryRouter>);
+    expect(await screen.findByText(/No patient has played in the last 30 days yet/)).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 });
 
@@ -76,6 +83,12 @@ describe("Billing", () => {
     const report = await screen.findByRole("region", { name: "Revenue report" });
     await waitFor(() => expect(report.textContent).toContain(rupees(5310000)));
     expect(report.textContent).toContain(rupees(450000)); // TDS
+  });
+  it("calls the report billing history for a clinic, not revenue", async () => {
+    render(<MemoryRouter><Billing session={demoSession("clinic_billing")} /></MemoryRouter>);
+    expect(await screen.findByRole("region", { name: "Billing history" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Revenue report" })).toBeNull();
+    expect(screen.getByText(/What Thelivu billed your clinic/)).toBeTruthy();
   });
   it("prints the invoice from its stored copy", async () => {
     const s = demoSession("platform_admin");

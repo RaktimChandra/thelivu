@@ -126,6 +126,32 @@ func TestIntegrationRoles(t *testing.T) {
 		}
 	}
 
+	// Billing staff never see patients, but see how many count against the plan:
+	// the clinic's own accounts staff for their clinic, the owner's billing for each.
+	billingCount := func(token string) float64 {
+		req, _ := http.NewRequest("GET", ts.URL+"/v1/billing/accounts", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		must(t, err)
+		defer res.Body.Close()
+		var out struct {
+			Accounts []map[string]any `json:"accounts"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		for _, a := range out.Accounts {
+			if a["clinic_id"] == clinicA {
+				return a["enrolled"].(float64)
+			}
+		}
+		return -1
+	}
+	if n := billingCount(accounts); n != 1 {
+		t.Errorf("clinic billing sees %v patients on the plan, want 1", n)
+	}
+	if n := billingCount(billing); n != 1 {
+		t.Errorf("owner billing sees %v patients on the clinic's plan, want 1", n)
+	}
+
 	// Owner trends (G-088): each owner-side role sees what row-level security allows.
 	trend := func(token string) (int, map[string]any) {
 		req, _ := http.NewRequest("GET", ts.URL+"/v1/platform/trends?months=6", nil)

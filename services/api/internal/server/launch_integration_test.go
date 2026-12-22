@@ -550,17 +550,24 @@ func TestIntegrationBillingJobRace(t *testing.T) {
 	if ownerURL == "" {
 		t.Skip("THELIVU_TEST_DATABASE_URL not set")
 	}
-	// Runs after TestIntegrationLaunch on the same schema: two billing jobs at once
-	// must invoice a due period once.
+	// Uses the schema an earlier integration test left; makes its own clinic so
+	// the result does not depend on which tests ran before or how often. Two
+	// billing jobs at once must invoice a due period once.
 	ctx := context.Background()
 	owner, err := pgx.Connect(ctx, ownerURL)
 	must(t, err)
 	defer owner.Close(ctx)
-	var clinic string
-	if err := owner.QueryRow(ctx, `select id from clinics where name = 'Other Clinic'`).Scan(&clinic); err != nil {
-		t.Skip("run with TestIntegrationLaunch")
+	var ready bool
+	must(t, owner.QueryRow(ctx, `select to_regclass('public.billing_accounts') is not null`).Scan(&ready))
+	if !ready {
+		t.Skip("needs the schema of an earlier integration test")
 	}
-	must(t, noErr(owner.Exec(ctx, `update billing_accounts set next_period_start = current_date - 1 where clinic_id = $1`, clinic)))
+	var clinic string
+	must(t, owner.QueryRow(ctx, `insert into clinics (name, city) values ($1, 'Bengaluru') returning id`,
+		fmt.Sprintf("Race Clinic %d", time.Now().UnixNano())).Scan(&clinic))
+	must(t, noErr(owner.Exec(ctx, `update billing_accounts set legal_name = 'Race Clinic Pvt Ltd',
+		address = '12 MG Road, Bengaluru', state_code = '29', monthly_fee_paise = 1500000,
+		next_period_start = current_date - 1 where clinic_id = $1`, clinic)))
 	var before int
 	must(t, owner.QueryRow(ctx, `select count(*) from invoices`).Scan(&before))
 	u, _ := url.Parse(ownerURL)
@@ -580,6 +587,9 @@ func TestIntegrationBillingJobRace(t *testing.T) {
 				}
 				_, ok, err := billing.IssueIfDue(ctx, tx, clinic, time.Now().UTC().Truncate(24*time.Hour), "https://p.test")
 				issued <- ok
+				if err != nil {
+					t.Logf("billing job: %v", err)
+				}
 				return err
 			})
 		}()

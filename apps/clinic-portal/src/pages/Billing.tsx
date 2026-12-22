@@ -43,7 +43,8 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Revenue report (GAP G-132): month by month, and CSV files for the accountant. */
+/** Month-by-month report (GAP G-132) with CSV files for the accountant. The owner sees it
+ *  as revenue across clinics; a clinic sees what it was billed and what it paid. */
 function Report({ session, owner }: { session: Session; owner: boolean }) {
   const [from, setFrom] = useState(fyStart());
   const [to, setTo] = useState(today());
@@ -59,8 +60,10 @@ function Report({ session, owner }: { session: Session; owner: boolean }) {
   const sum = (k: keyof MonthRow) => (rows ?? []).reduce((n, r) => n + (r[k] as number), 0);
   return (
     <div className="card" style={{ marginTop: 16 }} role="region" aria-labelledby="report-h">
-      <h2 id="report-h">Revenue report</h2>
-      <div className="sub">Invoiced by issue date, money and TDS by the date received, net of credit notes. The invoice register lists every invoice and credit note with GSTIN and tax split, for your accountant and the GST return.</div>
+      <h2 id="report-h">{owner ? "Revenue report" : "Billing history"}</h2>
+      <div className="sub">{owner
+        ? "Invoiced by issue date, money and TDS by the date received, net of credit notes. The invoice register lists every invoice and credit note with GSTIN and tax split, for your accountant and the GST return."
+        : "What Thelivu billed your clinic, by invoice date, and what you paid, by the date it was received, net of credit notes. The invoice register lists every invoice with GSTIN and tax split, for your accountant and your input tax credit."}</div>
       <form className="row-btns" onSubmit={show} style={{ marginTop: 10, alignItems: "flex-end" }}>
         <label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required /></label>
         <label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></label>

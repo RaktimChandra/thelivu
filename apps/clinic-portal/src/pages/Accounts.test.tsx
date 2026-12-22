@@ -27,6 +27,8 @@ describe("Enrol patient", () => {
     expect(await screen.findByText("Hand-over card")).toBeTruthy();
     expect(screen.getByText(/^LAK-2103-/)).toBeTruthy();
     expect(screen.getByText("4729")).toBeTruthy();
+    expect(screen.getByText(/about 45 minutes a day/)).toBeTruthy(); // the same as the app's Home
+    expect(document.querySelector('[lang="ta"]')?.textContent).toContain("45 நிமிடங்கள்"); // and in the patient's language
     expect(enrolled).toHaveBeenCalledTimes(1); // the list behind the card shows the new patient at once
   });
 });

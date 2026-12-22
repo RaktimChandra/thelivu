@@ -161,7 +161,7 @@ func (a AccountIn) Validate() string {
 
 const accountCols = `b.clinic_id, c.name, c.status, b.legal_name, b.address, b.state_code, b.gstin, b.billing_email::text,
 	b.monthly_fee_paise, b.cycle_months, b.gst_bp, b.patient_limit, to_char(b.next_period_start, 'YYYY-MM-DD'), b.po_number,
-	(select count(*) from patients p where p.clinic_id = b.clinic_id and p.status in ('active', 'paused'))::int,
+	clinic_billable_patients(b.clinic_id),
 	(select coalesce(sum(x.balance_paise), 0) from invoices i join invoice_balances x on x.invoice_id = i.id
 	  where i.clinic_id = b.clinic_id and i.status = 'issued')::bigint,
 	(select count(*) from invoices i join invoice_balances x on x.invoice_id = i.id

@@ -10,6 +10,14 @@ import type { NewPatient, Session, SimilarPatient } from "../api/types";
 const EMPTY: NewPatient = { display_name: "", date_of_birth: "", sex: "undisclosed", language: "ta", study_arm: "none", pin: "", guardian_name: "", guardian_relation: "", guardian_consent: false };
 
 /** Completed years on today's date. */
+
+/** The card's instruction in the patient's own language (the app's own words for the
+ *  session length; to be checked by a native speaker with the rest). */
+export const CARD_LINE: Record<string, string> = {
+  ta: "Thelivu செயலியைத் திறந்து, தமிழைத் தேர்ந்தெடுத்து, இந்த ID மற்றும் PIN-ஐக் கொண்டு உள்நுழையுங்கள். தினமும் சுமார் 45 நிமிடங்கள் பயிற்சி செய்யுங்கள்; எப்போது வேண்டுமானாலும் ஓய்வெடுக்கலாம்.",
+  hi: "Thelivu ऐप खोलें, हिन्दी चुनें, और इस ID और PIN से साइन इन करें। रोज़ लगभग 45 मिनट अभ्यास करें; जब चाहें आराम कर लें।",
+};
+
 export function ageToday(dob: string, now = new Date()): number {
   const [y, m, d] = dob.split("-").map(Number);
   if (!y || !m || !d) return 99;
@@ -69,7 +77,8 @@ export function EnrolPatient({ session, onDone, onEnrolled }: { session: Session
           <div className="sub">Thelivu · {made.name}</div>
           <div className="big mono">{made.tid}</div>
           <div>PIN: <b className="mono">{made.pin}</b></div>
-          <div className="sub">Open the Thelivu app, choose {made.lang === "ta" ? "தமிழ்" : made.lang === "hi" ? "हिन्दी" : "English"}, and sign in with this ID and PIN. Train for about 30 minutes a day.</div>
+          <div className="sub">Open the Thelivu app, choose {made.lang === "ta" ? "தமிழ்" : made.lang === "hi" ? "हिन्दी" : "English"}, and sign in with this ID and PIN. Practise for about 45 minutes a day; rest whenever you like.</div>
+          {CARD_LINE[made.lang] && <div className="sub" lang={made.lang} style={{ marginTop: 4 }}>{CARD_LINE[made.lang]}</div>}
         </div>
         <div className="no-print" style={{ display: "flex", gap: 10, marginTop: 12 }}>
           <button className="btn" onClick={() => window.print()}>Print card</button>
