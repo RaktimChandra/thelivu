@@ -28,6 +28,7 @@ var _slots: Array = []
 var _pick_btns := {}
 var _info: VBoxContainer
 var _hours_lbls := {}
+var _cards := {}            # place -> its card (button and words stacked)
 var _check_btn: Button
 var _undo_btn: Button
 var _fails := 0
@@ -105,12 +106,12 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	grid.add_theme_constant_override("v_separation", Ui.s(10))
 	_pick_btns = {}
 	_hours_lbls = {}
+	_cards = {}
 	for idx in _puzzle.stops:
 		var b := _place_card(int(idx))
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		b.pressed.connect(_on_pick.bind(int(idx)))
-		grid.add_child(b)
+		grid.add_child(_cards[int(idx)])
 		_pick_btns[int(idx)] = b
 	_area.add_child(grid)
 	var row2 := Ui.hbox(12)
@@ -150,16 +151,20 @@ func _fill_info() -> void:
 
 
 ## A place to tap: its picture, its name and its opening times, which stay readable
-## after it is placed (the card dims, the facts do not go away).
+## after it is placed (the card dims, the facts do not go away). The button and the
+## words are stacked in one container, which is as tall as the taller of the two:
+## plain container layout, the same on every phone.
 func _place_card(idx: int) -> Button:
+	var stack := MarginContainer.new()
+	stack.size_flags_horizontal = SIZE_EXPAND_FILL
 	var b := Ui.button("", "soft", Ui.SIZE_S, 84)
+	b.size_flags_vertical = SIZE_FILL
+	stack.add_child(b)
 	var pad := MarginContainer.new()
-	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, Ui.s(10))
 	var r := Ui.hbox(10)
-	r.mouse_filter = MOUSE_FILTER_IGNORE
 	var t := TextureRect.new()
 	t.texture = ctx.theme.texture(str(_places[idx].id))
 	t.custom_minimum_size = Vector2(Ui.s(44), Ui.s(44))
@@ -175,12 +180,10 @@ func _place_card(idx: int) -> Button:
 	words.add_child(h)
 	r.add_child(words)
 	pad.add_child(r)
-	b.add_child(pad)
+	stack.add_child(pad)
 	for c in pad.find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = MOUSE_FILTER_IGNORE
-	# the button is as tall as its words (a long name or time wraps to a second line)
-	pad.minimum_size_changed.connect(func():
-		b.custom_minimum_size.y = maxf(Ui.s(84), pad.get_combined_minimum_size().y))
+	_cards[idx] = stack
 	_hours_lbls[idx] = h
 	_show_hours(idx)
 	return b
@@ -195,6 +198,10 @@ func _show_hours(idx: int) -> void:
 		h.add_theme_font_override("font", Ui.body_bold)
 	else:
 		h.remove_theme_font_override("font")
+	# what TalkBack and "Read buttons aloud" say for the card: the place and its hours
+	var b: Button = _cards[idx].get_child(0)
+	if "accessibility_name" in b:
+		b.accessibility_name = "%s, %s" % [_name(idx), h.text]
 
 
 func _refresh() -> void:
@@ -211,7 +218,7 @@ func _refresh() -> void:
 	for idx in _pick_btns:
 		var placed: bool = idx in _plan
 		_pick_btns[idx].disabled = placed
-		_pick_btns[idx].modulate.a = 0.55 if placed else 1.0
+		_cards[idx].modulate.a = 0.55 if placed else 1.0
 	_undo_btn.disabled = _plan.is_empty()
 	_check_btn.disabled = _plan.size() < _slots.size()
 
