@@ -34,8 +34,8 @@ var _current := ""
 
 func _ready() -> void:
 	# Watchdog: a hung test must fail the run, never block CI.
-	get_tree().create_timer(240.0, true, false, true).timeout.connect(func():
-		printerr("WATCHDOG: tests did not finish in 240 s")
+	get_tree().create_timer(420.0, true, false, true).timeout.connect(func():
+		printerr("WATCHDOG: tests did not finish in 420 s")
 		get_tree().quit(2))
 	Store.reset()
 	await get_tree().process_frame

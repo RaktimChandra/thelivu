@@ -4,7 +4,7 @@
 extends Node
 
 signal done
-var _async := {"test_no_game_is_taller_than_a_short_phone": true}
+var _async := {"test_no_game_is_taller_than_a_short_phone": true, "test_plan_errands_fits_every_puzzle": true}
 
 
 func is_async(name: String) -> bool:
@@ -151,7 +151,9 @@ func test_no_game_is_wider_than_the_phone(t) -> void:
 		Bus.settings_changed.emit()
 		for m in Modules.all():
 			var g: GameModule = Modules.instantiate(m.id)
-			g.setup(GameContext.create(m.id, true, App.module_theme(m.id)))
+			var cw := GameContext.create(m.id, true, App.module_theme(m.id))
+			cw.rng.seed = hash(m.id + lang)   # the same puzzle on every run, here and in CI
+			g.setup(cw)
 			add_child(g)
 			g.size = Vector2(664, 1100)
 			g.start()
@@ -180,22 +182,76 @@ func test_no_game_is_taller_than_a_short_phone(t) -> void:
 		Bus.settings_changed.emit()
 		for lang in ["en", "ta", "hi"]:
 			I18n.set_language(lang)
-			for m in Modules.all():
+			var games := []
+			for m in Modules.all():   # every game laid out at once; one wait serves them all
 				var top := Modules.levels(m.id).size()
 				var g: GameModule = Modules.instantiate(m.id)
-				g.setup(GameContext.create(m.id, false, App.module_theme(m.id), top))
+				var ch := GameContext.create(m.id, false, App.module_theme(m.id), top)
+				ch.rng.seed = hash(m.id + lang)   # the same puzzle on every run, here and in CI
+				g.setup(ch)
 				add_child(g)
 				g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
 				g.start()
-				for i in 40:   # until the first trial is laid out (about 0.7 s)
-					await get_tree().process_frame
+				games.append([m.id, top, g])
+			for i in 40:   # until the first trial is laid out (about 0.7 s)
+				await get_tree().process_frame
+			for e in games:
+				var g: GameModule = e[2]
 				var frame := g.prompt.get_combined_minimum_size().y + g.feedback.get_combined_minimum_size().y + Ui.s(16) * 2
 				var need := frame + _tallest(g.stage)
 				if scale == 1.0:
-					t.check(need <= Ui.PLAY_H, "%s [%s] level %d needs %d px of %d: it must fit without scrolling" % [m.id, lang, top, int(need), Ui.PLAY_H])
+					t.check(need <= Ui.PLAY_H, "%s [%s] level %d needs %d px of %d: it must fit without scrolling" % [e[0], lang, e[1], int(need), Ui.PLAY_H])
 				else:
-					t.check(frame < Ui.PLAY_H * 0.4, "%s [%s] at A++: heading and feedback leave room to play" % [m.id, lang])
+					t.check(frame < Ui.PLAY_H * 0.4, "%s [%s] at A++: heading and feedback leave room to play" % [e[0], lang])
 				g.queue_free()
+	Store.settings()["text_scale"] = was_scale
+	Bus.settings_changed.emit()
+	I18n.set_language(was_lang)
+	done.emit()
+
+
+## The games above are each measured on one puzzle. Plan the Errands is the one
+## whose size depends most on the puzzle (which places, which opening times, which
+## order rules), so it is measured on 24 puzzles at its hardest level, in each
+## language, at normal size (must fit a short phone) and at A++ (never wider).
+func test_plan_errands_fits_every_puzzle(t) -> void:
+	var was_lang := I18n.lang
+	var was_scale: float = Store.settings().get("text_scale", 1.0)
+	var id := "d6_plan_errands"
+	var top := Modules.levels(id).size()
+	var worst := {}
+	for scale in [1.0, 1.3]:
+		Store.settings()["text_scale"] = scale
+		Bus.settings_changed.emit()
+		for lang in ["en", "ta", "hi"]:
+			I18n.set_language(lang)
+			var games := []
+			for seed in 24:   # all 24 laid out side by side, so one wait serves them all
+				var g: GameModule = Modules.instantiate(id)
+				var c := GameContext.create(id, false, App.module_theme(id), top)
+				c.rng.seed = seed
+				g.setup(c)
+				add_child(g)
+				g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
+				g.start()
+				games.append(g)
+			for i in 40:
+				await get_tree().process_frame
+			var key := "%s@%.1f" % [lang, scale]
+			for g in games:
+				var w := 0.0
+				for k in g.stage.find_children("*", "Container", true, false):
+					if not k is ScrollContainer:
+						w = maxf(w, (k as Control).get_combined_minimum_size().x)
+				var frame: float = g.prompt.get_combined_minimum_size().y + g.feedback.get_combined_minimum_size().y + Ui.s(16) * 2
+				var h: float = frame + _tallest(g.stage)
+				worst[key] = Vector2(maxf(worst.get(key, Vector2.ZERO).x, w), maxf(worst.get(key, Vector2.ZERO).y, h))
+				g.queue_free()
+			var v: Vector2 = worst["%s@%.1f" % [lang, scale]]
+			t.check(v.x <= Ui.PLAY_W, "plan errands [%s] x%.1f: widest puzzle needs %d px of %d" % [lang, scale, int(v.x), Ui.PLAY_W])
+			if scale == 1.0:
+				t.check(v.y <= Ui.PLAY_H, "plan errands [%s]: tallest puzzle needs %d px of %d" % [lang, int(v.y), Ui.PLAY_H])
+	print("  plan errands, worst of 24 puzzles: ", worst)
 	Store.settings()["text_scale"] = was_scale
 	Bus.settings_changed.emit()
 	I18n.set_language(was_lang)

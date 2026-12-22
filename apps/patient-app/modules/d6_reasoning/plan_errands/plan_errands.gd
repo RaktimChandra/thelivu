@@ -27,6 +27,7 @@ var _plan: Array = []
 var _slots: Array = []
 var _pick_btns := {}
 var _info: VBoxContainer
+var _hours_lbls := {}
 var _check_btn: Button
 var _undo_btn: Button
 var _fails := 0
@@ -39,7 +40,7 @@ func _build() -> void:
 	_places = ctx.theme.get_value("places", [])
 	set_prompt("")
 	_title = prompt   # the shared heading row: same place and style in every game
-	_area = Ui.vbox(12)
+	_area = Ui.vbox(10)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	stage.add_child(_area)
 
@@ -70,12 +71,15 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	for c in _area.get_children():
 		c.queue_free()
 	_title.text = ctx.t("plan_title")
+	# The rules of the morning: when you leave, and any order rule. Each place's
+	# opening times are on its own card below, so every condition stays on screen
+	# (client: information always visible, so memory does not drive performance).
 	_info = Ui.vbox(4)
-	var info_card := Ui.card(Ui.PAPER, 16, 18, Ui.LINE)
+	var info_card := Ui.card(Ui.PAPER, 14, 18, Ui.LINE)
 	info_card.add_child(_info)
 	_area.add_child(info_card)
 	_fill_info()
-	var tl := Ui.vbox(6)   # five stops and their rules must fit a short phone
+	var tl := Ui.vbox(4)
 	_slots = []
 	for k in _puzzle.stops.size():
 		var row := Ui.hbox(10)
@@ -83,35 +87,32 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		tlab.custom_minimum_size.x = Ui.s(96)
 		tlab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(tlab)
-		var slot := Ui.label(ctx.t("empty_slot"), Ui.SIZE_M, Ui.MUTED, false)
+		var slot := Ui.label(ctx.t("empty_slot"), Ui.SIZE_S, Ui.MUTED, true)
 		slot.size_flags_horizontal = SIZE_EXPAND_FILL
-		slot.custom_minimum_size.y = Ui.s(64)
+		slot.custom_minimum_size.y = Ui.s(56)
 		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slot.add_theme_stylebox_override("normal", Ui.box(Ui.MIST, 14, Ui.LINE, 2, 10))
 		row.add_child(slot)
 		tl.add_child(row)
 		_slots.append(slot)
 	_area.add_child(tl)
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", Ui.s(10))
-	flow.add_theme_constant_override("v_separation", Ui.s(10))
-	flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	# One card per place: tap it to add the next stop. Two to a row (three when
+	# there are three), so the cards are even.
+	var n: int = _puzzle.stops.size()
+	var grid := GridContainer.new()
+	grid.columns = 3 if n == 3 else mini(n, 2)
+	grid.add_theme_constant_override("h_separation", Ui.s(10))
+	grid.add_theme_constant_override("v_separation", Ui.s(10))
 	_pick_btns = {}
+	_hours_lbls = {}
 	for idx in _puzzle.stops:
-		var b := Ui.button(_name(idx), "soft", Ui.SIZE_S, 84)
-		b.icon = ctx.theme.texture(str(_places[idx].id))
-		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", Ui.s(44))
-		b.autowrap_mode = TextServer.AUTOWRAP_OFF
-		b.custom_minimum_size.x = Ui.s(200)
-		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
-			b.add_theme_color_override(c, Color.WHITE)
-		b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
+		var b := _place_card(int(idx))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		b.pressed.connect(_on_pick.bind(int(idx)))
-		flow.add_child(b)
+		grid.add_child(b)
 		_pick_btns[int(idx)] = b
-	_area.add_child(flow)
+	_area.add_child(grid)
 	var row2 := Ui.hbox(12)
 	_undo_btn = Ui.button(I18n.t("common.undo"), "ghost", Ui.SIZE_M, 96, "back")
 	_check_btn = Ui.button(ctx.t("check_plan"), "primary", Ui.SIZE_M, 96, "check")
@@ -119,6 +120,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		row2.add_child(b)
+	_check_btn.size_flags_stretch_ratio = 1.6   # the longer label (Tamil, Hindi) keeps to one line
 	_undo_btn.pressed.connect(_on_undo)
 	_check_btn.pressed.connect(_on_check)
 	_area.add_child(row2)
@@ -141,22 +143,58 @@ func _fill_info() -> void:
 	for c in _info.get_children():
 		c.queue_free()
 	_info.add_child(Ui.label(ctx.t("rules", {"t": hour_label(START_H)}), Ui.SIZE_S, Ui.MUTED, true))
-	for idx in _puzzle.stops:
-		var r := Ui.hbox(10)
-		var t := TextureRect.new()
-		t.texture = ctx.theme.texture(str(_places[idx].id))
-		t.custom_minimum_size = Vector2(Ui.s(40), Ui.s(40))
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		r.add_child(t)
-		var n := Ui.label(_name(idx), Ui.SIZE_S, Ui.INK, true)
-		n.size_flags_horizontal = SIZE_EXPAND_FILL
-		r.add_child(n)
-		var restricted: bool = _puzzle.hours.has(idx)
-		r.add_child(Ui.label(_hours_text(idx), Ui.SIZE_S, Ui.TEAL_DARK if restricted else Ui.MUTED, restricted, HORIZONTAL_ALIGNMENT_RIGHT, false))
-		_info.add_child(r)
 	for dep in _puzzle.deps:
 		_info.add_child(Ui.label(ctx.t("before_rule", {"a": _name(dep[0]), "b": _name(dep[1])}), Ui.SIZE_S, Ui.TEAL_DARK, true))
+	for idx in _hours_lbls:
+		_show_hours(int(idx))
+
+
+## A place to tap: its picture, its name and its opening times, which stay readable
+## after it is placed (the card dims, the facts do not go away).
+func _place_card(idx: int) -> Button:
+	var b := Ui.button("", "soft", Ui.SIZE_S, 84)
+	var pad := MarginContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.mouse_filter = MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, Ui.s(10))
+	var r := Ui.hbox(10)
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	var t := TextureRect.new()
+	t.texture = ctx.theme.texture(str(_places[idx].id))
+	t.custom_minimum_size = Vector2(Ui.s(44), Ui.s(44))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
+	r.add_child(t)
+	var words := Ui.vbox(0)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(Ui.label(_name(idx), Ui.SIZE_S, Ui.INK, true))
+	var h := Ui.label("", Ui.SIZE_S, Ui.MUTED)
+	words.add_child(h)
+	r.add_child(words)
+	pad.add_child(r)
+	b.add_child(pad)
+	for c in pad.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = MOUSE_FILTER_IGNORE
+	# the button is as tall as its words (a long name or time wraps to a second line)
+	pad.minimum_size_changed.connect(func():
+		b.custom_minimum_size.y = maxf(Ui.s(84), pad.get_combined_minimum_size().y))
+	_hours_lbls[idx] = h
+	_show_hours(idx)
+	return b
+
+
+func _show_hours(idx: int) -> void:
+	var h: Label = _hours_lbls[idx]
+	var restricted: bool = _puzzle.hours.has(idx)
+	h.text = _hours_text(idx)
+	h.add_theme_color_override("font_color", Ui.TEAL_DARK if restricted else Ui.MUTED)
+	if Ui.body_bold and restricted:
+		h.add_theme_font_override("font", Ui.body_bold)
+	else:
+		h.remove_theme_font_override("font")
 
 
 func _refresh() -> void:
@@ -171,7 +209,9 @@ func _refresh() -> void:
 			s.add_theme_color_override("font_color", Ui.MUTED)
 			s.add_theme_stylebox_override("normal", Ui.box(Ui.MIST, 14, Ui.LINE, 2, 10))
 	for idx in _pick_btns:
-		_pick_btns[idx].disabled = idx in _plan
+		var placed: bool = idx in _plan
+		_pick_btns[idx].disabled = placed
+		_pick_btns[idx].modulate.a = 0.55 if placed else 1.0
 	_undo_btn.disabled = _plan.is_empty()
 	_check_btn.disabled = _plan.size() < _slots.size()
 
