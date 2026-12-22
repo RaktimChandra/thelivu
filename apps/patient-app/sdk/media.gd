@@ -10,14 +10,21 @@ const ALL_EXT := ["webp", "png", "jpg", "svg"]
 const MANIFEST := "res://assets/media/manifest.json"
 
 static var _manifest: Dictionary = {}
+## Pictures asked for and not found (a typo in a theme, a file not added): the
+## tests fail on any, so a patient never sees an empty space where a picture goes.
+static var missing: Array = []
 static var _loaded := false
 
 
-static func load_texture(base: String) -> Texture2D:
+## `optional`: a picture that may not exist yet, with a drawn stand-in (the face
+## photographs until a licensed set is chosen); not recorded as missing.
+static func load_texture(base: String, optional := false) -> Texture2D:
 	for ext in ALL_EXT:
 		var p := "%s.%s" % [base, ext]
 		if ResourceLoader.exists(p):
 			return load(p)
+	if not optional and not base in missing:
+		missing.append(base)
 	return null
 
 

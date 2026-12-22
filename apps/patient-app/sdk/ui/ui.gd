@@ -170,7 +170,11 @@ static func fit_button_text(b: Button) -> void:
 ## White line icon from res://assets/icons (tinted by the control that shows it).
 static func icon(name: String) -> Texture2D:
 	var p := "res://assets/icons/%s.svg" % name
-	return load(p) if ResourceLoader.exists(p) else null
+	if not ResourceLoader.exists(p):
+		if not p in Media.missing:
+			Media.missing.append(p)
+		return null
+	return load(p)
 
 
 ## The look of a box while a finger is on it: a little darker, with a teal edge.

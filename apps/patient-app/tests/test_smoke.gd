@@ -73,6 +73,7 @@ func test_every_module_completes(t) -> void:
 		t.check(r.trials >= 12, "%s result counted trials" % m.id)
 		holder.queue_free()
 	Engine.time_scale = 1.0
+	t.check(Media.missing.is_empty(), "every picture asked for while playing exists: missing %s" % str(Media.missing))
 	done.emit()
 
 

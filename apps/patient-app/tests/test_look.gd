@@ -6,7 +6,7 @@ extends Node
 
 signal done
 
-var _async := {"test_every_view_contrast_targets_and_press": true, "test_android_back_everywhere": true}
+var _async := {"test_every_view_contrast_targets_and_press": true, "test_android_back_everywhere": true, "test_every_game_runs_smoothly": true}
 
 const SCREENS := ["language", "signin", "home", "library", "progress", "settings", "safety",
 	"session_done", "readiness", "daily_life", "privacy", "credits"]
@@ -313,9 +313,49 @@ func test_every_view_contrast_targets_and_press(t) -> void:
 			await _settle()
 			look.call(m.id + " first trial", g)
 	print("  contrast: %d pieces of text checked" % checked)
+	t.check(Media.missing.is_empty(), "every picture and icon asked for exists: missing %s" % str(Media.missing))
 	t.check(checked > 750, "the check saw the app's text (%d)" % checked)
 	App.go("home")
 	await get_tree().process_frame
 	main.queue_free()
 	await get_tree().process_frame
+	done.emit()
+
+
+## Smoothness: each game plays itself at normal speed for 1.5 s (its first trial
+## laid out and running), and the real time between frames is measured. On this
+## machine a frame is about 7 ms; a hitch shows as a longer gap. Phones are several
+## times slower, so the budget here is well under the 16.7 ms of 60 frames a second.
+## (Godot's per-frame process-time monitor is not used: headless, it reported
+## 90 ms spikes in frames that took 8 ms.)
+func test_every_game_runs_smoothly(t) -> void:
+	Store.reset()
+	App.prepare_demo_profile("en")
+	var worst := ["", 0.0]
+	for m in Modules.all(true):
+		var g := Modules.instantiate(m.id)
+		var holder := Control.new()
+		holder.size = Vector2(720, 1100)
+		get_tree().root.add_child(holder)
+		holder.add_child(g)
+		g.setup(GameContext.create(m.id, false))
+		g.play_demo(holder)
+		await get_tree().process_frame
+		await get_tree().process_frame   # creating the game is the screen change, not play
+		var gaps: Array[float] = []
+		var t0 := Time.get_ticks_usec()
+		var start := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - start < 1500:
+			await get_tree().process_frame
+			var t1 := Time.get_ticks_usec()
+			gaps.append((t1 - t0) / 1000.0)
+			t0 = t1
+		gaps.sort()
+		var p99 := gaps[int(gaps.size() * 0.99)]
+		if gaps[-1] > worst[1]:
+			worst = [m.id, gaps[-1]]
+		t.check(p99 < 12.0 and gaps[-1] < 40.0, "%s: frames 99%% under %.1f ms, slowest %.1f ms (budget 12 and 40 here)" % [m.id, p99, gaps[-1]])
+		holder.queue_free()
+		await get_tree().process_frame
+	print("  smoothness: slowest frame %.1f ms (%s)" % [worst[1], worst[0]])
 	done.emit()

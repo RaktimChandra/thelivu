@@ -113,7 +113,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	var row := Ui.hbox(14)
 	var face_box := PanelContainer.new()
 	face_box.add_theme_stylebox_override("panel", Ui.box(Ui.MIST, 20, Color.TRANSPARENT, 0, 8))
-	var photo := Media.load_texture("res://assets/media/faces/%s_%s_%d" % [_item.face, "strong" if float(_item.face_intensity) > 0.6 else "subtle", ctx.rng.randi_range(1, 3)])
+	var photo := Media.load_texture("res://assets/media/faces/%s_%s_%d" % [_item.face, "strong" if float(_item.face_intensity) > 0.6 else "subtle", ctx.rng.randi_range(1, 3)], true)   # optional: a drawn face until the photo set is licensed
 	if photo:
 		var t := TextureRect.new()
 		t.texture = photo
