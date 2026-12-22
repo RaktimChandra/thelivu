@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import Login from "./Login";
+import { demoSession } from "../api/client";
+import { launchApi } from "../api/launch";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -20,5 +22,14 @@ describe("Demo sign-in", () => {
     fireEvent.change(pick, { target: { value: "platform_support" } });
     fireEvent.click(screen.getByText(/Explore as Owner · support/));
     expect(onSignIn.mock.calls[3][0]).toMatchObject({ role: "platform_support", clinicId: "" });
+  });
+});
+
+describe("Demo blinding", () => {
+  it("shows study arms to the clinic admin, who assigns them, and hides them from other clinic roles", async () => {
+    expect((await launchApi.access(demoSession("clinic_admin"))).study_arm).toBe(true);
+    for (const r of ["clinician", "clinic_viewer", "clinic_billing", "platform_support"] as const) {
+      expect((await launchApi.access(demoSession(r))).study_arm).toBe(false);
+    }
   });
 });

@@ -210,7 +210,9 @@ export const launchApi = {
     if (!s.demo) return call<Access>(s, "GET", "/v1/me/access");
     if (s.role === "platform_admin") return { study_arm: true, patient_names: demoOwnerNames };
     if (s.role === "platform_support") return { study_arm: false, patient_names: demoOwnerNames };
-    return { study_arm: demoUnblinded.has(s.userId ?? ""), patient_names: true };
+    // The demo's one user plays every role: unblinded as the clinic admin (who assigns
+    // arms), blinded as a clinician, viewer or billing (the usual set-up in a trial).
+    return { study_arm: s.role === "clinic_admin" && demoUnblinded.has(s.userId ?? ""), patient_names: true };
   },
   setOwnerNames: async (s: Session, on: boolean): Promise<void> => {
     if (s.demo) { demoOwnerNames = on; return; }
