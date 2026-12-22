@@ -35,7 +35,12 @@ Tick each line, or note what went wrong and on which screen:
 - [ ] **Reminder:** Settings, then a daily reminder for a minute from now; close the app; the reminder arrives. Some Xiaomi, Vivo and Oppo phones need "allow" for the app's battery use; the app explains how.
 - [ ] **Progress:** the Progress screen matches what you played.
 
-The clinic portal demo is a private web page with made-up data. Sign in as each role at the top: owner, clinic admin, clinician, viewer, billing. The full 69-check plan for the clinical team's phones is `docs/testing/PHONE-TEST-PLAN.md`.
+The clinic portal demo is a private web page with made-up data. Its sign-in screen offers:
+- **Explore with synthetic demo data:** a clinic admin;
+- **Demo as platform admin:** the owner, who sees all clinics;
+- **Or see it as:** a clinician, a viewer, clinic billing, owner support or owner billing.
+
+Try at least the owner, a clinician and a viewer. Each sees only what that kind of account may see. The full 69-check plan for the clinical team's phones is `docs/testing/PHONE-TEST-PLAN.md`.
 
 **Report a problem** with three things: the screen or game, what you did, and a screenshot. Every fix comes back as a new APK that installs over the old one.
 

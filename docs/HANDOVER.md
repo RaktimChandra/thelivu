@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.6 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.7 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.6` → **Create new tag: v0.4.6 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.6 (demo)`.
+2. **Choose a tag** → type `v0.4.7` → **Create new tag: v0.4.7 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.7 (demo)`.
 4. Description: paste the release notes from section L.
 5. **Attach binaries**: drag in `thelivu-demo-0.3.7.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.6 thelivu-demo-0.3.7.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.6 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.7 thelivu-demo-0.3.7.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.7 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,10 +187,16 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.4.6 (paste into the GitHub release)
+## L. Release notes for v0.4.7 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.6 (demo) · Android app 0.3.7 · API 2.20.0
+Thelivu 0.4.7 (demo) · Android app 0.3.7 · API 2.21.0
+
+New in 0.4.7:
+- Server set-up in one command (infra/production/setup.sh) and a create-owner command.
+- Research exports in whole-participant pages that say whether more follow (none cut off).
+- Portal demo: try every role (clinician, viewer, billing, owner support, owner billing).
+- Client handover pack (docs/CLIENT-HANDOVER.md) and study guide (docs/clinical/STUDY-GUIDE.md).
 
 New in 0.4.6:
 - Every button at least 48 dp; every tap shows a pressed state; answer cards tappable anywhere.

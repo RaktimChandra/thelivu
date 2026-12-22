@@ -100,7 +100,8 @@ function tokenSubject(token: string): string | undefined {
 
 /** Demo as a clinic admin so every clinic screen can be shown; data is synthetic. */
 export function demoSession(role: Session["role"] = "clinic_admin"): Session {
-  return { token: "demo", userId: "demo-me", role, name: "Dr. Demo (synthetic data)", clinicId: "demo", demo: true };
+  // Owner-side accounts belong to no clinic, as on the server.
+  return { token: "demo", userId: "demo-me", role, name: "Dr. Demo (synthetic data)", clinicId: role.startsWith("platform") ? "" : "demo", demo: true };
 }
 
 // Demo mode keeps changes in memory for the visit, so enrolment, staff and clinic

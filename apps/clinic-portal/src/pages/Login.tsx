@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { ApiError, demoSession, login } from "../api/client";
-import type { Session } from "../api/types";
+import type { Role, Session } from "../api/types";
+import { ROLE_LABEL } from "../lib/roles";
 import { ForgotPassword } from "./ResetPassword";
 
 // Demo-only builds (VITE_DEMO_ONLY=1, e.g. a shared preview) have no server: only the
@@ -8,6 +9,8 @@ import { ForgotPassword } from "./ResetPassword";
 const DEMO_ONLY = import.meta.env.VITE_DEMO_ONLY === "1";
 // Production builds (VITE_NO_DEMO=1) offer no synthetic-data mode: real clinic staff only.
 const NO_DEMO = import.meta.env.VITE_NO_DEMO === "1" && !DEMO_ONLY;
+// The demo's other roles, so a visitor can see exactly what each kind of account sees.
+const OTHER_DEMO_ROLES: Role[] = ["clinician", "clinic_viewer", "clinic_billing", "platform_support", "platform_billing"];
 
 export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session) => void; notice?: string }) {
   const [email, setEmail] = useState("");
@@ -17,6 +20,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [demoRole, setDemoRole] = useState<Role>("clinician");
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -56,6 +60,12 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
         {!NO_DEMO && <>
         <button type="button" className={DEMO_ONLY ? "btn" : "btn ghost"} onClick={() => onSignIn(demoSession())}>Explore with synthetic demo data</button>
         <button type="button" className="btn ghost" onClick={() => onSignIn(demoSession("platform_admin"))}>Demo as platform admin (all clinics)</button>
+        <div className="demo-role">
+          <label>Or see it as<select value={demoRole} onChange={(e) => setDemoRole(e.target.value as Role)}>
+            {OTHER_DEMO_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+          </select></label>
+          <button type="button" className="btn ghost" onClick={() => onSignIn(demoSession(demoRole))}>Explore as {ROLE_LABEL[demoRole]}</button>
+        </div>
         </>}
         {!DEMO_ONLY && <a className="linkish" href="./status">Is the service working? See its status</a>}
         <div className="sub" style={{ fontSize: 12.5 }}>For authorised clinic staff. Access is logged. Research use in the SRM MCH&amp;RC / SCARF study.</div>

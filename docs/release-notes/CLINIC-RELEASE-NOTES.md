@@ -2,6 +2,12 @@
 
 Written for clinic staff. The newest release is first. Your administrator may also receive these by email.
 
+## December 2026 (portal 0.4.7, API 2.21.0)
+
+- **Demo of every role.** The portal's demo sign-in has a new list, *Or see it as*, so anyone trying the demo can see exactly what a clinician, a viewer, clinic billing, owner support or owner billing sees.
+- **Research exports never stop part-way.** A large export now comes in pages of whole participants, and each page says whether more follow. Before, an export that reached its row limit stopped in the middle of a participant without saying so. *For research teams:* see the REDCap guide.
+- **Server set-up in one command** for the team that runs Thelivu (no change for clinics).
+
 ## December 2026 (portal 0.4.6, app 0.3.7)
 
 **Patient app 0.3.7**
