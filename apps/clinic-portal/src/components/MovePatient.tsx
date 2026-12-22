@@ -11,7 +11,12 @@ export function MovePatient({ session, patient, onMoved }: { session: Session; p
   const [to, setTo] = useState("");
   const [why, setWhy] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { api.clinics(session).then((c) => setClinics(c.filter((x) => x.status === "active" && x.id !== patient.clinic_id))).catch(() => undefined); }, [session, patient.clinic_id]);
+  // Only the platform admin may list clinics (or move a patient): nobody else asks,
+  // so a clinician's patient page makes no request the server would refuse.
+  useEffect(() => {
+    if (session.role !== "platform_admin") return;
+    api.clinics(session).then((c) => setClinics(c.filter((x) => x.status === "active" && x.id !== patient.clinic_id))).catch(() => undefined);
+  }, [session, patient.clinic_id]);
   if (session.role !== "platform_admin" || clinics.length === 0) return null;
   const move = async (e: FormEvent) => {
     e.preventDefault();

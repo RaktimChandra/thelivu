@@ -1,6 +1,7 @@
 // Everything that happened for one patient, newest first: training sessions and
 // games, strategy and everyday-practice answers, comfort checks, "not feeling well"
 // presses, consent and notice changes, difficulty overrides and staff actions.
+import { alertWhere } from "../lib/alertWhere";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { MODULES, type ActivityItem, type Session } from "../api/types";
@@ -51,7 +52,7 @@ export function describe(a: ActivityItem): string {
     case "readiness": return "Comfort check done (text size, hearing, tapping speed)";
     case "break_offer": return `Offered a break${d.accepted != null ? `: ${d.accepted ? "took it" : "carried on"}` : ""}`;
     case "hint": return `${modName(a.module_id)}: asked for a hint`;
-    case "alert": return `Pressed "I'm not feeling well"${d.context ? ` (${d.context})` : ""}${d.acknowledged_at ? ", acknowledged" : ", not yet acknowledged"}`;
+    case "alert": return `Pressed "I'm not feeling well"${d.context ? ` (${alertWhere(String(d.context))})` : ""}${d.acknowledged_at ? ", acknowledged" : ", not yet acknowledged"}`;
     case "consent": return `Consent for ${PURPOSE[d.purpose] ?? d.purpose}: ${d.granted ? "granted" : "withdrawn"} (${d.method === "app" ? "patient's choice in the app" : `form ${d.version}`}${d.given_by === "representative" ? ", by representative" : ""})`;
     case "legal": {
       const c = d.choices as Record<string, boolean> | undefined;

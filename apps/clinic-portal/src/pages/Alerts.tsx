@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { Alert, ClinicSettings, Session } from "../api/types";
 import { ago } from "../lib/format";
 import PerfRuleSetting from "../components/PerfRuleSetting";
+import { alertWhere } from "../lib/alertWhere";
 
 const KIND: Record<string, string> = {
   not_well: "Not feeling well",
@@ -95,7 +96,7 @@ export default function Alerts({ session }: { session: Session }) {
                 <td>{ago(a.created_at)}{(a.escalation_level ?? 0) > 0 &&
                   <span className="pill warn" style={{ marginLeft: 8 }} title={a.escalation_level === 2 ? "Emailed to the clinic's administrators and to the owner" : "Emailed to the clinic's administrators"}>
                     {a.escalation_level === 2 ? "escalated to owner" : "escalated"}</span>}</td>
-                <td className="mono">{a.context || "–"}</td>
+                <td>{alertWhere(a.context)}</td>
                 <td style={{ width: "45%" }}>
                   {canAck && open !== a.id && <button className="btn ghost sm" onClick={() => { setOpen(a.id); setNote(""); setMsg(""); }}>Record follow-up</button>}
                   {open === a.id && (
@@ -119,3 +120,5 @@ export default function Alerts({ session }: { session: Session }) {
     </>
   );
 }
+
+export { alertWhere };

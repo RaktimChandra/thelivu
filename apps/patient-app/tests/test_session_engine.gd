@@ -92,3 +92,26 @@ func test_home_ring_matches_done(t) -> void:
 	t.check(is_equal_approx(home.today_progress({"minutes": 4.0, "games": 1, "complete": false}, s), 1.0 / 3.0), "1 of 3 games: a third")
 	t.check(is_equal_approx(home.today_progress({"minutes": 30.0, "games": 1, "complete": false}, s), 30.0 / 45.0), "30 of 45 min: two thirds")
 	t.check(is_equal_approx(home.today_progress({}, s), 0.0), "nothing yet: empty")
+
+
+## A day split into two sessions (the app was closed between games) is reported to
+## the clinic as complete, as Home tells the patient: the session that completes
+## the day carries the flag.
+func test_split_day_reports_complete(t) -> void:
+	Store.reset()
+	Telemetry.new_session()
+	var first := Telemetry.session_id
+	Store.day()["games"] = 1
+	Store.day()["complete"] = false
+	App._count_in_session(2.0, "attention")
+	t.check(not bool(Store.get_value("sessions_out", {})[first].complete), "1 game: not complete")
+	Telemetry.new_session()   # the app was closed and opened again
+	var second := Telemetry.session_id
+	Store.day()["games"] = 3
+	Store.day()["complete"] = true
+	App._count_in_session(1.0, "speed")
+	App._count_in_session(1.0, "speed")
+	var out: Dictionary = Store.get_value("sessions_out", {})
+	t.eq(int(out[second].games), 2, "the second session holds its own two games")
+	t.check(bool(out[second].complete), "the session that completed the day is complete")
+	Store.reset()

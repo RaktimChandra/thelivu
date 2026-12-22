@@ -104,3 +104,18 @@ func TestComposeWithAttachment(t *testing.T) {
 		t.Fatal("header injection through a file name is refused")
 	}
 }
+
+// The alert email says where the patient was in words, not the app's codes.
+func TestAlertPlaceInWords(t *testing.T) {
+	for in, want := range map[string]string{
+		"home": "the home screen", "rest": "a break between games",
+		"game:d1_watch_the_door": "during a game (d1_watch_the_door)", "": "", "other": "other",
+	} {
+		if got := AlertPlace(in); got != want {
+			t.Errorf("AlertPlace(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if _, body := AlertEmail("MEE-0412-K7", "game:d2_sort_deliveries", "https://p.in"); !strings.Contains(body, "Where in the app: during a game (d2_sort_deliveries)") {
+		t.Fatal(body)
+	}
+}

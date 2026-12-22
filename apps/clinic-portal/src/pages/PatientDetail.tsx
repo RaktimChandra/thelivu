@@ -68,14 +68,14 @@ export default function PatientDetail({ session }: { session: Session }) {
         </div>
       </div>
       <div className="cards">
-        <Stat k="Days trained" v={`${d.length} / ${days}`} n={`${d.filter((x) => x.complete).length} complete sessions (≥30 min)`} />
+        <Stat k="Days trained" v={`${d.length} / ${days}`} n={`${d.filter((x) => x.complete).length} complete days (30 min or 3 games)`} />
         <Stat k="Minutes trained" v={Math.round(sum((x) => x.minutes))} n={`${Math.round(sum((x) => x.minutes) / Math.max(1, d.length))} min per training day`} />
         <Stat k="Accuracy (recent)" v={pct(avg(last, (x) => x.accuracy))} n={`from ${pct(avg(first, (x) => x.accuracy))} at the start`} />
         <Stat k="Typical response time" v={secs(rtLast)} n={rtFirst && rtLast ? `${Math.round((1 - rtLast / rtFirst) * 100)}% faster than at the start` : ""} />
       </div>
       <div className="grid2">
         <div className="card chart-card">
-          <h3>Daily training time</h3><p className="sub">Minutes per day (R3, R13). Dark bars meet the 30-minute completion rule.</p>
+          <h3>Daily training time</h3><p className="sub">Minutes per day (R3, R13). Dark bars are complete days: 30 minutes or 3 games, the same rule the app uses to tell the patient "done".</p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={daily} margin={{ left: -18, right: 8 }}>
               <CartesianGrid stroke={C.line} vertical={false} />

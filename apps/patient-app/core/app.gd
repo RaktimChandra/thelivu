@@ -245,7 +245,11 @@ func _count_in_session(minutes: float, domain: String) -> void:
 	rec["games"] = int(rec.games) + 1
 	rec["ended_at"] = now
 	var s := Store.settings()
-	rec["complete"] = float(rec.minutes) >= float(s.complete_min_minutes) or int(rec.games) >= int(s.complete_min_games)
+	# Complete when today's practice is complete as of this session: a day split
+	# into two sessions (the app was closed between games) still reports as complete,
+	# as the patient was told on Home, and the clinic's count matches it.
+	rec["complete"] = float(rec.minutes) >= float(s.complete_min_minutes) or int(rec.games) >= int(s.complete_min_games) \
+		or bool(Store.day().get("complete", false))
 	rec["dirty"] = true
 	all[Telemetry.session_id] = rec
 	Store.set_value("sessions_out", all, false)

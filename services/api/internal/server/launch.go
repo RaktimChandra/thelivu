@@ -215,7 +215,7 @@ func (s *Server) putNotifications(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-var safeContext = regexp.MustCompile(`[^a-z0-9_ -]`)
+var safeContext = regexp.MustCompile(`[^a-z0-9_: -]`)
 
 // queueAlertEmail is called in the transaction that inserted a patient's alert.
 func queueAlertEmail(r *http.Request, tx pgx.Tx, p auth.Principal, context, portal string) error {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import Alerts from "./Alerts";
+import Alerts, { alertWhere } from "./Alerts";
 import { api, demoSession } from "../api/client";
 import type { Alert } from "../api/types";
 
@@ -29,5 +29,16 @@ describe("Alerts page", () => {
     await waitFor(() => expect(screen.getByText("No open alerts.")).toBeTruthy());
     await act(async () => { vi.advanceTimersByTime(61_000); });
     await waitFor(() => expect(screen.getByText("Patient 9")).toBeTruthy());
+  });
+});
+
+describe("where in the app", () => {
+  it("says where the patient was in words, not codes", () => {
+    expect(alertWhere("game:d1_watch_the_door")).toBe('During "Watch the Door, Listen for Your Name"');
+    expect(alertWhere("home")).toBe("Home screen");
+    expect(alertWhere("rest")).toBe("Break between games");
+    expect(alertWhere("game:x_unknown")).toBe('During "x_unknown"');
+    expect(alertWhere("last played 2026-12-20")).toBe("last played 2026-12-20");
+    expect(alertWhere("")).toBe("–");
   });
 });

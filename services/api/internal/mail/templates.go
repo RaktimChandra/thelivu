@@ -25,10 +25,25 @@ If you did not ask for this, ignore this email: your password stays as it is. If
 	return
 }
 
+// AlertPlace says in words where in the app a patient pressed "I'm not feeling well":
+// the app sends "home", "rest" or "game:<module id>".
+func AlertPlace(context string) string {
+	c := strings.TrimSpace(context)
+	switch {
+	case c == "home":
+		return "the home screen"
+	case c == "rest":
+		return "a break between games"
+	case strings.HasPrefix(c, "game:"):
+		return "during a game (" + strings.TrimPrefix(c, "game:") + ")"
+	}
+	return c
+}
+
 func AlertEmail(thelivuID, context, portal string) (subject, body string) {
 	subject = "Thelivu alert: a patient pressed \"I'm not feeling well\""
 	extra := ""
-	if c := strings.TrimSpace(context); c != "" {
+	if c := AlertPlace(context); c != "" {
 		extra = "\nWhere in the app: " + c + "\n"
 	}
 	body = fmt.Sprintf(`Patient %s pressed "I'm not feeling well" in the Thelivu app.
