@@ -6,7 +6,7 @@ extends Node
 
 signal done
 
-var _async := {"test_every_view_contrast_targets_and_press": true, "test_android_back_everywhere": true, "test_every_game_runs_smoothly": true, "test_no_text_spills_in_tamil_or_hindi": true}
+var _async := {"test_keyboard_never_covers_the_field": true, "test_every_view_contrast_targets_and_press": true, "test_android_back_everywhere": true, "test_every_game_runs_smoothly": true, "test_no_text_spills_in_tamil_or_hindi": true}
 
 const SCREENS := ["language", "signin", "home", "library", "progress", "settings", "safety",
 	"session_done", "readiness", "daily_life", "privacy", "credits"]
@@ -639,3 +639,68 @@ func test_no_text_spills_in_tamil_or_hindi(t) -> void:
 	await get_tree().process_frame
 	get_window().size = was_window
 	done.emit()
+
+
+## Android's keyboard covers the bottom of the screen and Godot does not move the
+## page for it. On a short phone (720 x 1280) at the largest text, with a keyboard
+## as tall as half the screen, the field being typed in stays above the keyboard;
+## Enter in the ID field goes on to the PIN; the page is whole again once the
+## keyboard closes.
+func test_keyboard_never_covers_the_field(t) -> void:
+	var was_window := get_window().size
+	get_window().size = Vector2i(720, 1280)
+	Store.reset()
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle(0.2)
+	Store.settings()["text_scale"] = 1.3
+	Bus.settings_changed.emit()
+	App.go("signin")
+	await _settle(0.2)
+	var s: Screen = main._current
+	var fields: Array = s.find_children("*", "LineEdit", true, false)
+	t.eq(fields.size(), 2, "sign-in has the ID and PIN fields")
+	if fields.size() == 2:
+		var view_h := get_viewport().get_visible_rect().size.y
+		var kb := view_h * 0.5
+		Screen.keyboard_override = kb
+		Screen.keyboard_up_override = 1
+		for f: LineEdit in fields:
+			f.grab_focus()
+			for i in 4:
+				await get_tree().process_frame
+			var r := f.get_global_rect()
+			t.check(r.end.y <= view_h - kb + 1.0, "%s field is above the keyboard (bottom %.0f, keyboard from %.0f)" % ["PIN" if f.secret else "ID", r.end.y, view_h - kb])
+		fields[0].grab_focus()
+		fields[0].text_submitted.emit("ABC-0412-K7")
+		await get_tree().process_frame
+		t.check(fields[1].has_focus(), "Enter in the ID field moves to the PIN")
+		Screen.keyboard_override = 0.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		t.check(s._kb_pad == null or s._kb_pad.custom_minimum_size.y == 0.0, "the page is whole again when the keyboard closes")
+		# Godot 4.5 on many phones shrinks the window above the keyboard instead:
+		# no padding then, text keeps its size (the canvas stays 720 wide), and the
+		# field typed in is still scrolled into view.
+		Screen.keyboard_override = 0.0
+		Screen.keyboard_up_override = 1
+		var was := get_window().size
+		fields[1].grab_focus()
+		get_window().size = Vector2i(720, 640)
+		for i in 5:
+			await get_tree().process_frame
+		var r2: Rect2 = fields[1].get_global_rect()
+		t.check(r2.end.y <= get_viewport().get_visible_rect().size.y + 1.0, "PIN field in view when the window shrinks for the keyboard (bottom %.0f of %.0f)" % [r2.end.y, get_viewport().get_visible_rect().size.y])
+		t.check(s._kb_pad == null or s._kb_pad.custom_minimum_size.y == 0.0, "no second gap when the window already shrank")
+		t.eq(int(get_viewport().get_visible_rect().size.x), 720, "text keeps its size while typing: the canvas stays 720 wide")
+		Screen.keyboard_up_override = 0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		t.eq(get_window().content_scale_size, Vector2i(720, 1280), "normal scaling again when the keyboard closes")
+		get_window().size = was
+	Screen.keyboard_override = -1.0
+	Screen.keyboard_up_override = -1
+	main.queue_free()
+	Store.reset()
+	get_window().size = was_window
+	await get_tree().process_frame

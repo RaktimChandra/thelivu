@@ -10,6 +10,22 @@ var body: VBoxContainer
 var title_label: Label
 var _page_root: VBoxContainer
 var _page_scroll: ScrollContainer
+## Empty space at the bottom of the page as tall as the on-screen keyboard, so the
+## page (and its footer or tabs) ends above the keyboard instead of under it.
+var _kb_pad: Control
+var _kb_shown := 0.0
+var _kb_focus: Control
+var _kb_view_h := 0.0
+## Tests stand in for the keyboard with these; -1 reads the real one.
+static var keyboard_override := -1.0     # how much of the window it covers (canvas units)
+static var keyboard_up_override := -1    # 1 up, 0 down
+
+
+## Whether Android's on-screen keyboard is open.
+static func keyboard_is_up() -> bool:
+	if keyboard_up_override >= 0:
+		return keyboard_up_override == 1
+	return DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0
 
 
 func build() -> void:
@@ -66,6 +82,61 @@ func page(title_text := "", back := false, tabs := false) -> VBoxContainer:
 	if tabs:
 		root.add_child(_tab_bar())
 	return body
+
+
+## How much of the page the on-screen keyboard covers, in canvas units (the app
+## draws on a 720-wide canvas scaled to the phone; the keyboard reports physical
+## pixels). 0 when hidden. Godot 4.5 already shrinks its window above the keyboard
+## on many phones (adjustResize; changed in 4.6), so only the part of the keyboard
+## that still overlaps the window counts, or the page would leave a second,
+## keyboard-high gap.
+func keyboard_height() -> float:
+	if keyboard_override >= 0.0:
+		return keyboard_override
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	var px := DisplayServer.virtual_keyboard_get_height()
+	var win := DisplayServer.window_get_size().y
+	if px <= 0 or win <= 0:
+		return 0.0
+	var overlap := px - (DisplayServer.screen_get_size().y - win)   # what the window does not already leave free
+	if overlap <= 0:
+		return 0.0
+	return (overlap * get_viewport().get_visible_rect().size.y / float(win)) + Ui.s(24)   # and air above it
+
+
+## Where the keyboard still covers the window, a field low on the page (the PIN,
+## the server address) would be typed into blind. While a text field has focus and
+## the keyboard is up, the page stops above the keyboard, and the field is
+## scrolled into view either way (a shrunken window can also hide it).
+func _process(_delta: float) -> void:
+	if _page_root == null:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var typing := focus is LineEdit or focus is TextEdit
+	var h := keyboard_height() if typing else 0.0
+	var view_h := get_viewport().get_visible_rect().size.y
+	var changed := (typing and focus != _kb_focus) or not is_equal_approx(view_h, _kb_view_h) or not is_equal_approx(h, _kb_shown)
+	_kb_focus = focus if typing else null
+	_kb_view_h = view_h
+	if not changed:
+		return
+	if not is_equal_approx(h, _kb_shown):
+		_kb_shown = h
+		if _kb_pad == null:
+			_kb_pad = Control.new()
+			_kb_pad.mouse_filter = MOUSE_FILTER_IGNORE
+			_page_root.add_child(_kb_pad)
+		_page_root.move_child(_kb_pad, -1)
+		_kb_pad.custom_minimum_size.y = h
+	if typing and _page_scroll != null and _page_scroll.is_ancestor_of(focus):
+		_reveal.call_deferred(focus)
+
+
+func _reveal(c: Control) -> void:
+	await get_tree().process_frame   # the page has to shrink first
+	if is_instance_valid(c) and is_instance_valid(_page_scroll) and _page_scroll.is_ancestor_of(c):
+		_page_scroll.ensure_control_visible(c)
 
 
 ## A strip under the scrolling body that never scrolls away: for the one action the

@@ -28,6 +28,7 @@ func build() -> void:
 	_go = Ui.button(I18n.t("signin.go"), "primary", Ui.SIZE_L, 112)
 	_go.pressed.connect(_submit)
 	_pin.text_submitted.connect(func(_t): _submit())
+	_id.text_submitted.connect(func(_t): _pin.grab_focus())   # the keyboard's Enter goes on to the PIN
 	b.add_child(_go)
 	if not Api.online_enabled():   # offline demo build only; clinic builds check the ID with the server
 		var hint := Ui.card(Ui.TURMERIC_SOFT, 22, 18, Color.TRANSPARENT)

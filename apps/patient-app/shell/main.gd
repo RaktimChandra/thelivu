@@ -171,6 +171,7 @@ func _pass_if_scrolled(c: Control) -> void:
 
 
 func _process(_delta: float) -> void:
+	_keep_size_while_typing()
 	var now := Time.get_ticks_msec()
 	var alive: Array[WeakRef] = []
 	for w in _scrolls:
@@ -184,6 +185,26 @@ func _process(_delta: float) -> void:
 			_glide_until_ms = now + GLIDE_GRACE_MS
 		_scroll_last[id] = v
 	_scrolls = alive
+
+
+## The app scales a 720 x 1280 design canvas to the phone and lets the height
+## follow ("expand"). Godot 4.5 shrinks its window above Android's keyboard on many
+## phones; a window shorter than 720 x 1280's shape would then be scaled by its
+## height, drawing everything about a third smaller while the patient types. While
+## the keyboard is up the design height follows the window, so the scale stays the
+## width's: text keeps its size and the page is just shorter. On a phone whose
+## window does not shrink, nothing changes.
+const DESIGN := Vector2i(720, 1280)
+
+
+func _keep_size_while_typing() -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	var want := DESIGN
+	var win := get_window().size
+	if (f is LineEdit or f is TextEdit) and Screen.keyboard_is_up() and win.x > 0:
+		want.y = clampi(int(win.y * DESIGN.x / float(win.x)), 320, DESIGN.y)
+	if get_window().content_scale_size != want:
+		get_window().content_scale_size = want
 
 
 ## If a page is gliding, stop it and say so (the press that stopped it goes no further).
