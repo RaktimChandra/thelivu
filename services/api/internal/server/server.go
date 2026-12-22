@@ -393,11 +393,14 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := auth.Principal{Subject: uid, Role: role, MFA: mfa}
+	clinicName := ""
 	if clinic != nil {
 		p.ClinicID = *clinic
-		// The clinic requires two-factor of all its staff (GAP G-107, migration 0026).
+		// The clinic requires two-factor of all its staff (GAP G-107, migration 0026);
+		// its name is shown in the portal, so staff always see which clinic they are in.
 		if err := s.db.Tx(r.Context(), db.System, func(tx pgx.Tx) error {
-			return tx.QueryRow(r.Context(), `select clinic_requires_2fa($1)`, *clinic).Scan(&p.MFARequired)
+			return tx.QueryRow(r.Context(), `select clinic_requires_2fa($1), clinic_display_name($1)`, *clinic).
+				Scan(&p.MFARequired, &clinicName)
 		}); err != nil {
 			s.fail(w, r, err)
 			return
@@ -409,7 +412,7 @@ func (s *Server) staffLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.recordSignIn(r, uid, mfa)
-	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "name": name,
+	httpx.JSON(w, 200, map[string]any{"access_token": tok, "role": role, "clinic_id": p.ClinicID, "clinic_name": clinicName, "name": name,
 		"two_factor": sealed != nil, "two_factor_required": s.mustUse2FA(p) && !mfa})
 }
 

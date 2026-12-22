@@ -94,7 +94,7 @@ export async function login(email: string, password: string, otp = ""): Promise<
   }
   const j = await res.json();
   return { token: j.access_token, userId: tokenSubject(j.access_token), role: j.role, name: j.name, clinicId: j.clinic_id, demo: false,
-    needsTwoFactor: !!j.two_factor_required, email: email.trim().toLowerCase() };
+    needsTwoFactor: !!j.two_factor_required, email: email.trim().toLowerCase(), clinicName: j.clinic_name || undefined };
 }
 
 /** The signed-in user's id, read from the token body (the server verifies it; this is display only). */
@@ -110,7 +110,9 @@ function tokenSubject(token: string): string | undefined {
 /** Demo as a clinic admin so every clinic screen can be shown; data is synthetic. */
 export function demoSession(role: Session["role"] = "clinic_admin"): Session {
   // Owner-side accounts belong to no clinic, as on the server.
-  return { token: "demo", userId: "demo-me", role, name: "Dr. Demo (synthetic data)", clinicId: role.startsWith("platform") ? "" : "demo", demo: true };
+  const own = !role.startsWith("platform");
+  return { token: "demo", userId: "demo-me", role, name: "Dr. Demo (synthetic data)", clinicId: own ? "demo" : "", demo: true,
+    clinicName: own ? "SRM MCH&RC Psychiatry (demo)" : undefined };
 }
 
 // Demo mode keeps changes in memory for the visit, so enrolment, staff and clinic

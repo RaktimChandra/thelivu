@@ -81,6 +81,7 @@ paths:
                   name: {type: string}
                   two_factor: {type: boolean, description: two-factor sign-in is on for this account}
                   two_factor_required: {type: boolean, description: an admin must set up two-factor before using other endpoints}
+                  clinic_name: {type: string, description: "the clinic's name, shown in the portal (empty for the owner's team)"}
         '401': {$ref: '#/components/responses/Problem'}
   /v1/auth/staff/2fa:
     get:

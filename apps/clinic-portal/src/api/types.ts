@@ -13,6 +13,8 @@ export interface Session {
   needsTwoFactor?: boolean;
   /** The address this person signed in with (shown on My account). */
   email?: string;
+  /** The clinic's name, shown in the menu (none for the owner's team). */
+  clinicName?: string;
 }
 
 export interface PatientSummary {

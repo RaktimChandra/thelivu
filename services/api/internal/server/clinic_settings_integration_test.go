@@ -87,6 +87,15 @@ func TestIntegrationClinicSettings(t *testing.T) {
 	}
 	admA, admB, doc, root := tokenOf("a@srm.test"), tokenOf("b@other.test"), tokenOf("doc@srm.test"), tokenOf("root@thelivu.test")
 
+	t.Run("sign-in names the clinic, so staff see which clinic they are in", func(t *testing.T) {
+		for email, want := range map[string]string{"a@srm.test": "SRM MCH&RC", "b@other.test": "Other Clinic", "root@thelivu.test": ""} {
+			code, out := call("POST", "/v1/auth/staff/login", "", map[string]string{"email": email, "password": "correct horse battery"})
+			if code != 200 || out["clinic_name"] != want {
+				t.Errorf("%s: %d clinic_name %v, want %q", email, code, out["clinic_name"], want)
+			}
+		}
+	})
+
 	t.Run("each clinic sets its own missed-days alert", func(t *testing.T) {
 		code, out := call("GET", "/v1/clinic/settings", admA, nil)
 		if code != 200 || out["missed_days"] != nil || out["default_missed_days"].(float64) != 0 {

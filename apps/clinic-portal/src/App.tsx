@@ -92,7 +92,7 @@ export default function App() {
         </nav>
         <div className="who">
           {session.name}<br />
-          <span>{ROLE_LABEL[session.role]}</span><br />
+          <span>{ROLE_LABEL[session.role]}{session.clinicName && <> · <b className="who-clinic">{session.clinicName}</b></>}</span><br />
           <button onClick={signOut}>Sign out</button>
         </div>
       </aside>
