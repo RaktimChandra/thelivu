@@ -2,6 +2,22 @@
 
 Written for clinic staff. The newest release is first. Your administrator may also receive these by email.
 
+## December 2026 (portal 0.4.5, app 0.3.6)
+
+**Patient app 0.3.6**
+- **Plan the Errands is easier to read.** Each place is now one card with its picture, its name and its opening hours; tap the card to add it to the plan. Before, every place was listed twice. The hours stay on the card after the place is used. Everything fits on a small phone in Tamil and Hindi, and long Tamil words are never broken in the middle.
+- **Every game checked on small phones.** Each game is now measured automatically on four different puzzles, in English, Tamil and Hindi, at normal and largest text size. Nothing is wider than the screen, and at normal text size nothing needs scrolling.
+- **Settings paths** in the "no voice" message ("Settings › Accessibility › Text-to-speech") use a character the app's own font has.
+
+**Clinic portal 0.4.5**
+- **Works on tablets and phones.** The menu becomes a bar across the top, the page you are on stays in view, and "Sign out" is always there. Nothing is wider than the screen; wide tables scroll inside their box.
+- **More roles.** The service owner can add *support* and *billing* staff for the owner's side, and a clinic can add a *viewer* (sees everything in the clinic, changes nothing) and a *billing* person (invoices only). Each role sees only what it needs: for example, support staff do not see invoice amounts.
+- **Owner trends:** patients, minutes trained and revenue month by month.
+- **REDCap export** for research teams who use REDCap, with its data dictionary.
+- **Status page** (linked from the sign-in page) that shows whether the service is up.
+- **Alert emails follow need-to-know access:** if your clinic uses it, alert emails go only to staff who may see that patient.
+- The **overdue-invoice reminder** no longer asks you to reply to an address that is not read; it says to send the payment reference to your Thelivu contact.
+
 ## December 2026 (portal 0.4.4, app 0.3.5)
 
 **Patient app 0.3.5**

@@ -1,6 +1,6 @@
 # THL-STATUS-001 · An honest status of Thelivu
 
-Written 11 December 2026, after release 0.4.3, and updated 22 December after 0.4.4 (app 0.3.5), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
+Written 11 December 2026, after release 0.4.3, and updated 22 December after 0.4.5 (app 0.3.6), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
 
 ## The one-paragraph truth
 
@@ -12,11 +12,11 @@ Thelivu is a **well-tested prototype, not yet a product anyone may use with real
 |---|---|
 | "1,000 of 1,000 checks passed with 10,000 patients" | A program pretending to be 10,000 patients, on **one machine** with the database, API and load generator side by side, with no real network, no real phones and no flaky mobile data. It proves the design scales and the database rules hold. It does not prove how it feels on a ₹7,000 phone on 3G in Madurai. |
 | "UAT 15 of 15" | Scripts written by the same team that wrote the software, in headless Chrome only. Not Safari, not Firefox, not a hospital's old Windows PC. **Real acceptance testing by clinicians has not happened** (G-191). |
-| "App 61 of 61 tests" | Headless Godot on a Linux server. **Never run on a physical Android phone by us** (G-001). The phone test plan (76 checks) is written and waiting for someone with phones. |
+| "App 85 of 85 tests" | Headless Godot on a Linux server. The size tests lay out every game on four puzzles in three languages at two text sizes, but measure Godot's layout, not a phone's screen. **Never run on a physical Android phone by us** (G-001). The phone test plan (76 checks) is written and waiting for someone with phones. |
 | "Production smoke test passes" | A full production stack in CI with self-signed certificates for `localhost`. **No real server, domain or certificate has ever existed** (G-181). |
 | "Emails are sent" | To a log file. **No email has ever left this system to a real inbox** (G-197). Gmail and Outlook spam filters are untested. |
 | "Encrypted backups, restore tested" | Tested on a copy of the test database and in CI. The monthly drill on a real server has never run. |
-| "Security: 409 black-box checks, RLS everywhere" | Our own tests of our own code. **No independent penetration test** (G-105). The 40+ privileged database functions have not been reviewed by a second person (G-106). |
+| "Security: 495 black-box checks, RLS everywhere" | Our own tests of our own code. **No independent penetration test** (G-105). The 40+ privileged database functions have not been reviewed by a second person (G-106). |
 
 ## Must be done before the first real patient (P0), and who does it
 
@@ -55,9 +55,12 @@ These are honest defects or shortcuts, not missing features:
 - **One server is a single point of failure.** No second instance, no read replica, no second region (G-036, G-037, G-040). A VM failure means downtime until it is rebuilt from backup (target: under 4 hours, never practised).
 - **Pre-0.3.4 apps cannot be told to update**: they do not send their version. Only the demo APKs are affected, and none is with patients.
 - **The clock correction trusts the phone's own clock header.** A tampered app could shift its own patient's times. It cannot touch anyone else's data.
-- **The design audit of 0.3.5 used the web build** at phone sizes. Android draws text with its own engine; the phone test plan (G-001) is still the real check.
+- **The design audit of 0.3.5 and 0.3.6 used the web build and headless layout** at phone sizes. Android draws text with its own engine; the phone test plan (G-001) is still the real check. This round showed how fragile measurement is: the same Tamil text measured differently on two machines until a font-fallback defect in the tests was found.
+- **The four new staff roles** (clinic viewer, clinic billing, owner support, owner billing) are tested automatically (26 route cases, database refusals, a portal audit of every page per role) but no real person in those jobs has used them.
+- **The portal audit is automated** (axe, WCAG 2.1 A/AA, 130 pages). Automated checks find roughly a third of accessibility problems; a person using a screen reader has not tried the portal (G-084).
+- **/metrics is reachable from the internet**, protected by a long token. Moving it to a private network is better once the server exists.
 
-Fixed since this page was first written: crash and error reports (G-006, G-083), audit noise from repeated views (G-066), secrets in files and key rotation without signing everyone out (G-042–G-044), a sign-in limit shared by all servers (G-045), a re-identification check on research exports (G-116), alert emails that follow need-to-know access (G-075, migration 0033).
+Fixed since this page was first written: crash and error reports (G-006, G-083), audit noise from repeated views (G-066), secrets in files and key rotation without signing everyone out (G-042–G-044), a sign-in limit shared by all servers (G-045), a re-identification check on research exports (G-116), alert emails that follow need-to-know access (G-075, migration 0033), the portal on phones and tablets (G-081), Plan the Errands cut off in Tamil on small phones.
 
 ## What will cost money
 

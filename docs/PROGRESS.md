@@ -3,6 +3,49 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-22 · P30 Release 0.4.5 (app 0.3.6): more roles, review of every screen, page, route and script
+
+**Built (commits e0729d0, e1f9e10, c1f6dca):**
+- *Alert emails follow need-to-know access* (G-075, migration 0033).
+- *Four more staff roles* (G-076, G-100, G-135, migration 0034): clinic viewer (read-only, whole clinic), clinic billing, owner support, owner billing. The database refuses every change from read-only roles (statement triggers on 21 tables, as well as the API gate). Billing figures are visible only to billing roles.
+- *Owner trends* (G-088), a *REDCap export* with its data dictionary (G-091) and a public *status page* (G-185). API 2.20.0, migrations 0033–0035.
+
+**Review round (3a1470d … 7c7e957), what it found and fixed:**
+- *App:*
+  - Tamil at A++ overflowed Home; 5 games were wider than a 360 dp phone at A++; 6 were taller than a short phone. Fixed with `Ui.fit` and a play area that scrolls only at large text.
+  - Plan the Errands rebuilt as one card per place, with hours always on the card. Before, each place was listed twice, and in Tamil Undo and Check were cut off below the screen.
+  - The size tests had two defects:
+    - They drew a random puzzle each run, so results depended on luck. Now four fixed puzzles per game, every language, both text sizes.
+    - They measured some labels in Godot's built-in font, because the theme chain stops at a plain Node. CI then borrowed a system Tamil font. The app's fonts are now the engine-wide fallback, and a test checks it. Tests: app 85/85.
+- *Portal:*
+  - At 390 px it was 760 px wide, with the menu stacked and Sign out hidden; now there is a compact top bar.
+  - An axe violation on the printable report.
+  - Billing figures were shown to non-billing roles on Overview.
+  - `tools/portal/audit.sh` (in CI) visits 130 pages: 7 roles × every page × 1280 and 390 px. It fails on any console error, overflow or WCAG 2.1 A/AA violation. Result: 0 / 0 / 0.
+- *API and database:*
+  - Contract test: every route in the code is in `openapi.yaml` and vice versa.
+  - Schema rules test: no app access to `schema_migrations`; 10 missing foreign-key indexes added (migration 0035).
+  - Every error comes back in the problem+json format; `no-store` is set on every response; mail headers refuse line breaks.
+  - `/metrics` is behind a 32-character-plus token and answers 404 without it.
+- *Operations:*
+  - shellcheck over all scripts, now in CI. It caught `grep -q` under pipefail, which could fail the smoke test and the end-to-end run at random.
+  - The overdue-invoice email told readers to reply to an address that is not read.
+  - The chaos script exited silently if it could not stop PostgreSQL.
+- *Text:* "→" in settings paths was missing from the app's font; it is now "›".
+
+**Evidence:**
+- App 85/85.
+- Portal 79/79, audit 130 pages pass.
+- Go suite pass.
+- Black-box 495/495.
+- UAT 15/15.
+- E2E pass.
+- Chaos 13/13 (102,000 requests in a 60 s soak, no 5xx, memory and connections flat).
+- `tools/check.sh` green.
+- CI green on 7c7e957.
+
+**Next (unchanged, needs people or money):** real phones (G-001); native review of Tamil and Hindi, including the lines added since 0.3.5; the psychiatrist's approval of the three reworded strategy questions; hosting, domain and email; a pilot clinic.
+
 ## 2026-12-22 · P29 Release 0.4.4 (app 0.3.5): server gap work, and a full design audit of the Android app
 
 **Server and portal (built 11 Dec, commits 0ef2950 … ac7be54):** error reports from phones and browsers (G-006, G-083), the performance-drop rule (G-062, off until the clinical definition), audit IP / device / request ID and repeat-view thinning (G-066), roster counts and paging (G-078, G-079, G-096), invoice PDFs (G-123), security.txt, SBOM and scans (G-051, G-052, G-120), key rotation and secrets from files (G-042–G-044), a shared sign-in limit (G-045), need-to-know access (G-075), bulk enrolment, duplicates and moving patients (G-085–G-087), two-step sign-in for all staff (G-107), security events (G-108), the alert digest (G-064), staff self-service (G-095, G-118), data quality (G-068), chaos and soak tests with 503 while the database is down (G-193, G-194), the monthly report (G-074, G-089), the accounting export and research-export records (G-115, G-127), and the disclosure check (G-116). Fix: the portal served `index.html` for `/.well-known/security.txt` (Caddy runs `try_files` before `handle`).

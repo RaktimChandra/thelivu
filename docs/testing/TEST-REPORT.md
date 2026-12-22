@@ -1,24 +1,26 @@
-# THL-TEST-002 · Test report, release 0.4.4 (app 0.3.5)
+# THL-TEST-002 · Test report, release 0.4.5 (app 0.3.6)
 
-22 December 2026 (re-run for 0.4.4; rows not re-run say so) · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
+22 December 2026 (re-run for 0.4.5; rows not re-run say so) · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
 
 ## 1. Summary
 
 | Kind of testing | What it checks | Result |
 |---|---|---|
-| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 79 test groups pass (incl. the demo-finger tests on every game, the offline-queue archive, version and clock headers, reminders, screen-reader names, and the new consistency checks: plurals, local days, 7-day minutes, one heading row, strategy questions); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection); portal 67 tests pass |
-| Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions, plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 85 test groups pass (incl. the demo-finger tests on every game, the offline-queue archive, version and clock headers, reminders, screen-reader names, consistency checks, and the size checks: every screen and every game on four puzzles, three languages, two text sizes, never wider than a 360 dp phone and, at normal text, never taller than a short one; the bundled fonts reach every label); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection, REDCap export); portal 79 tests pass |
+| Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions; the seven roles (26 route cases and database refusals for read-only roles); schema rules (foreign keys indexed, no app access to migration records); plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
 | Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
 | System at scale | 10 hospitals, 10,000 patients, 50 rounds × 50 checks against a real API and database, peak-rate speed checks, restore drill (`SIMULATION-REPORT.md`) | 2,500 / 2,500 pass (0.4.3; not re-run for 0.4.4) |
 | Black-box security | HTTP only, 495 checks: 56 routes × 5 roles, blinding, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 495 / 495 pass |
-| Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors (run 11 December for 0.4.4; not re-run on 22 December) |
+| Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors (22 December, 0.4.5) |
 | Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
-| Accessibility | axe WCAG 2.1 AA on all 10 portal pages of 0.3.2 and the 5 new ones (overview, billing, invoice, password reset, account with alert emails) | No violations |
+| Portal audit | `tools/portal/audit.sh`, in CI: every page for each of the 7 roles at 1280 and 390 px wide (130 pages): console errors, anything wider than the screen, axe WCAG 2.1 A/AA | 0 / 0 / 0 |
 | Dependency vulnerabilities | `govulncheck` (Go), `npm audit` (portal) | None found |
 | Secret scan (manual) | Files and full git history for keys, tokens, passwords, the signing key | None found |
-| Contract | Every served route is documented in OpenAPI 2.8.0 and allowed by CORS; example payloads match their schemas | Pass |
-| Visual review (manual) | 0.3.5: every app screen and all 21 games (instructions, play, results) at 360×780 and 360×640, English, Tamil and Hindi; portal pages | Reviewed; 24 issues found and fixed (PROGRESS P29) |
+| Contract | Every route the server serves is in OpenAPI 2.20.0 and every documented route is served (`TestRoutesMatchContract`); allowed by CORS; example payloads match their schemas | Pass |
+| Failure and soak (manual) | `tools/chaos/run.sh`: database stopped and restarted, mail relay down, 60 s soak | 13 / 13 pass; 102,000 requests, no 5xx, memory and connections flat |
+| Shell scripts | shellcheck on every script, in CI | Clean |
+| Visual review (manual) | 0.3.5: every app screen and all 21 games at 360×780 and 360×640, English, Tamil and Hindi (24 issues fixed, P29). 0.3.6: the sizes at A++, Plan the Errands rebuilt, portal at 390 px (P30) | Reviewed; issues fixed |
 | Phone test plan (manual, to do) | 69 checks on real Android phones | For the clinical team (PHONE-TEST-PLAN) |
 
 ## 2. How to run them
@@ -31,6 +33,8 @@
 | End-to-end | `tools/e2e/run.sh` |
 | Black-box security | `tools/blackbox/run.sh` |
 | Acceptance in a browser | `tools/uat/run.sh` (screenshots in `/tmp/thelivu-uat`) |
+| Portal audit | `tools/portal/audit.sh /tmp/thelivu-portal-audit` |
+| Failure and soak | `tools/chaos/run.sh` (stops and starts your local PostgreSQL: set `CHAOS_PG_STOP` / `CHAOS_PG_START`) |
 | Load | `tools/load/README.md` |
 
 ## 3. Acceptance stories (UAT), all passing

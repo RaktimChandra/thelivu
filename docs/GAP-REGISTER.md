@@ -1,6 +1,6 @@
 # THL-GAP-001 · Gap register: 200 things still between Thelivu and years of daily use
 
-Release 0.4.1 · 10 December 2026 · updated for 0.4.4, 22 December 2026 · written to be critical, including about work already done.
+Release 0.4.1 · 10 December 2026 · updated for 0.4.5, 22 December 2026 · written to be critical, including about work already done.
 
 ## How this list was made
 
@@ -15,7 +15,7 @@ We imagined Thelivu **18 months after launch**: 8 clinics and hospitals, about 1
 **Priority:** **P0** before the pilot with real patients · **P1** before selling to more clinics · **P2** before about 5,000 daily users or the first year ends · **P3** when the need appears.
 **Who:** Owner · Dev (engineer) · Clinical (SRM / SCARF team) · Counsel (lawyer or regulatory consultant) · Clinic.
 
-Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the note after each says how. They stay listed so the reasoning is visible.
+Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.5); the note after each says how. They stay listed so the reasoning is visible.
 
 ---
 

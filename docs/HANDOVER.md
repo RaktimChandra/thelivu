@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.3 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.5 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.3` → **Create new tag: v0.4.3 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.3 (demo)`.
+2. **Choose a tag** → type `v0.4.5` → **Create new tag: v0.4.5 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.5 (demo)`.
 4. Description: paste the release notes from section L.
-5. **Attach binaries**: drag in `thelivu-demo-0.3.4.apk`.
+5. **Attach binaries**: drag in `thelivu-demo-0.3.6.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.3 thelivu-demo-0.3.4.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.3 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.5 thelivu-demo-0.3.6.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.5 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,64 +187,25 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.4.3 (paste into the GitHub release)
+## L. Release notes for v0.4.5 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.3 (demo) · Android app 0.3.4
+Thelivu 0.4.5 (demo) · Android app 0.3.6 · API 2.20.0
 
-New in 0.4.3:
-- Staff: invite by email (they choose their own password); admins send password links; last sign-in and a 90-day access review.
-- Safety: alerts nobody follows up go to the clinic's admins after a day, then to the owner; each clinic sets its own missed-days alert.
-- Transparency: every time the owner opens a patient record is listed on that clinic's Audit page; the audit trail can be searched and downloaded.
-- Email health: bounces and complaints stop mail to an address; the owner's Email delivery page shows failures and resends; a warning on the Overview.
-- Billing: purchase-order numbers, part payments with TDS, credit notes, reminders at 7/15/30 days overdue, a revenue report and invoice register (CSV).
-- Portal: a progress report to print for the case file; a Help page with the guide and these notes; a plain message on browsers too old for the portal.
-- App 0.3.4: sends its version (old apps can be asked to update without losing training); a wrong phone clock no longer loses data; a phone offline for weeks keeps everything; credits and licences screen.
-- Operations: built-in scheduler (billing daily, retention monthly), backups encrypted with age (restore tested), /metrics and watch.sh alerts to a phone, staging and release process.
-- Tests: midnight and 31 March in India time; black-box 409 checks; UAT 15 journeys; 20-round 10,000-patient simulation.
-- API 2.10.0 (76 endpoints), migrations 0014-0018.
+New since 0.4.4:
+- Roles: clinic viewer (read-only), clinic billing, owner support, owner billing. Each sees only what it needs; the database refuses changes from read-only roles.
+- Alert emails go only to staff who may see the patient (need-to-know).
+- Owner trends by month; REDCap export with data dictionary; a public status page.
+- Portal works on tablets and phones (compact top bar, nothing wider than the screen).
+- Plan the Errands: one card per place with its opening hours; fits small phones in Tamil and Hindi.
+- Every game is measured automatically on four puzzles, in three languages, at two text sizes.
+- Portal audit in CI: 7 roles x every page x desktop and phone, no console errors, no overflow, no WCAG 2.1 A/AA violations.
+- Fixes: overdue-invoice email wording; shell scripts that could fail at random; test fonts.
 
-From 0.4.2:
-- Instruction demos: the demo finger always lands on the button it presses, at any size (the client saw it halfway to the right row in an earlier APK); it follows its target while moving and fades out between taps. Two new tests check every game's demo, including on the real instructions screen.
-- New Thelivu logo (a lens of clarity with rising steps): app icon (standard, adaptive, Android 13 themed), splash screen, language and sign-in screens, portal, web demo, store graphics. Brand guide: docs/brand/BRAND.md.
-
-From 0.4.1:
-
-New in 0.4.1 (server and portal; the Android app is 0.3.2, unchanged):
-- Study blinding: only staff marked as unblinded (the study coordinator) see or set study arms.
-- The owner sees patients as pseudonyms (P-xxxxxxxx) by default; names only if switched on, audited.
-- Patients under 18 need a parent's or guardian's name, relationship and recorded consent.
-- Speed at 10,000 patients: roster, overview and research export rewritten; new indexes (migrations 0012-0013).
-- Billing: a period can never be invoiced twice (found by the simulation).
-- Simulation of 10 hospitals and 10,000 patients, 50 rounds x 50 checks, with a timed restore drill.
-- Drafts for clinical safety procedures, the grievance process and pilot installation; a translation review workbook.
-- API 2.9.0 (61 endpoints), migrations 0011-0013.
-
-From 0.4.0:
-
-New in 0.4.0 (server and portal; the Android app is 0.3.2, unchanged):
-- Overview for the owner: totals per clinic, patients who played each of the last 30 days, and what needs attention (alerts waiting, low engagement, overdue invoices, plan limits).
-- Billing: each clinic's fee, cycle and patient limit; numbered GST invoices (CGST+SGST or IGST; bill of supply without a GSTIN), printable; payments and voids recorded; a daily job issues invoices when a period starts. Patients are never locked out for non-payment.
-- Staff password reset by email (30-minute single-use link), alert emails to clinic staff (patient named by Thelivu ID only), and alerts for patients who stop training.
-- Roster search on the server past 2,000 patients; sign-out after 15 idle minutes on real accounts.
-- API 2.8.0 (58 endpoints), migrations 0009-0010. Clinic onboarding and support playbooks, guides, and a 200-item gap register.
-
-From 0.3.2:
-
-- Owner and clinics: the platform owner sees every clinic's patients (clinic column and filter) and each patient's full activity timeline.
-- Notices and agreements: the owner drafts, fills in and publishes the clinic agreement, data processing agreement, staff terms, the patient notice (Tamil, Hindi, English) and the study consent form; clinic staff must accept the current versions before using the portal; every acceptance is kept.
-- Patients see the notice in their language after sign-in and on each new version, can listen to it, and choose research, app improvement and model training (all off by default); Settings > Your data changes them.
-- Consent records who signed (patient or legal representative) and any impartial witness.
-- Erasure of withdrawn patients (name and details only, or everything), final and audited; a retention command with a one-year floor; deletes limited to clinic admins and the owner.
-- Fixes: emotion faces' open mouth could fail to draw; timers could fire into closed screens; sign-in now goes through the notice and the comfort check.
-- API 2.7.0 (45 endpoints), migrations 0006-0007 (0.3.2).
-
-Demo APK: offline; sign in with THL-DEMO-01 / 2468. Signed with the demo key: not for the Play Store or the study.
-SHA-256: f19a81f9918eb92dbbb790c74a4ad0a33d2f636e0fdd00b34a20a34d3c2450c5
-Synthetic data only. Training prototypes; not a validated assessment.
+Demo build: synthetic data only, demo signing key, not for Play or real patients.
+Still to do before real patients: real phones, native review of Tamil and Hindi,
+the psychiatrist's approval of the reworded strategy questions, hosting, domain and email.
 ```
-
----
 
 ## M. Where everything is
 
@@ -258,4 +219,4 @@ Synthetic data only. Training prototypes; not a validated assessment.
 | Requirements and status | `docs/requirements/REQUIREMENTS.md` |
 | Task specifications | `docs/design/THL-SPEC-D1…D7` |
 | Demo signing key | `thelivu-demo.keystore` (sent earlier; keep it and its password private). Needed only to build more demo APKs that install over this one |
-| Automated checks | GitHub → Actions (six jobs on every push) |
+| Automated checks | GitHub → Actions on every push: app tests, portal tests and build, API with PostgreSQL, end-to-end, black-box, acceptance in a browser, portal audit, shellcheck, Android build |
