@@ -37,21 +37,40 @@ These are **paid services**. Billing must be set up by you or the university; pr
 
 ## 3. First deployment, step by step
 
-On the server (Ubuntu 24.04 with Docker installed):
+You need: a server running Ubuntu 24.04 (2 vCPU, 4 GB RAM is enough for the pilot), two DNS names, and the email relay's user name and password (Amazon SES: §6c). Then:
 
-1. Point two DNS names at the server: `api.<your-domain>` and `portal.<your-domain>`.
-2. Copy the repository (or just `infra/`, `services/api/` and `apps/clinic-portal/`) to the server.
-3. `cd infra/production && cp .env.example .env`
-4. Fill in `.env`: the two domains, `ACME_EMAIL`, and four secrets, each made with `openssl rand -hex 32`. Keep a copy of the secrets in a password manager; `DATA_KEY` in particular must survive with the backups, or everyone's two-factor has to be reset.
-5. `docker compose up -d --build`
-6. Check: `curl https://api.<your-domain>/readyz` returns `{"status":"ok"}`, and the portal opens at `https://portal.<your-domain>`.
-7. Create the first platform admin (the only manual SQL step):
+1. **Point the names at the server.** At the domain registrar, add two `A` records: `api.<your-domain>` and `portal.<your-domain>`, both to the server's public IP address. Open ports 80 and 443 in the cloud firewall (security group); keep 22 open only to your own IP.
+2. **Copy the code to the server:**
    ```bash
-   docker compose exec db psql -U postgres -d thelivu -c \
-     "insert into staff (email, name, role, password_hash) values ('you@srmist.edu.in', 'Your Name', 'platform_admin', crypt('A long first password', gen_salt('bf', 12)));"
+   sudo git clone https://github.com/RaktimChandra/thelivu.git /srv/thelivu
    ```
-   Then sign in to the portal. Admins must turn on two-factor sign-in first (the portal opens *My account* and shows a QR code for Google or Microsoft Authenticator). Change that first password, add the clinic under *Clinics*, and add its first clinic admin under *Staff*.
-8. Build the patient app with the clinic address (§5) and install it on the study phones.
+3. **Run the set-up:**
+   ```bash
+   sudo /srv/thelivu/infra/production/setup.sh
+   ```
+   It asks for the two addresses, an email for certificate notices, the email relay, and the owner's name, email and first password. Then, by itself, it:
+   - installs Docker if it is missing;
+   - writes `.env` with fresh secrets, readable by root only;
+   - makes the backup encryption key;
+   - checks that both addresses reach this server;
+   - builds and starts everything and waits until `https://api.<your-domain>/readyz` answers;
+   - creates the owner account with the `create-owner` command (the password is read from standard input, never written in a command or a file);
+   - installs the 5-minute watch.
+
+   The first run takes about 5–10 minutes. Running it again is safe: it keeps the secrets and the owner, and only rebuilds and restarts.
+4. **Straight after, on your own computer:**
+   - Copy the secrets from `/srv/thelivu/infra/production/.env` into the team's password manager. `DATA_KEY` in particular must survive with the backups, or everyone's two-step sign-in has to be reset.
+   - Move the backup key (`/root/thelivu-backup.key`) off the server, into the password manager and a printed copy.
+5. **Sign in** at `https://portal.<your-domain>` as the owner. The portal asks you to turn on two-step sign-in (Google or Microsoft Authenticator) and to change the first password. Then add the clinic under *Clinics* and its first clinic admin under *Staff*.
+6. **Build the patient app** with the server's address (§5) and install it on the study phones.
+
+The same steps are tested on every change: CI runs `infra/production/smoke.sh`, which deploys with `setup.sh` in test mode (local names, Caddy's own certificates), checks that the owner it made can sign in, and then checks HTTPS, headers, the rate limit, an encrypted backup that restores, metrics and the scheduler.
+
+To add another owner-side admin later, use the portal (*Staff*). The command is only for the first account, or if every owner account is lost:
+```bash
+cd /srv/thelivu/infra/production
+docker compose run --rm -T migrate create-owner --email you@example.in --name "Your Name"   # then type the password and press Enter
+```
 
 ## 4. Updating
 
@@ -69,7 +88,7 @@ The app works fully offline. It talks to a server only when it has a clinic addr
 - **Per build:** set `thelivu/api_base` in `apps/patient-app/project.godot` to `https://api.<your-domain>` before exporting the APK. Every phone with that APK uses the server.
 - **Per phone:** clinic staff can type the address in *Settings → Clinic connection* at enrolment (HTTPS only in release builds).
 
-The demo APK has no address, so it runs as an offline demo where any ID containing `DEMO` works.
+The demo APK has no address, so it runs as an offline demo where any ID works. A build with an address sends every ID to the server; an ID containing `DEMO` signs in on the phone only if the build sets `thelivu/allow_demo_ids` (off by default).
 
 ## 6. Backups and restore
 

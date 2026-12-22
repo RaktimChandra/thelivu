@@ -57,6 +57,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "rotate-data-key" {
 		os.Exit(runRotateDataKey(log))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "create-owner" {
+		os.Exit(runCreateOwner(log, os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "jobs" {
 		os.Exit(runJobs(log))
 	}

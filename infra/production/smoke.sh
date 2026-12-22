@@ -1,34 +1,25 @@
 #!/usr/bin/env bash
-# Boots the production stack with throwaway secrets and Caddy's internal CA, then
-# checks HTTPS, the API through the proxy, security headers and a staff sign-in
-# path end to end. Used by CI; safe to run on any machine with Docker.
+# Deploys the production stack with setup.sh in test mode (throwaway secrets,
+# Caddy's internal CA), then checks the first owner account, HTTPS, the API
+# through the proxy, security headers, sign-in, rate limit, encrypted backups,
+# metrics and the scheduler. Used by CI; safe to run on any machine with Docker.
 set -euo pipefail
 cd "$(dirname "$0")"
-cat > .env <<ENV
-API_DOMAIN=api.localhost
-PORTAL_DOMAIN=portal.localhost
-TLS_MODE=internal
-ACME_EMAIL=ci@example.invalid
-DB_OWNER_PASSWORD=$(openssl rand -hex 24)
-DB_APP_PASSWORD=$(openssl rand -hex 24)
-TOKEN_SECRET=$(openssl rand -hex 32)
-DATA_KEY=$(openssl rand -hex 32)
-MAIL_MODE=off
-METRICS_TOKEN=$(openssl rand -hex 32)
-SECURITY_CONTACT=mailto:security@example.invalid
-SECURITY_TXT_EXPIRES=2099-12-31T23:59:59Z
-ENV
-trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env backups/smoke.key' EXIT
-# A throwaway backup key, made with the backup image's own age.
-docker compose build backup
-mkdir -p backups
-# -T: no pseudo-terminal, which would add carriage returns that age cannot read
-docker compose run --rm --no-deps -T --entrypoint age-keygen backup > backups/smoke.key 2>/dev/null
-grep -q '^AGE-SECRET-KEY-' backups/smoke.key || { echo "could not make a backup key"; cat -A backups/smoke.key | sed 's/AGE-SECRET-KEY-.*/AGE-SECRET-KEY-(hidden)/'; exit 1; }
-echo "BACKUP_AGE_RECIPIENT=$(grep -o 'age1[0-9a-z]*' backups/smoke.key)" >> .env
-docker compose up -d --build
+PWFILE=""
+trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm -f .env backups/smoke.key "$PWFILE"' EXIT
+# The first deployment exactly as on a real server (setup.sh), in test mode: local
+# names, Caddy's own certificates, no email, the backup key kept for the restore check.
+PWFILE=$(mktemp)
+echo "smoke owner password $(openssl rand -hex 4)" > "$PWFILE"
+rm -f .env
+SETUP_TEST=1 OWNER_EMAIL=owner@example.invalid OWNER_NAME="Smoke Owner" OWNER_PASSWORD_FILE="$PWFILE" ./setup.sh
 R="--resolve api.localhost:443:127.0.0.1 --resolve portal.localhost:443:127.0.0.1"
-for _ in $(seq 90); do curl -fsk $R https://api.localhost/readyz >/dev/null 2>&1 && break; sleep 2; done
+# setup.sh is safe to run again: keeps .env, the owner and the key.
+SETUP_TEST=1 ./setup.sh | grep "An owner account already exists" >/dev/null || { echo "setup.sh did not recognise its own owner on a second run"; exit 1; }
+# The owner setup.sh made signs in through the proxy (two-step set-up follows in the portal).
+body=$(jq -n --arg e owner@example.invalid --arg p "$(cat "$PWFILE")" '{email: $e, password: $p}')
+curl -fsk $R https://api.localhost/v1/auth/staff/login -H 'Content-Type: application/json' -d "$body" | grep '"access_token"' >/dev/null \
+  || { echo "the owner made by setup.sh cannot sign in"; exit 1; }
 curl -fsk $R https://api.localhost/healthz | grep '"ok"' >/dev/null
 curl -fsk $R https://api.localhost/readyz >/dev/null
 curl -fskI $R https://portal.localhost/ | tee /tmp/h.txt | grep -i "content-security-policy" >/dev/null
