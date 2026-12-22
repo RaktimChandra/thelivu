@@ -18,7 +18,8 @@ export function ageToday(dob: string, now = new Date()): number {
   return age;
 }
 
-export function EnrolPatient({ session, onDone }: { session: Session; onDone: () => void }) {
+// onEnrolled: the patient exists now, so the list behind the hand-over card can show them.
+export function EnrolPatient({ session, onDone, onEnrolled }: { session: Session; onDone: () => void; onEnrolled?: () => void }) {
   const [f, setF] = useState<NewPatient>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -45,6 +46,7 @@ export function EnrolPatient({ session, onDone }: { session: Session; onDone: ()
         ...(minor ? { guardian_name: guardian_name?.trim(), guardian_relation: guardian_relation?.trim(), guardian_consent } : {}),
         ...(confirm ? { confirm_duplicate: true } : {}) });
       setMade({ name: f.display_name.trim(), tid: r.thelivu_id, pin: f.pin, lang: f.language });
+      onEnrolled?.();
       setF(EMPTY);
       setDups(null);
     } catch (e2) {
@@ -99,7 +101,10 @@ export function EnrolPatient({ session, onDone }: { session: Session; onDone: ()
           <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={!!f.guardian_consent}
             onChange={(e) => setF({ ...f, guardian_consent: e.target.checked })} /> The patient is under 18. Their parent or lawful guardian has given consent, recorded on the signed form.</label>
         </>}
-        <label>PIN (chosen with the patient)<input value={f.pin} onChange={set("pin")} inputMode="numeric" pattern="\d{4,6}" maxLength={6} required autoComplete="off" /></label>
+        {/* No pattern attribute: the browser's own message ("match the requested format")
+            would block ours, which says what is wrong. */}
+        <label>PIN (chosen with the patient)<input value={f.pin} onChange={set("pin")} inputMode="numeric" maxLength={6} required autoComplete="off"
+          aria-describedby="pin-rule" /><span id="pin-rule" className="field-note">4 to 6 digits, easy for them to remember; not 1234 or 1111.</span></label>
       </div>
       {dups && <div className="card review" role="alert" style={{ marginTop: 14 }}>
         <b>This may be someone already enrolled.</b> Same name and birth year:

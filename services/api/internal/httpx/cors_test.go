@@ -20,6 +20,13 @@ func TestCORS(t *testing.T) {
 	if rec.Code != 204 || rec.Header().Get("Access-Control-Allow-Origin") != "https://portal.thelivu.in" {
 		t.Fatalf("preflight: %d %v", rec.Code, rec.Header())
 	}
+	// Every header the portal and the app send must be allowed, or the browser drops the
+	// request (the app's version and clock headers were missing once).
+	for _, hd := range []string{"Authorization", "Content-Type", "X-Request-ID", "X-Thelivu-App", "X-Thelivu-Device-Time", "X-Thelivu-Portal"} {
+		if !strings.Contains(rec.Header().Get("Access-Control-Allow-Headers"), hd) {
+			t.Errorf("header %s not allowed", hd)
+		}
+	}
 	for _, m := range []string{"GET", "POST", "PUT", "PATCH"} {
 		if !strings.Contains(rec.Header().Get("Access-Control-Allow-Methods"), m) {
 			t.Errorf("method %s not allowed", m)

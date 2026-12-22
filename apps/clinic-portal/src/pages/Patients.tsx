@@ -75,11 +75,11 @@ export default function Patients({ session }: { session: Session }) {
           {canEnrol && !enrolling && !bulk && <button className="btn ghost" onClick={() => setBulk(true)}>From a spreadsheet</button>}
         </div>
       </div>
-      {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} />}
-      {bulk && <BulkEnrol session={session} onDone={() => { setBulk(false); setReload((n) => n + 1); }} />}
+      {enrolling && <EnrolPatient session={session} onDone={() => { setEnrolling(false); setReload((n) => n + 1); }} onEnrolled={() => setReload((n) => n + 1)} />}
+      {bulk && <BulkEnrol session={session} onDone={() => { setBulk(false); setReload((n) => n + 1); }} onEnrolled={() => setReload((n) => n + 1)} />}
       <div className="cards">
         <Stat k="Active patients" v={fig.active} n={`${fig.others} paused, withdrawn or erased`} />
-        <Stat k="Signed in today" v={`${fig.signedIn} / ${fig.active}`} n="Requirement R2" />
+        <Stat k="Signed in today" v={`${fig.signedIn} / ${fig.active}`} n="of active patients" />
         <Stat k="Not seen for 3+ days" v={fig.notSeen3} n="Consider a reminder call" warn={fig.notSeen3 > 0} />
         <Stat k="Open safety alerts" v={fig.alerts} n="'I'm not feeling well' presses" warn={fig.alerts > 0} />
       </div>
@@ -106,7 +106,9 @@ export default function Patients({ session }: { session: Session }) {
             ))}
           </tbody>
         </table>
-        {shown.length === 0 && <div className="empty">No patients match.</div>}
+        {shown.length === 0 && <div className="empty">{rows !== null && rows.length === 0 && !q && !clinic
+          ? (canEnrol ? "No patients yet. Use “Enrol patient” to add the first one." : "No patients yet.")
+          : "No patients match."}</div>}
       </div>
     </>
   );

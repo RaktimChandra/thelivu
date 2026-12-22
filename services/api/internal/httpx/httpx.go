@@ -120,12 +120,20 @@ func Security(next http.Handler) http.Handler {
 	})
 }
 
+// AllowedRequestHeaders: what browsers may send cross-origin.
+const AllowedRequestHeaders = "Authorization, Content-Type, X-Request-ID, X-Thelivu-App, X-Thelivu-Device-Time, X-Thelivu-Portal"
+
 func CORS(origins []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if o := r.Header.Get("Origin"); o != "" && slices.Contains(origins, o) {
 			w.Header().Set("Access-Control-Allow-Origin", o)
 			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID")
+			// Every header a client sends: the app adds its version and the phone's clock,
+			// the portal's error reports their version. A browser refuses the whole request
+			// if one is missing here: the portal's error reports would never arrive (found
+			// in December 2026 running the app's web build against a server).
+			// contracts/validate_contracts.py checks the clients' code against this list.
+			w.Header().Set("Access-Control-Allow-Headers", AllowedRequestHeaders)
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Max-Age", "600")
 			if r.Method == http.MethodOptions {

@@ -11,17 +11,23 @@ const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabe
 
 describe("Enrol patient", () => {
   it("rejects a trivial PIN, then shows the hand-over card with the new ID and PIN", async () => {
-    render(<EnrolPatient session={demoSession()} onDone={() => undefined} />);
+    const enrolled = vi.fn();
+    render(<EnrolPatient session={demoSession()} onDone={() => undefined} onEnrolled={enrolled} />);
     type(/Name the patient uses/, "Lakshmipriya");
     type(/Date of birth/, "1988-03-21");
+    type(/PIN/, "12");
+    fireEvent.click(screen.getByText("Enrol"));
+    expect((await screen.findByRole("alert")).textContent).toContain("4 to 6 digits");
     type(/PIN/, "1234");
     fireEvent.click(screen.getByText("Enrol"));
     expect((await screen.findByRole("alert")).textContent).toContain("simple run");
+    expect(enrolled).not.toHaveBeenCalled();
     type(/PIN/, "4729");
     fireEvent.click(screen.getByText("Enrol"));
     expect(await screen.findByText("Hand-over card")).toBeTruthy();
     expect(screen.getByText(/^LAK-2103-/)).toBeTruthy();
     expect(screen.getByText("4729")).toBeTruthy();
+    expect(enrolled).toHaveBeenCalledTimes(1); // the list behind the card shows the new patient at once
   });
 });
 

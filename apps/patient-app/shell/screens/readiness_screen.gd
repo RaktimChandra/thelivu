@@ -77,21 +77,33 @@ func _vision() -> void:
 	b.add_child(Ui.label(I18n.t("readiness.vision"), Ui.SIZE_S, Ui.MUTED))
 	for opt in [[1.0, Ui.SIZE_M], [1.15, Ui.SIZE_L], [1.3, Ui.SIZE_XL]]:
 		var scale_v: float = opt[0]
+		# The button and its sample text are stacked in one container, which grows with
+		# the text: the largest size wraps to two lines in Tamil, and inside a plain
+		# button the second line spilled out of the box.
+		var stack := MarginContainer.new()
 		var btn := Button.new()
 		btn.custom_minimum_size.y = Ui.s(140)
 		btn.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, 20, Ui.LINE, 2))
 		btn.add_theme_stylebox_override("hover", Ui.box(Ui.TEAL_SOFT, 20, Ui.TEAL, 3))
 		btn.add_theme_stylebox_override("pressed", Ui.box(Ui.TEAL_SOFT, 20, Ui.TEAL, 4))
 		btn.add_theme_stylebox_override("focus", Ui.box(Color.TRANSPARENT, 20, Ui.TURMERIC, 4))
+		if "accessibility_name" in btn:   # what TalkBack reads: the sample sentence
+			btn.accessibility_name = I18n.t("readiness.sample")
+		stack.add_child(btn)
+		var pad := MarginContainer.new()
+		pad.mouse_filter = MOUSE_FILTER_IGNORE
+		for side in ["left", "right", "top", "bottom"]:
+			pad.add_theme_constant_override("margin_" + side, Ui.s(18))
 		var l := Ui.label(I18n.t("readiness.sample"), int(opt[1]), Ui.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
 		l.mouse_filter = MOUSE_FILTER_IGNORE
-		Ui.fill(l)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		btn.add_child(l)
+		l.size_flags_vertical = SIZE_EXPAND_FILL
+		pad.add_child(l)
+		stack.add_child(pad)
 		btn.pressed.connect(func():
 			_r["text_scale"] = scale_v
 			_next_step())
-		b.add_child(btn)
+		b.add_child(stack)
 
 
 func _hearing() -> void:

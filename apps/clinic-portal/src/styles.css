@@ -191,3 +191,6 @@ tr.warn-row td { background: var(--turmeric-soft); }
 /* Demo sign-in: choose another role, then explore as it */
 .demo-role { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .demo-role label { display: grid; gap: 4px; }
+
+/* A short rule under a form field (the PIN's length, say) */
+.field-note { font-weight: 400; font-size: 13px; color: var(--muted); }

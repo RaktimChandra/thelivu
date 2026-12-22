@@ -21,7 +21,7 @@ export function toRows(records: Record<string, string>[]): BulkRow[] {
   }));
 }
 
-export function BulkEnrol({ session, onDone }: { session: Session; onDone: () => void }) {
+export function BulkEnrol({ session, onDone, onEnrolled }: { session: Session; onDone: () => void; onEnrolled?: () => void }) {
   const [rows, setRows] = useState<BulkRow[]>([]);
   const [problems, setProblems] = useState<{ row: number; problem: string }[]>([]);
   const [dupWarning, setDupWarning] = useState(false);
@@ -45,7 +45,7 @@ export function BulkEnrol({ session, onDone }: { session: Session; onDone: () =>
   };
   const send = async (confirm: boolean) => {
     setBusy(true); setMsg("");
-    try { setDone(await api.bulkEnrol(session, rows, confirm)); }
+    try { setDone(await api.bulkEnrol(session, rows, confirm)); onEnrolled?.(); }
     catch (e) {
       if (e instanceof ApiError && (e.code === "rows_invalid" || e.code === "possible_duplicate")) {
         setProblems((e.body.rows as { row: number; problem: string }[]) ?? []);
