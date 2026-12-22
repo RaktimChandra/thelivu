@@ -1,7 +1,7 @@
 -- Back to clinic-wide alert emails (0009, 0028).
-drop function outbox_alert(uuid, text, text, text);
-drop function outbox_alert_routine(uuid, text, text, text);
-drop function staff_may_see_patient(uuid, uuid);
+drop function if exists outbox_alert(uuid, text, text, text);
+drop function if exists outbox_alert_routine(uuid, text, text, text);
+drop function if exists staff_may_see_patient(uuid, uuid);
 
 create function outbox_alert(p_clinic uuid, p_subject text, p_body text)
 returns int language plpgsql security definer set search_path = public as $$

@@ -53,29 +53,74 @@ func New(cfg config.Config, d *db.DB, log *slog.Logger) *Server {
 	return &Server{cfg: cfg, db: d, log: log, now: time.Now, box: box, met: httpx.NewMetrics()}
 }
 
+// Who may call what. Read-only roles (support, viewer) are admitted to reading
+// routes only; the guard below refuses them anything that changes data, apart from
+// their own account, and the database refuses it again (migration 0034).
 var (
-	staffRoles   = []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin, auth.RoleClinician}
-	clinicRoles  = []string{auth.RoleClinicAdmin, auth.RoleClinician}
-	patientRoles = []string{auth.RolePatient}
+	// Every staff member: their own account, agreements.
+	anyStaff = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport, auth.RolePlatformBilling,
+		auth.RoleClinicAdmin, auth.RoleClinician, auth.RoleClinicViewer, auth.RoleClinicBilling}
+	// Reading clinical data (never the billing roles).
+	staffRoles = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport, auth.RoleClinicAdmin, auth.RoleClinician, auth.RoleClinicViewer}
+	// A clinic's staff, all four roles (they accept the owner's agreements).
+	clinicStaff = []string{auth.RoleClinicAdmin, auth.RoleClinician, auth.RoleClinicViewer, auth.RoleClinicBilling}
+	// Reading a clinic's own clinical lists (alerts).
+	clinicReaders = []string{auth.RoleClinicAdmin, auth.RoleClinician, auth.RoleClinicViewer}
+	// Changing clinical data.
+	clinicRoles = []string{auth.RoleClinicAdmin, auth.RoleClinician}
+	// The owner only.
+	platform = []string{auth.RolePlatformAdmin}
+	// The owner and support: reading the service's own state.
+	platformReaders = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport}
+	// Administrators (changes) and those who may read what administrators read.
+	admins       = []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
+	adminReaders = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport, auth.RoleClinicAdmin, auth.RoleClinicViewer}
+	// Billing: who reads invoices, who changes them.
+	billingReaders = []string{auth.RolePlatformAdmin, auth.RolePlatformBilling, auth.RoleClinicAdmin, auth.RoleClinicBilling}
+	billingWriters = []string{auth.RolePlatformAdmin, auth.RolePlatformBilling}
+	patientRoles   = []string{auth.RolePatient}
 )
+
+// ownAccount: requests a read-only person may still make, all about themselves.
+var ownAccount = []string{"/v1/auth/staff/", "/v1/me/profile", "/v1/me/sign-out-everywhere", "/v1/me/notifications", "/v1/legal/accept"}
+
+// readOnlyGate refuses a read-only role any request that could change data.
+func readOnlyGate(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, _ := auth.From(r.Context())
+		if auth.IsReadOnly(p.Role) && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			own := false
+			for _, prefix := range ownAccount {
+				if strings.HasPrefix(r.URL.Path, prefix) {
+					own = true
+				}
+			}
+			if !own {
+				httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "your role can view but not change anything")
+				return
+			}
+		}
+		h(w, r)
+	}
+}
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	req := func(roles []string, h http.HandlerFunc) http.HandlerFunc {
 		return auth.Require(s.cfg.TokenKeys(), roles, func(w http.ResponseWriter, r *http.Request, code int, msg string) {
 			httpx.Problem(w, r, code, http.StatusText(code), msg)
-		}, s.twoFactorGate(s.agreementGate(h)))
+		}, readOnlyGate(s.twoFactorGate(s.agreementGate(h))))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", s.ready)
 	mux.HandleFunc("GET /v1/app/status", s.appStatus)
 	mux.HandleFunc("GET /metrics", s.metrics)
 	mux.HandleFunc("POST /v1/client-errors", s.clientErrors)
-	mux.HandleFunc("GET /v1/platform/client-errors", req([]string{auth.RolePlatformAdmin}, s.listClientErrors))
+	mux.HandleFunc("GET /v1/platform/client-errors", req(platformReaders, s.listClientErrors))
 	mux.HandleFunc("GET /v1/patients/{id}/research-exports", req(staffRoles, s.patientResearchExports))
-	mux.HandleFunc("GET /v1/reports/monthly", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.monthlyReport))
-	mux.HandleFunc("GET /v1/data-quality", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.dataQuality))
-	mux.HandleFunc("GET /v1/platform/security-events", req([]string{auth.RolePlatformAdmin}, s.listSecurityEvents))
+	mux.HandleFunc("GET /v1/reports/monthly", req(adminReaders, s.monthlyReport))
+	mux.HandleFunc("GET /v1/data-quality", req(adminReaders, s.dataQuality))
+	mux.HandleFunc("GET /v1/platform/security-events", req(platformReaders, s.listSecurityEvents))
 
 	mux.HandleFunc("POST /v1/auth/patient/login", s.patientLogin)
 	mux.HandleFunc("POST /v1/auth/staff/login", s.staffLogin)
@@ -99,7 +144,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/patients/{id}/modules/{module}/override", req(clinicRoles, s.putOverride))
 	mux.HandleFunc("GET /v1/patients/{id}/consents", req(staffRoles, s.consents))
 	mux.HandleFunc("POST /v1/patients/{id}/consents", req(clinicRoles, s.recordConsent))
-	mux.HandleFunc("GET /v1/alerts", req(clinicRoles, s.listAlerts))
+	mux.HandleFunc("GET /v1/alerts", req(clinicReaders, s.listAlerts))
 
 	s.accountRoutes(mux, req)
 	s.mailRoutes(mux, req)
@@ -129,7 +174,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.19.0"
+const APIVersion = "2.20.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.

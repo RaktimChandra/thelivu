@@ -1,6 +1,7 @@
 // Audit trail: who read or changed what, newest first. Clinic admins see their
 // clinic; the platform admin sees all. Rows cannot be edited or deleted.
 import { useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { api, type AuditFilter } from "../api/client";
 import { launchApi } from "../api/launch";
 import type { AuditEntry, OwnerAccess, Session } from "../api/types";
@@ -11,7 +12,7 @@ const LOOKED: Record<string, string> = {
 
 /** Every time the service owner opened one of this clinic's patients' records (GAP G-102). */
 function OwnerAccessCard({ session }: { session: Session }) {
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).ownerSide;
   const [rows, setRows] = useState<OwnerAccess[] | null>(null);
   useEffect(() => { launchApi.ownerAccess(session).then(setRows).catch(() => setRows([])); }, [session]);
   if (!rows) return null;

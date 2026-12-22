@@ -12,8 +12,10 @@ import (
 	"github.com/RaktimChandra/thelivu/services/api/internal/patients"
 )
 
+// isAdmin: roles that must use two-step sign-in under THELIVU_REQUIRE_ADMIN_2FA. All
+// of the owner's staff count: each of them can reach every clinic.
 func isAdmin(role string) bool {
-	return role == auth.RolePlatformAdmin || role == auth.RoleClinicAdmin
+	return auth.IsPlatformRole(role) || role == auth.RoleClinicAdmin
 }
 
 // mustUse2FA: admins under THELIVU_REQUIRE_ADMIN_2FA, everyone under
@@ -41,9 +43,9 @@ func (s *Server) twoFactorGate(h http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) twoFactorRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	mux.HandleFunc("GET /v1/auth/staff/2fa", req(staffRoles, s.twoFactorStatus))
-	mux.HandleFunc("POST /v1/auth/staff/2fa/setup", req(staffRoles, s.twoFactorSetup))
-	mux.HandleFunc("POST /v1/auth/staff/2fa/confirm", req(staffRoles, s.twoFactorConfirm))
+	mux.HandleFunc("GET /v1/auth/staff/2fa", req(anyStaff, s.twoFactorStatus))
+	mux.HandleFunc("POST /v1/auth/staff/2fa/setup", req(anyStaff, s.twoFactorSetup))
+	mux.HandleFunc("POST /v1/auth/staff/2fa/confirm", req(anyStaff, s.twoFactorConfirm))
 	mux.HandleFunc("POST /v1/staff/{id}/reset-2fa", req([]string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}, s.twoFactorReset))
 }
 

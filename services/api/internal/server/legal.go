@@ -14,17 +14,15 @@ import (
 )
 
 func (s *Server) legalRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	platform := []string{auth.RolePlatformAdmin}
-	admins := []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
 	mux.HandleFunc("GET /v1/legal/templates", req(platform, s.legalTemplates))
-	mux.HandleFunc("GET /v1/legal/documents", req(staffRoles, s.legalList))
-	mux.HandleFunc("GET /v1/legal/documents/{id}", req(staffRoles, s.legalGet))
+	mux.HandleFunc("GET /v1/legal/documents", req(anyStaff, s.legalList))
+	mux.HandleFunc("GET /v1/legal/documents/{id}", req(anyStaff, s.legalGet))
 	mux.HandleFunc("POST /v1/legal/documents", req(platform, s.legalCreate))
 	mux.HandleFunc("PUT /v1/legal/documents/{id}", req(platform, s.legalUpdate))
 	mux.HandleFunc("POST /v1/legal/documents/{id}/publish", req(platform, s.legalPublish))
-	mux.HandleFunc("GET /v1/legal/pending", req(staffRoles, s.legalPending))
-	mux.HandleFunc("POST /v1/legal/accept", req(clinicRoles, s.legalAccept))
-	mux.HandleFunc("GET /v1/legal/acceptances", req(admins, s.legalAcceptances))
+	mux.HandleFunc("GET /v1/legal/pending", req(anyStaff, s.legalPending))
+	mux.HandleFunc("POST /v1/legal/accept", req(clinicStaff, s.legalAccept))
+	mux.HandleFunc("GET /v1/legal/acceptances", req(adminReaders, s.legalAcceptances))
 	mux.HandleFunc("GET /v1/me/legal", req(patientRoles, s.myLegal))
 	mux.HandleFunc("POST /v1/me/legal/accept", req(patientRoles, s.myLegalAccept))
 }
@@ -35,7 +33,7 @@ func (s *Server) legalRoutes(mux *http.ServeMux, req func([]string, http.Handler
 func (s *Server) agreementGate(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, _ := auth.From(r.Context())
-		if (p.Role != auth.RoleClinicAdmin && p.Role != auth.RoleClinician) ||
+		if !auth.IsClinicRole(p.Role) ||
 			strings.HasPrefix(r.URL.Path, "/v1/legal/") || strings.HasPrefix(r.URL.Path, "/v1/auth/") {
 			h(w, r)
 			return

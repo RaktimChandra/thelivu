@@ -107,7 +107,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | ✅ G-073 | A printable patient progress report for the case file — ✅ 0.4.3: patient page → "Progress report to print" (30/60/90 days, notes and signature space) | Clinicians copy numbers by hand; doctors expect a one-page report in the file | — | Dev, Clinical |
 | ✅ G-074 | Monthly clinic report (PDF) for the clinic head — ✅ 0.4.4: monthly clinic report (PDF) | Clinic leaders cannot show value to their management; renewals suffer | — | Dev |
 | ✅ G-075 | Need-to-know access: a therapist sees only their assigned patients — ✅ 0.4.4: optional need-to-know: clinicians see, and are emailed about, only assigned patients (0033) | In a 50-staff hospital everyone sees every patient; poor practice under DPDP and the Mental Healthcare Act | — | Dev, Counsel |
-| G-076 | Read-only roles (researcher, auditor, supervisor) | People get admin rights just to look | P2 | Dev |
+| ✅ G-076 | Read-only roles (researcher, auditor, supervisor) — ✅ 0.4.5: clinic_viewer (read-only: supervisor, auditor, monitor) and platform_support; changes refused by the API and by a database trigger (0034) | People get admin rights just to look | — | Dev |
 | G-077 | ✅ Study blinding | Fixed in 0.4.1: arms are shown to, and set by, only staff a clinic admin marks as unblinded (the study coordinator); blinded exports leave the arm out | — | Dev |
 | ✅ G-078 | Paging on the alerts, audit and invoice pages — ✅ 0.4.4: alerts paged, open total shown | Thousands of rows load at once | — | Dev |
 | ✅ G-079 | Roster figures past the first 2,000 patients count only loaded rows — ✅ 0.4.4: roster counts per status | The owner's totals on the Patients page are partial past 2,000 (the Overview is complete) | — | Dev |
@@ -137,7 +137,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | ✅ G-097 | Invite-by-email for new staff (they set their own password) instead of an admin typing a first password — ✅ 0.4.3: invitation by email is the default; the admin never types a password | Passwords told over the phone or written down | — | Dev |
 | G-098 | Single sign-on with hospitals' Google Workspace or Microsoft accounts | Large hospitals require it; staff leaving the hospital keep Thelivu access | P2 | Dev |
 | ✅ G-099 | Periodic access review (list of staff not signed in for 90 days, disable prompts) — ✅ 0.4.3: last sign-in on the Staff page; 90 days without sign-in is flagged | Accounts of staff who left stay active | — | Dev, Clinic |
-| G-100 | Separate owner roles: support, billing, full admin | Today every owner account can see every patient and change everything; least privilege fails | P1 | Dev |
+| ✅ G-100 | Separate owner roles: support, billing, full admin — ✅ 0.4.5: owner roles: platform_support (read-only, no billing) and platform_billing (billing only, no patient data) (0034) | Today every owner account can see every patient and change everything; least privilege fails | — | Dev |
 | G-101 | ✅ (software) Should the owner see identifiable patient data? | Since 0.4.1 the owner sees pseudonyms (P-xxxxxxxx) by default, not names and not Thelivu IDs (which hold name letters and birth day); names only if the owner switches them on, audited. **Counsel still decides** whether that switch may ever be used | P0 (Counsel) | Counsel |
 | ✅ G-102 | Break-glass access: the owner opening a patient record is flagged and reviewed — ✅ 0.4.3: every owner look at a patient record is listed on the clinic's Audit page for review | Owner access to patient data goes unreviewed | — | Dev |
 | G-103 | ✅ (software) Patients under 18 | Since 0.4.1 enrolment of anyone under 18 needs the parent's or guardian's name, relationship and recorded consent. **Counsel confirms** the consent form and any limits on monitoring children | P0 (Counsel) | Counsel, Dev |
@@ -177,7 +177,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | ✅ G-132 | Revenue reports (monthly, per clinic, GST collected) — ✅ 0.4.3: revenue report (monthly per clinic) and invoice register CSV | Filing GST returns needs these numbers | — | Dev |
 | G-133 | Multi-seller support (if the product moves to a new company) | Invoices in the old company's name | P3 | Dev |
 | G-134 | Usage-based pricing (per active patient) if the owner chooses it | Today the fee is fixed per clinic | P3 | Dev, Owner |
-| G-135 | A billing contact role for clinics (accounts staff see invoices only) | Accounts staff get clinic-admin rights to see invoices | P2 | Dev |
+| ✅ G-135 | A billing contact role for clinics (accounts staff see invoices only) — ✅ 0.4.5: clinic_billing: a clinic's accounts staff see its invoices only, never patients (0034) | Accounts staff get clinic-admin rights to see invoices | — | Dev |
 
 ## F. Clinical, medical and research: 20
 

@@ -24,6 +24,8 @@ export function mailWarning(m: MailHealth["health"], now = Date.now()): string |
 
 export default function Email({ session }: { session: Session }) {
   const [data, setData] = useState<MailHealth | null>(null);
+  // Support staff see delivery; only the owner resends, blocks or unblocks.
+  const owner = session.role === "platform_admin";
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [block, setBlock] = useState({ email: "", detail: "" });
   const load = () => launchApi.mail(session).then(setData).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
@@ -55,7 +57,7 @@ export default function Email({ session }: { session: Session }) {
             <tr key={p.id}>
               <td className="mono">{p.to}</td><td>{KIND[p.kind] ?? p.kind}</td><td>{ago(p.created_at)}</td><td>{p.attempts}</td>
               <td style={{ maxWidth: 320 }}>{p.suppressed ? `Not sent: this address is blocked (${(REASON[p.suppressed] ?? p.suppressed).toLowerCase()})` : p.last_error}</td>
-              <td style={{ textAlign: "right" }}>{p.attempts >= 8 && !p.suppressed && !["password_reset", "invite"].includes(p.kind) &&
+              <td style={{ textAlign: "right" }}>{owner && p.attempts >= 8 && !p.suppressed && !["password_reset", "invite"].includes(p.kind) &&
                 <button className="btn ghost sm" onClick={() => act(() => launchApi.mailRetry(session, p.id), "It will be sent again within a minute.")}>Send again</button>}</td>
             </tr>
           ))}</tbody>
@@ -70,16 +72,16 @@ export default function Email({ session }: { session: Session }) {
           <tbody>{(data?.suppressions ?? []).map((x) => (
             <tr key={x.email}>
               <td className="mono">{x.email}</td><td>{REASON[x.reason]}</td><td>{x.detail || "–"}</td><td>{ago(x.created_at)}</td>
-              <td style={{ textAlign: "right" }}><button className="btn ghost sm" aria-label={`Unblock ${x.email}`} onClick={async () => {
+              <td style={{ textAlign: "right" }}>{owner && <button className="btn ghost sm" aria-label={`Unblock ${x.email}`} onClick={async () => {
                 if (await confirmAction(`Email ${x.email} again? Do this only after the address was fixed or the person asked. Mailing an address that keeps bouncing can get the service's email suspended.`, "Unblock"))
                   await act(() => launchApi.mailUnblock(session, x.email), `${x.email} can be emailed again.`);
-              }}>Unblock</button></td>
+              }}>Unblock</button>}</td>
             </tr>
           ))}</tbody>
         </table>
         {data && data.suppressions.length === 0 && <div className="empty">No blocked addresses.</div>}
       </div>
-      <form className="card" onSubmit={addBlock} aria-labelledby="block-h">
+      {owner && <form className="card" onSubmit={addBlock} aria-labelledby="block-h">
         <h2 id="block-h">Block an address</h2>
         <div className="sub">For example when a staff member has left and their mailbox is closed.</div>
         <div className="form" style={{ marginTop: 10 }}>
@@ -87,7 +89,7 @@ export default function Email({ session }: { session: Session }) {
           <label className="wide" style={{ gridColumn: "span 2" }}>Note (optional)<input value={block.detail} maxLength={200} onChange={(e) => setBlock({ ...block, detail: e.target.value })} /></label>
           <div><button className="btn">Block</button></div>
         </div>
-      </form>
+      </form>}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </>
   );

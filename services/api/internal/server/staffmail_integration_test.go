@@ -527,6 +527,8 @@ func resetSchema(t *testing.T, ctx context.Context, owner *pgx.Conn) {
 func downAll(ctx context.Context, owner *pgx.Conn) {
 	files, _ := filepath.Glob("../../migrations/*.down.sql")
 	sort.Sort(sort.Reverse(sort.StringSlice(files)))
+	// A reset starts from no data: down scripts refuse to drop roles still in use.
+	_, _ = owner.Exec(ctx, `truncate staff cascade`)
 	for _, f := range files {
 		down, _ := os.ReadFile(f)
 		_, _ = owner.Exec(ctx, string(down))

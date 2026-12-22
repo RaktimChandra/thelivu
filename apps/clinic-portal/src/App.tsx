@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { can, home, ROLE_LABEL } from "./lib/roles";
 import { IDLE_MINUTES, useIdle } from "./lib/useIdle";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { AGREEMENTS_EVENT, api, loadSession, saveSession, SIGNED_OUT_EVENT, TWO_FACTOR_EVENT } from "./api/client";
@@ -49,7 +50,7 @@ export default function App() {
   }, [nav]);
   // Clinic staff must accept the owner's current agreements before working.
   const [gate, setGate] = useState(false);
-  const staffRole = session?.role === "clinic_admin" || session?.role === "clinician";
+  const staffRole = !!session && can(session.role).clinicStaff;
   useEffect(() => {
     if (!session || !staffRole || session.needsTwoFactor) { setGate(false); return; }
     api.legalPending(session).then((p) => setGate(p.length > 0)).catch(() => {});
@@ -60,7 +61,7 @@ export default function App() {
   if (!session && loc.pathname === "/reset-password") return <ResetPassword />;
   if (!session) return <Login onSignIn={(s) => { setEnded(false); setIdleEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={idleEnded ? `Signed out after ${IDLE_MINUTES} minutes without activity, to protect patient data on shared computers.` : ended ? "Your session ended. Please sign in again." : ""} />;
   if (gate) return <Agreements session={session} onDone={() => setGate(false)} onSignOut={signOut} />;
-  const admin = session.role === "clinic_admin" || session.role === "platform_admin";
+  const c = can(session.role);
   return (
     <div className="shell">
       <aside className="side">
@@ -69,23 +70,23 @@ export default function App() {
           <div><b>Thelivu</b><small>Clinic portal</small></div>
         </div>
         <nav className="nav">
-          {admin && <NavLink to="/overview">Overview</NavLink>}
-          <NavLink to="/patients">Patients</NavLink>
-          <NavLink to="/alerts">Safety alerts</NavLink>
-          {admin && <NavLink to="/staff">Staff</NavLink>}
-          {session.role === "platform_admin" && <NavLink to="/clinics">Clinics</NavLink>}
-          {session.role === "platform_admin" && <NavLink to="/email">Email delivery</NavLink>}
-          {session.role === "platform_admin" && <NavLink to="/errors">App errors</NavLink>}
-          {(session.role === "platform_admin" || session.role === "clinic_admin") && <NavLink to="/data-quality">Data quality</NavLink>}
-          {admin && <NavLink to="/billing">Billing</NavLink>}
-          {admin && <NavLink to="/audit">Audit trail</NavLink>}
-          <NavLink to="/legal">{session.role === "platform_admin" ? "Notices & agreements" : "Agreements"}</NavLink>
+          {c.overview && <NavLink to="/overview">Overview</NavLink>}
+          {c.patients && <NavLink to="/patients">Patients</NavLink>}
+          {c.alerts && <NavLink to="/alerts">Safety alerts</NavLink>}
+          {c.staff && <NavLink to="/staff">Staff</NavLink>}
+          {c.service && <NavLink to="/clinics">Clinics</NavLink>}
+          {c.service && <NavLink to="/email">Email delivery</NavLink>}
+          {c.service && <NavLink to="/errors">App errors</NavLink>}
+          {c.dataQuality && <NavLink to="/data-quality">Data quality</NavLink>}
+          {c.billing && <NavLink to="/billing">Billing</NavLink>}
+          {c.audit && <NavLink to="/audit">Audit trail</NavLink>}
+          <NavLink to="/legal">{c.owner ? "Notices & agreements" : "Agreements"}</NavLink>
           <NavLink to="/account">My account</NavLink>
           <NavLink to="/help">Help</NavLink>
         </nav>
         <div className="who">
           {session.name}<br />
-          <span style={{ textTransform: "capitalize" }}>{session.role.replace("_", " ")}</span><br />
+          <span>{ROLE_LABEL[session.role]}</span><br />
           <button onClick={signOut}>Sign out</button>
         </div>
       </aside>
@@ -95,26 +96,27 @@ export default function App() {
             <p id="idle-d">For patient privacy you will be signed out in {secondsLeft} seconds.</p>
             <div className="row-btns"><button className="btn" onClick={stillHere} autoFocus>Stay signed in</button>
               <button className="btn ghost" onClick={signOut}>Sign out now</button></div></div></div>}
+        {c.readOnly && <div className="demo-banner view-only" role="status">View only · you can look at everything here but not change it.</div>}
         {session.demo && <div className="demo-banner">Demo mode · all names and numbers are synthetic. No real participant data.</div>}
         <Suspense fallback={<div className="empty">Loading…</div>}>
         <Routes>
-          <Route path="/patients" element={<Patients session={session} />} />
-          <Route path="/patients/:id" element={<PatientDetail session={session} />} />
-          <Route path="/patients/:id/report" element={<ProgressReport session={session} />} />
-          <Route path="/alerts" element={<Alerts session={session} />} />
-          {admin && <Route path="/staff" element={<Staff session={session} />} />}
-          {session.role === "platform_admin" && <Route path="/clinics" element={<Clinics session={session} />} />}
-          {session.role === "platform_admin" && <Route path="/email" element={<Email session={session} />} />}
-          {session.role === "platform_admin" && <Route path="/errors" element={<Errors session={session} />} />}
-          {(session.role === "platform_admin" || session.role === "clinic_admin") && <Route path="/data-quality" element={<DataQuality session={session} />} />}
+          {c.patients && <Route path="/patients" element={<Patients session={session} />} />}
+          {c.patients && <Route path="/patients/:id" element={<PatientDetail session={session} />} />}
+          {c.patients && <Route path="/patients/:id/report" element={<ProgressReport session={session} />} />}
+          {c.alerts && <Route path="/alerts" element={<Alerts session={session} />} />}
+          {c.staff && <Route path="/staff" element={<Staff session={session} />} />}
+          {c.service && <Route path="/clinics" element={<Clinics session={session} />} />}
+          {c.service && <Route path="/email" element={<Email session={session} />} />}
+          {c.service && <Route path="/errors" element={<Errors session={session} />} />}
+          {c.dataQuality && <Route path="/data-quality" element={<DataQuality session={session} />} />}
           <Route path="/account" element={<Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />} />
-          {admin && <Route path="/audit" element={<Audit session={session} />} />}
-          {admin && <Route path="/overview" element={<Overview session={session} />} />}
-          {admin && <Route path="/billing" element={<Billing session={session} />} />}
-          {admin && <Route path="/billing/invoices/:id" element={<InvoiceView session={session} />} />}
+          {c.audit && <Route path="/audit" element={<Audit session={session} />} />}
+          {c.overview && <Route path="/overview" element={<Overview session={session} />} />}
+          {c.billing && <Route path="/billing" element={<Billing session={session} />} />}
+          {c.billing && <Route path="/billing/invoices/:id" element={<InvoiceView session={session} />} />}
           <Route path="/legal" element={<Legal session={session} />} />
           <Route path="/help" element={<Help session={session} />} />
-          <Route path="*" element={<Navigate to={session.role === "platform_admin" ? "/overview" : "/patients"} replace />} />
+          <Route path="*" element={<Navigate to={home(session.role)} replace />} />
         </Routes>
         </Suspense>
       </main>

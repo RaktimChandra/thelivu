@@ -2,6 +2,7 @@
 // GST invoices and records payments; a clinic admin sees their plan and invoices.
 // Not paying never locks patients out: billing only caps new enrolments (ADR-0014).
 import { Fragment, useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { Link } from "react-router";
 import { launchApi, rupees } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
@@ -208,7 +209,8 @@ function VoidForm({ session, i, onDone }: { session: Session; i: Invoice; onDone
 }
 
 export default function Billing({ session }: { session: Session }) {
-  const owner = session.role === "platform_admin";
+  // The owner and the owner's billing staff see and run every clinic's billing.
+  const owner = can(session.role).billingWrite;
   const [accounts, setAccounts] = useState<BillingAccount[] | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [invTotal, setInvTotal] = useState(0);

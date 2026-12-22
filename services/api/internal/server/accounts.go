@@ -26,29 +26,27 @@ import (
 // checks here give clear errors and keep roles from escalating.
 
 func (s *Server) accountRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	platform := []string{auth.RolePlatformAdmin}
-	admins := []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
-	mux.HandleFunc("GET /v1/clinics", req(platform, s.listClinics))
+	mux.HandleFunc("GET /v1/clinics", req(platformReaders, s.listClinics))
 	mux.HandleFunc("POST /v1/clinics", req(platform, s.createClinic))
 	mux.HandleFunc("PUT /v1/clinics/{id}/status", req(platform, s.setClinicStatus))
-	mux.HandleFunc("GET /v1/staff", req(admins, s.listStaff))
+	mux.HandleFunc("GET /v1/staff", req(adminReaders, s.listStaff))
 	mux.HandleFunc("POST /v1/staff", req(admins, s.createStaff))
 	mux.HandleFunc("POST /v1/staff/{id}/disable", req(admins, s.disableStaff))
 	mux.HandleFunc("POST /v1/staff/{id}/send-link", req(admins, s.sendStaffLink))
-	mux.HandleFunc("POST /v1/auth/staff/password", req(staffRoles, s.changePassword))
+	mux.HandleFunc("POST /v1/auth/staff/password", req(anyStaff, s.changePassword))
 	mux.HandleFunc("PATCH /v1/patients/{id}", req(clinicRoles, s.patchPatient))
 	mux.HandleFunc("POST /v1/patients/{id}/sign-out-devices", req(clinicRoles, s.signOutDevices))
 	mux.HandleFunc("POST /v1/alerts/{id}/acknowledge", req(clinicRoles, s.ackAlert))
 	mux.HandleFunc("GET /v1/patients/{id}/export", req(clinicRoles, s.exportPatient))
-	mux.HandleFunc("GET /v1/audit", req(admins, s.auditTrail))
-	mux.HandleFunc("GET /v1/audit/owner-access", req(admins, s.ownerAccess))
-	mux.HandleFunc("GET /v1/clinic/settings", req(admins, s.getClinicSettings))
+	mux.HandleFunc("GET /v1/audit", req(adminReaders, s.auditTrail))
+	mux.HandleFunc("GET /v1/audit/owner-access", req(adminReaders, s.ownerAccess))
+	mux.HandleFunc("GET /v1/clinic/settings", req(adminReaders, s.getClinicSettings))
 	mux.HandleFunc("PUT /v1/clinic/settings", req(admins, s.putClinicSettings))
-	mux.HandleFunc("GET /v1/clinic/performance-rule", req(admins, s.getPerfRule))
+	mux.HandleFunc("GET /v1/clinic/performance-rule", req(adminReaders, s.getPerfRule))
 	mux.HandleFunc("PUT /v1/clinic/performance-rule", req(admins, s.putPerfRule))
 	mux.HandleFunc("POST /v1/patients/{id}/erase", req(admins, s.erasePatient))
 	mux.HandleFunc("PUT /v1/staff/{id}/unblinded", req([]string{auth.RoleClinicAdmin}, s.setUnblinded))
-	mux.HandleFunc("GET /v1/me/access", req(staffRoles, s.myAccess))
+	mux.HandleFunc("GET /v1/me/access", req(anyStaff, s.myAccess))
 	mux.HandleFunc("PUT /v1/platform/owner-identity", req(platform, s.setOwnerIdentity))
 }
 
@@ -216,7 +214,18 @@ func (s *Server) createStaff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clinic := p.ClinicID
-	if p.Role == auth.RolePlatformAdmin {
+	if auth.IsPlatformRole(in.Role) {
+		// The owner's own staff (support, billing) belong to no clinic.
+		if p.Role != auth.RolePlatformAdmin {
+			httpx.Problem(w, r, http.StatusForbidden, "Forbidden", "only the owner adds owner-side staff")
+			return
+		}
+		if in.ClinicID != "" {
+			httpx.Problem(w, r, 422, "Invalid staff member", "owner-side staff belong to no clinic: leave clinic_id empty")
+			return
+		}
+		clinic = ""
+	} else if p.Role == auth.RolePlatformAdmin {
 		if in.ClinicID == "" {
 			httpx.Problem(w, r, 422, "Invalid staff member", "clinic_id is required")
 			return

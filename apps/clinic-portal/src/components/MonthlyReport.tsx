@@ -2,6 +2,7 @@
 // the month's figures on screen, and a one-page PDF to forward. Clinic admin: own
 // clinic; owner: the clinic chosen.
 import { useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { API, ApiError, call } from "../api/client";
 import type { Session } from "../api/types";
 
@@ -20,7 +21,7 @@ export function MonthlyReport({ session, clinics }: { session: Session; clinics?
   const [clinic, setClinic] = useState(clinics?.[0]?.id ?? "");
   const [m, setM] = useState<Monthly | null>(null);
   const [err, setErr] = useState("");
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).ownerSide;
   const q = `/v1/reports/monthly?month=${month}${owner && clinic ? `&clinic=${clinic}` : ""}`;
   useEffect(() => {
     if (session.demo || (owner && !clinic)) return;

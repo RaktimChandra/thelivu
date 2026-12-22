@@ -21,7 +21,7 @@ type clinicSettings struct {
 }
 
 func (s *Server) clinicFor(w http.ResponseWriter, r *http.Request, p auth.Principal) (string, bool) {
-	if p.Role == auth.RolePlatformAdmin {
+	if auth.IsPlatformRole(p.Role) {
 		c := r.URL.Query().Get("clinic")
 		if c == "" {
 			httpx.Problem(w, r, 422, "Which clinic?", "add ?clinic=<clinic id>")

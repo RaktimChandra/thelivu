@@ -230,7 +230,9 @@ type Pending struct {
 // PendingFor lists the published documents the staff member (and their clinic) has
 // not accepted in their current version. Platform admins have none.
 func PendingFor(ctx context.Context, tx pgx.Tx, role, userID, clinicID string) ([]Pending, error) {
-	if role != "clinic_admin" && role != "clinician" {
+	switch role {
+	case "clinic_admin", "clinician", "clinic_viewer", "clinic_billing":
+	default:
 		return nil, nil
 	}
 	rows, err := tx.Query(ctx, `

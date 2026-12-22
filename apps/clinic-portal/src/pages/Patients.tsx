@@ -1,4 +1,5 @@
 import { BulkEnrol } from "../components/BulkEnrol";
+import { can } from "../lib/roles";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
@@ -24,7 +25,7 @@ export default function Patients({ session }: { session: Session }) {
   // Blinding: the arm column shows only for staff allowed to see study arms.
   const [canArm, setCanArm] = useState(false);
   useEffect(() => { launchApi.access(session).then((a) => setCanArm(a.study_arm)).catch(() => setCanArm(false)); }, [session]);
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).ownerSide;
   const canEnrol = session.role === "clinic_admin" || session.role === "clinician";
   const nav = useNavigate();
   useEffect(() => {

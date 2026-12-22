@@ -1,6 +1,7 @@
 // Data quality (GAP G-068): what the study team should look at before analysis.
 // Uploads are checked one by one already; this looks across them.
 import { useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { call } from "../api/client";
 import type { Session } from "../api/types";
 
@@ -15,7 +16,7 @@ export default function DataQuality({ session }: { session: Session }) {
     setRows(null);
     call<{ days_with_findings: Day[] }>(session, "GET", `/v1/data-quality?days=${days}`).then((r) => setRows(r.days_with_findings)).catch((e) => setErr(String(e.message ?? e)));
   }, [session, days]);
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).ownerSide;
   return (
     <>
       <div className="head"><div><h1>Data quality</h1>

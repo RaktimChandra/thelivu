@@ -3,6 +3,7 @@
 // current version and retires the one before. Clinic staff read the published
 // documents here; agreements they must accept appear on the Agreements screen.
 import { useEffect, useMemo, useState } from "react";
+import { can } from "../lib/roles";
 import { api } from "../api/client";
 import { confirmAction } from "../lib/confirm";
 import { Markdown } from "../lib/markdown";
@@ -35,7 +36,7 @@ export default function Legal({ session }: { session: Session }) {
     try {
       setDocs(await api.legalDocuments(session));
       if (owner) setTemplates(await api.legalTemplates(session));
-      if (owner || session.role === "clinic_admin") setAcc(await api.legalAcceptances(session));
+      if (can(session.role).audit) setAcc(await api.legalAcceptances(session));
     } catch (e) { fail(e); }
   };
   useEffect(() => { load(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -15,14 +15,14 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
 | `alert_digests_due` | 0028_alert_digest.up.sql | yes | yes | `app_role()` | ok | |
-| `app_may_see_arm` | 0011_blinding_pseudonyms_minors.up.sql | yes | yes | `app_role()` | ok | |
-| `app_may_see_identity` | 0011_blinding_pseudonyms_minors.up.sql | yes | yes | `app_role()` | ok | |
-| `app_sees_patient` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
+| `app_may_see_arm` | 0034_more_roles.up.sql | yes | yes | `app_role()` | ok | |
+| `app_may_see_identity` | 0034_more_roles.up.sql | yes | yes | `app_role()` | ok | |
+| `app_sees_patient` | 0034_more_roles.up.sql | yes | yes | `app_role()` | ok | |
 | `audit_skip_repeat_views` | 0021_audit_fields.up.sql | yes | n/a (trigger) | open: trigger: drops a repeated view entry; reads only the caller's own entries | ok | |
 | `auth_patient_app_version` | 0015_clock_app_version.up.sql | yes | yes | open: sign-in: stores the app version a patient signed in with (validated as a version number) | ok | |
 | `auth_patient_lookup` | 0007_erasure.up.sql | yes | yes | open: sign-in: returns only the PIN hash and status for one Thelivu ID; the API compares the PIN and rate-limits sign-in | ok | |
 | `auth_patient_result` | 0001_init.up.sql | yes | yes | open: sign-in: records one attempt's result for the patient just looked up (lock-out after 5 failures); called only by the API's sign-in code | ok | |
-| `auth_session_ok` | 0003_accounts.up.sql | yes | yes | open: says whether a token's account is still allowed; returns a boolean only | ok | |
+| `auth_session_ok` | 0034_more_roles.up.sql | yes | yes | open: says whether a token's account is still allowed; returns a boolean only | ok | |
 | `auth_staff_lookup` | 0005_two_factor.up.sql | yes | yes | open: sign-in: returns only the password hash and state for one email; rate-limited | ok | |
 | `auth_staff_reset_complete` | 0009_mail.up.sql | yes | yes | open: password reset: works only with the hash of a valid, unused, unexpired link token | ok | |
 | `auth_staff_reset_request` | 0009_mail.up.sql | yes | yes | open: password reset request: answers nothing to the caller about whether the address exists; at most 3 a hour per person | ok | |
@@ -56,7 +56,7 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `outbox_result` | 0014_invites_escalation_mail_health.up.sql | yes | yes | open: mail worker: records a send result for one email id | ok | |
 | `patient_days_from_trials` | 0008_patient_days.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `patient_move` | 0025_patient_move_duplicates.up.sql | yes | yes | `app_role()` | ok | |
-| `patient_research_exports` | 0032_research_exports.up.sql | yes | yes | `app_role()` | ok | |
+| `patient_research_exports` | 0034_more_roles.up.sql | yes | yes | `app_role()` | ok | |
 | `patient_set_assignments` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `patients_limit` | 0010_billing.up.sql | yes | n/a (trigger) | open: trigger: runs only on its table's insert or update and cannot be called directly | ok | |
 | `raise_missed_day_alerts` | 0018_clinic_alerts_reminders.up.sql | yes | yes | open: hourly job (system role); raises alerts, returns Thelivu IDs for the clinic's own emails | ok | |

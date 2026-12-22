@@ -6,9 +6,19 @@ import { api } from "../api/client";
 import { launchApi } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
 import type { Clinic, Session, Staff as StaffRow, StaffIn } from "../api/types";
+import { can, ROLE_LABEL, rolesToGive } from "../lib/roles";
 
-const ROLE = { platform_admin: "Platform admin", clinic_admin: "Clinic admin", clinician: "Clinician" } as const;
 const EMPTY: StaffIn = { email: "", name: "", role: "clinician", password: "", invite: true };
+/** What each role may do, shown when choosing it. */
+const ROLE_HELP: Record<StaffIn["role"], string> = {
+  clinician: "Clinician: sees and looks after patients (all of the clinic's, or only their own if need-to-know is on).",
+  clinic_admin: "Clinic admin: everything a clinician does, plus staff, clinic settings, billing and the audit trail.",
+  clinic_viewer: "Viewer: sees the clinic's patients, alerts and audit trail but cannot change anything. For a supervisor, auditor or study monitor.",
+  clinic_billing: "Clinic billing: sees the clinic's invoices and receipts only, never patient information. For accounts staff.",
+  platform_support: "Owner · support: sees every clinic as the owner does, except billing, and cannot change anything.",
+  platform_billing: "Owner · billing: issues invoices and records payments for every clinic; never sees patient information.",
+};
+
 /** Access reviews flag people who have not signed in for this long (GAP G-099). */
 export const IDLE_DAYS = 90;
 const DAY = 864e5;
@@ -41,7 +51,10 @@ export default function Staff({ session }: { session: Session }) {
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [f, setF] = useState<StaffIn>(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const platform = session.role === "platform_admin";
+  // The owner and support see every clinic's staff; only the owner and clinic admins change anything.
+  const platform = can(session.role).ownerSide;
+  const manage = session.role === "platform_admin" || session.role === "clinic_admin";
+  const ownerSideRole = (r: StaffRow["role"]) => r.startsWith("platform_");
   const load = () => api.staff(session).then((r) => setRows([...r])).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
   useEffect(() => {
     load();
@@ -52,7 +65,7 @@ export default function Staff({ session }: { session: Session }) {
     e.preventDefault();
     if (!f.invite && f.password.length < 12) return setMsg({ ok: false, text: "The first password needs at least 12 characters." });
     try {
-      await api.addStaff(session, { ...f, password: f.invite ? "" : f.password, email: f.email.trim(), name: f.name.trim(), clinic_id: platform ? f.clinic_id : undefined });
+      await api.addStaff(session, { ...f, password: f.invite ? "" : f.password, email: f.email.trim(), name: f.name.trim(), clinic_id: platform && !ownerSideRole(f.role) ? f.clinic_id : undefined });
       setMsg({ ok: true, text: f.invite
         ? `An invitation is on its way to ${f.email.trim()}. ${f.name.trim()} chooses their own password with the link, which works for 3 days.`
         : `${f.name} can now sign in with ${f.email} and the first password. Ask them to change it from "My account".` });
@@ -116,7 +129,7 @@ export default function Staff({ session }: { session: Session }) {
 
   return (
     <>
-      <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal. Clinicians see and manage patients; clinic admins also manage staff.</div></div></div>
+      <div className="head"><div><h1>Staff</h1><div className="sub">Who can sign in to this portal and what each person may do.</div></div></div>
       <AccessSetting session={session} />
       {review.length > 0 && (
         <div className="card review" role="note" style={{ marginBottom: 16 }}>
@@ -134,35 +147,35 @@ export default function Staff({ session }: { session: Session }) {
             <tr key={s.id}>
               <td><b>{s.name}</b>{s.id === session.userId && <span className="sub"> (you)</span>}</td>
               <td className="mono">{s.email}</td>
-              <td>{ROLE[s.role]}</td>
+              <td>{ROLE_LABEL[s.role]}</td>
               {platform && <td>{clinicName(s.clinic_id)}</td>}
               <td>{s.two_factor ? <span className="pill ok">on</span> : <span className="pill no">off</span>}</td>
-              {!platform && <td>{s.disabled ? "–" : <button className="btn ghost sm" onClick={() => toggleArm(s)}
+              {!platform && <td>{s.disabled || !manage ? (seesArm(s) ? "sees arms" : "blinded") : <button className="btn ghost sm" onClick={() => toggleArm(s)}
                 aria-label={`${seesArm(s) ? "Hide" : "Show"} study arms for ${s.name}`}>{seesArm(s) ? "sees arms" : "blinded"}</button>}</td>}
               <td>{s.disabled ? "–" : needsReview(s) ? <span className="pill warn" title={`Not signed in for ${IDLE_DAYS}+ days`}>{lastSeen(s)}</span> : lastSeen(s)}</td>
               <td>{s.disabled ? <span className="pill no">disabled</span> : s.invite_pending ? <span className="pill warn">invited</span> : <span className="pill ok">active</span>}</td>
-              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{manage && <>
                 {!s.disabled && s.id !== session.userId && (platform || s.role !== "platform_admin") &&
                   <button className="btn ghost sm" onClick={() => sendLink(s)} style={{ marginRight: 6 }}
                     aria-label={`${s.invite_pending ? "Resend invitation to" : "Send a set-password link to"} ${s.name}`}>{s.invite_pending ? "Resend invite" : "Send password link"}</button>}
                 {!s.disabled && s.two_factor && s.id !== session.userId && (platform || s.role !== "platform_admin") &&
                   <button className="btn ghost sm" onClick={() => reset2fa(s)} style={{ marginRight: 6 }}>Reset two-factor</button>}
                 {!s.disabled && s.id !== session.userId && s.role !== "platform_admin" &&
-                  <button className="btn ghost sm" onClick={() => disable(s)}>Disable</button>}</td>
+                  <button className="btn ghost sm" onClick={() => disable(s)}>Disable</button>}</>}</td>
             </tr>
           ))}</tbody>
         </table>
         {rows && rows.length === 0 && <div className="empty">No staff yet.</div>}
       </div>
-      <form className="card" onSubmit={add} aria-labelledby="add-staff-h">
+      {manage && <form className="card" onSubmit={add} aria-labelledby="add-staff-h">
         <h2 id="add-staff-h">Add a staff member</h2>
         <div className="form" style={{ marginTop: 10 }}>
           <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={2} maxLength={120} /></label>
           <label>Work email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required maxLength={200} autoComplete="off" /></label>
           <label>Role<select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffIn["role"] })}>
-            <option value="clinician">Clinician</option><option value="clinic_admin">Clinic admin</option>
+            {rolesToGive(session.role).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select></label>
-          {platform
+          {session.role === "platform_admin" && !ownerSideRole(f.role)
             ? <label>Clinic<select value={f.clinic_id ?? ""} onChange={(e) => setF({ ...f, clinic_id: e.target.value })} required>
                 <option value="" disabled>Choose…</option>{clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select></label>
@@ -176,8 +189,9 @@ export default function Staff({ session }: { session: Session }) {
           </fieldset>
           {!f.invite && <label className="wide">First password (12+ characters)<input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={12} maxLength={128} autoComplete="new-password" /></label>}
         </div>
+        <p className="sub" style={{ margin: "10px 0 0" }}>{ROLE_HELP[f.role]}</p>
         <div style={{ marginTop: 14 }}><button className="btn">{f.invite ? "Send invitation" : "Add"}</button></div>
-      </form>
+      </form>}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </>
   );

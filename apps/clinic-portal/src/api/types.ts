@@ -1,5 +1,6 @@
 // Mirrors contracts/openapi.yaml (components.schemas).
-export type Role = "platform_admin" | "clinic_admin" | "clinician";
+export type Role = "platform_admin" | "platform_support" | "platform_billing"
+  | "clinic_admin" | "clinician" | "clinic_viewer" | "clinic_billing";
 
 export interface Session {
   token: string;
@@ -218,7 +219,7 @@ export interface StaffIn {
   clinic_id?: string;
   email: string;
   name: string;
-  role: "clinic_admin" | "clinician";
+  role: Exclude<Role, "platform_admin">;
   /** Empty when inviting by email. */
   password: string;
   /** Email the person a link to choose their own password. */

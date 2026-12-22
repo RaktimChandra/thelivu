@@ -9,6 +9,8 @@ const EMPTY: ClinicIn = { name: "", city: "", plan: "trial" };
 
 export default function Clinics({ session }: { session: Session }) {
   const [rows, setRows] = useState<Clinic[] | null>(null);
+  // Support staff see the list; only the owner adds, suspends or reactivates.
+  const owner = session.role === "platform_admin";
   const [f, setF] = useState<ClinicIn>(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = () => api.clinics(session).then((r) => setRows(r.map((c) => ({ ...c })))).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
@@ -48,14 +50,14 @@ export default function Clinics({ session }: { session: Session }) {
               <td><b>{c.name}</b></td><td>{c.city}</td><td style={{ textTransform: "capitalize" }}>{c.plan}</td>
               <td>{c.patients}</td><td>{c.staff}</td>
               <td>{c.status === "active" ? <span className="pill ok">active</span> : <span className="pill no">{c.status}</span>}</td>
-              <td style={{ textAlign: "right" }}>{c.status === "active"
+              <td style={{ textAlign: "right" }}>{owner && (c.status === "active"
                 ? <button className="btn ghost sm" onClick={() => setStatus(c, "suspended")}>Suspend</button>
-                : <button className="btn sm" onClick={() => setStatus(c, "active")}>Reactivate</button>}</td>
+                : <button className="btn sm" onClick={() => setStatus(c, "active")}>Reactivate</button>)}</td>
             </tr>
           ))}</tbody>
         </table>
       </div>
-      <form className="card" onSubmit={add} aria-labelledby="add-clinic-h">
+      {owner && <form className="card" onSubmit={add} aria-labelledby="add-clinic-h">
         <h2 id="add-clinic-h">Add a clinic</h2>
         <div className="form" style={{ marginTop: 10 }}>
           <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={3} maxLength={120} /></label>
@@ -65,7 +67,7 @@ export default function Clinics({ session }: { session: Session }) {
           </select></label>
         </div>
         <div style={{ marginTop: 14 }}><button className="btn">Add clinic</button></div>
-      </form>
+      </form>}
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </>
   );

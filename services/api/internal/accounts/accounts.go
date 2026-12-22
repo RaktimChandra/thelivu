@@ -111,7 +111,7 @@ type StaffIn struct {
 	ClinicID string `json:"clinic_id"` // platform admin only; clinic admins always create in their own clinic
 	Email    string `json:"email"`
 	Name     string `json:"name"`
-	Role     string `json:"role"` // clinic_admin or clinician
+	Role     string `json:"role"` // clinic_admin, clinician, clinic_viewer or clinic_billing; the owner may also add platform_support or platform_billing
 	Password string `json:"password"`
 	// Invite: email the person a link to choose their own password (GAP G-097);
 	// Password must then be empty.
@@ -125,8 +125,10 @@ func (s StaffIn) Validate() string {
 	if len(strings.TrimSpace(s.Name)) < 2 || len(s.Name) > 120 {
 		return "name is 2 to 120 characters"
 	}
-	if s.Role != "clinic_admin" && s.Role != "clinician" {
-		return "role is clinic_admin or clinician"
+	switch s.Role {
+	case "clinic_admin", "clinician", "clinic_viewer", "clinic_billing", "platform_support", "platform_billing":
+	default:
+		return "role is clinic_admin, clinician, clinic_viewer or clinic_billing (the owner may also add platform_support or platform_billing)"
 	}
 	if s.Invite {
 		if s.Password != "" {
@@ -170,7 +172,7 @@ func ListStaff(ctx context.Context, tx pgx.Tx) ([]Staff, error) {
 func CreateStaff(ctx context.Context, tx pgx.Tx, clinicID string, in StaffIn, hash string) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `insert into staff (clinic_id, email, name, role, password_hash, invited_at)
-		values ($1, $2, $3, $4, $5, case when $5 = $6 then now() end) returning id`,
+		values (nullif($1, '')::uuid, $2, $3, $4, $5, case when $5 = $6 then now() end) returning id`,
 		clinicID, strings.ToLower(in.Email), strings.TrimSpace(in.Name), in.Role, hash, InvitedHash).Scan(&id)
 	return id, err
 }

@@ -463,7 +463,7 @@ export const api = {
   },
   legalPending: async (s: Session): Promise<LegalDocument[]> => {
     if (!s.demo) return (await call<{ pending: LegalDocument[] }>(s, "GET", "/v1/legal/pending")).pending;
-    if (s.role === "platform_admin") return [];
+    if (s.role.startsWith("platform_")) return [];
     // Demo: documents the demo owner published in this browser tab, not yet accepted.
     return (await loadDemoLegal()).filter((d) => d.status === "published" && d.language === "en" && ["staff_terms", "clinic_agreement", "data_processing_agreement"].includes(d.kind)
       && !demoAcceptances.some((a) => a.kind === d.kind && a.version === d.version))

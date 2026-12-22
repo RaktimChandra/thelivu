@@ -3,6 +3,7 @@
 // (and whoever enrolled the patient) can open this record. A clinic admin edits
 // the list; clinicians see it.
 import { useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { api } from "../api/client";
 import type { CareTeam, Session } from "../api/types";
 
@@ -14,7 +15,7 @@ export function CareTeamPanel({ session, patientId }: { session: Session; patien
   useEffect(() => {
     api.careTeam(session, patientId).then((t) => { setTeam(t); setPicked(t.clinicians.filter((c) => c.assigned).map((c) => c.id)); }).catch(() => undefined);
   }, [session, patientId]);
-  if (!team || session.role === "platform_admin") return null;
+  if (!team || can(session.role).ownerSide) return null;
   const save = async () => {
     try { await api.setCareTeam(session, patientId, picked); setMsg({ ok: true, text: "Care team saved." }); }
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); }

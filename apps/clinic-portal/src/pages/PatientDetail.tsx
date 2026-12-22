@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { can } from "../lib/roles";
 import { Link, useParams } from "react-router";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/client";
@@ -57,7 +58,7 @@ export default function PatientDetail({ session }: { session: Session }) {
     <>
       <div className="head">
         <div>
-          <div className="sub" style={{ marginBottom: 6 }}><Link to="/patients">Patients</Link> / {who?.display_name ?? "Patient"}{session.role === "platform_admin" && who?.clinic_name ? ` · ${who.clinic_name}` : ""}</div>
+          <div className="sub" style={{ marginBottom: 6 }}><Link to="/patients">Patients</Link> / {who?.display_name ?? "Patient"}{can(session.role).ownerSide && who?.clinic_name ? ` · ${who.clinic_name}` : ""}</div>
           <h1>{who?.display_name ?? "Patient"} <span className="mono" style={{ fontSize: 15, color: "#4f625d" }}>{who?.thelivu_id}</span></h1>
         </div>
         <div className="row-btns">

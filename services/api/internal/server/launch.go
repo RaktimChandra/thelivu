@@ -42,26 +42,24 @@ func (s *Server) today() time.Time {
 }
 
 func (s *Server) launchRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	platform := []string{auth.RolePlatformAdmin}
-	admins := []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
 	mux.HandleFunc("POST /v1/auth/staff/password/forgot", s.forgotPassword)
 	mux.HandleFunc("POST /v1/auth/staff/password/reset", s.resetPassword)
 	mux.HandleFunc("GET /v1/me/notifications", req(clinicRoles, s.getNotifications))
 	mux.HandleFunc("PUT /v1/me/notifications", req(clinicRoles, s.putNotifications))
-	mux.HandleFunc("GET /v1/overview", req(admins, s.overview))
-	mux.HandleFunc("GET /v1/billing/settings", req(admins, s.billingSettings))
-	mux.HandleFunc("PUT /v1/billing/settings", req(platform, s.putBillingSettings))
-	mux.HandleFunc("GET /v1/billing/accounts", req(admins, s.billingAccounts))
-	mux.HandleFunc("PUT /v1/billing/accounts/{clinic}", req(platform, s.putBillingAccount))
-	mux.HandleFunc("POST /v1/billing/accounts/{clinic}/invoices", req(platform, s.issueInvoice))
-	mux.HandleFunc("GET /v1/billing/invoices", req(admins, s.listInvoices))
-	mux.HandleFunc("GET /v1/billing/invoices/{id}", req(admins, s.getInvoice))
-	mux.HandleFunc("GET /v1/billing/invoices/{id}/pdf", req(admins, s.getInvoicePDF))
-	mux.HandleFunc("PUT /v1/billing/invoices/{id}/payment", req(platform, s.setInvoicePayment))
-	mux.HandleFunc("POST /v1/billing/invoices/{id}/receipts", req(platform, s.recordReceipt))
-	mux.HandleFunc("POST /v1/billing/receipts/{id}/remove", req(platform, s.removeReceipt))
-	mux.HandleFunc("POST /v1/billing/invoices/{id}/credit-notes", req(platform, s.issueCreditNote))
-	mux.HandleFunc("GET /v1/billing/report", req(admins, s.billingReport))
+	mux.HandleFunc("GET /v1/overview", req(adminReaders, s.overview))
+	mux.HandleFunc("GET /v1/billing/settings", req(billingReaders, s.billingSettings))
+	mux.HandleFunc("PUT /v1/billing/settings", req(billingWriters, s.putBillingSettings))
+	mux.HandleFunc("GET /v1/billing/accounts", req(billingReaders, s.billingAccounts))
+	mux.HandleFunc("PUT /v1/billing/accounts/{clinic}", req(billingWriters, s.putBillingAccount))
+	mux.HandleFunc("POST /v1/billing/accounts/{clinic}/invoices", req(billingWriters, s.issueInvoice))
+	mux.HandleFunc("GET /v1/billing/invoices", req(billingReaders, s.listInvoices))
+	mux.HandleFunc("GET /v1/billing/invoices/{id}", req(billingReaders, s.getInvoice))
+	mux.HandleFunc("GET /v1/billing/invoices/{id}/pdf", req(billingReaders, s.getInvoicePDF))
+	mux.HandleFunc("PUT /v1/billing/invoices/{id}/payment", req(billingWriters, s.setInvoicePayment))
+	mux.HandleFunc("POST /v1/billing/invoices/{id}/receipts", req(billingWriters, s.recordReceipt))
+	mux.HandleFunc("POST /v1/billing/receipts/{id}/remove", req(billingWriters, s.removeReceipt))
+	mux.HandleFunc("POST /v1/billing/invoices/{id}/credit-notes", req(billingWriters, s.issueCreditNote))
+	mux.HandleFunc("GET /v1/billing/report", req(billingReaders, s.billingReport))
 }
 
 // ---------------------------------------------------------------- password reset

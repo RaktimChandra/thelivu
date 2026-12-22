@@ -23,8 +23,7 @@ import (
 // an SNS topic; those addresses are not mailed again.
 
 func (s *Server) mailRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	platform := []string{auth.RolePlatformAdmin}
-	mux.HandleFunc("GET /v1/platform/mail", req(platform, s.mailStatus))
+	mux.HandleFunc("GET /v1/platform/mail", req(platformReaders, s.mailStatus))
 	mux.HandleFunc("POST /v1/platform/mail/{id}/retry", req(platform, s.mailRetry))
 	mux.HandleFunc("POST /v1/platform/mail/suppressions", req(platform, s.mailSuppress))
 	mux.HandleFunc("POST /v1/platform/mail/suppressions/remove", req(platform, s.mailUnsuppress))

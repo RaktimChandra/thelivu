@@ -14,10 +14,14 @@ import (
 
 // Roles, from widest to narrowest access.
 const (
-	RolePlatformAdmin = "platform_admin"
-	RoleClinicAdmin   = "clinic_admin"
-	RoleClinician     = "clinician"
-	RolePatient       = "patient"
+	RolePlatformAdmin   = "platform_admin"
+	RolePlatformSupport = "platform_support" // the owner's support staff: read-only, no billing
+	RolePlatformBilling = "platform_billing" // the owner's accounts staff: billing only
+	RoleClinicAdmin     = "clinic_admin"
+	RoleClinician       = "clinician"
+	RoleClinicViewer    = "clinic_viewer"  // read-only: supervisor, auditor, monitor
+	RoleClinicBilling   = "clinic_billing" // a clinic's accounts staff: invoices only
+	RolePatient         = "patient"
 )
 
 // Principal is who is calling. ClinicID is empty only for platform admins.
@@ -77,8 +81,8 @@ func Verify(secret []byte, token string, now time.Time) (Principal, error) {
 		return p, ErrExpired
 	}
 	switch p.Role {
-	case RolePlatformAdmin:
-	case RoleClinicAdmin, RoleClinician:
+	case RolePlatformAdmin, RolePlatformSupport, RolePlatformBilling:
+	case RoleClinicAdmin, RoleClinician, RoleClinicViewer, RoleClinicBilling:
 		if p.ClinicID == "" {
 			return p, ErrBadToken
 		}
@@ -115,4 +119,19 @@ func sign(secret []byte, s string) []byte {
 	m := hmac.New(sha256.New, secret)
 	m.Write([]byte(s))
 	return m.Sum(nil)
+}
+
+// IsPlatformRole: the owner's side (no clinic).
+func IsPlatformRole(role string) bool {
+	return role == RolePlatformAdmin || role == RolePlatformSupport || role == RolePlatformBilling
+}
+
+// IsClinicRole: a clinic's staff (any of its four roles).
+func IsClinicRole(role string) bool {
+	return role == RoleClinicAdmin || role == RoleClinician || role == RoleClinicViewer || role == RoleClinicBilling
+}
+
+// IsReadOnly: roles that may look but never change anything except their own account.
+func IsReadOnly(role string) bool {
+	return role == RolePlatformSupport || role == RoleClinicViewer
 }

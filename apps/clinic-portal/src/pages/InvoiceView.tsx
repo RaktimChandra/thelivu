@@ -2,6 +2,7 @@
 // comes from the copy stored when the invoice was issued, so a reprint years later
 // matches the original.
 import { FormEvent, useEffect, useState } from "react";
+import { can } from "../lib/roles";
 import { Link, useParams } from "react-router";
 import { launchApi, rupees } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
@@ -84,7 +85,7 @@ export default function InvoiceView({ session }: { session: Session }) {
   useEffect(() => { load(); }, [session, id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (err) return <div className="card msg err" role="alert">{err}</div>;
   if (!inv) return <div className="empty">Loading…</div>;
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).billingWrite;
   const done = (t: string) => { setNote(t); load(); };
   const removePayment = async (e: FormEvent) => {
     e.preventDefault();

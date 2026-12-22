@@ -17,8 +17,7 @@ import (
 // clinicians look after them. The database enforces it.
 
 func (s *Server) needToKnowRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	admins := []string{auth.RolePlatformAdmin, auth.RoleClinicAdmin}
-	mux.HandleFunc("GET /v1/clinic/access", req(admins, s.getClinicAccess))
+	mux.HandleFunc("GET /v1/clinic/access", req(adminReaders, s.getClinicAccess))
 	mux.HandleFunc("PUT /v1/clinic/access", req(admins, s.putClinicAccess))
 	mux.HandleFunc("GET /v1/patients/{id}/assignments", req(staffRoles, s.getAssignments))
 	mux.HandleFunc("PUT /v1/patients/{id}/assignments", req(admins, s.putAssignments))

@@ -20,9 +20,9 @@ import (
 // Staff look after their own account (GAP G-095, G-118, migration 0029).
 
 func (s *Server) selfServiceRoutes(mux *http.ServeMux, req func([]string, http.HandlerFunc) http.HandlerFunc) {
-	mux.HandleFunc("PUT /v1/me/profile", req(staffRoles, s.putOwnProfile))
-	mux.HandleFunc("GET /v1/me/sign-ins", req(staffRoles, s.ownSignIns))
-	mux.HandleFunc("POST /v1/me/sign-out-everywhere", req(staffRoles, s.signOutEverywhere))
+	mux.HandleFunc("PUT /v1/me/profile", req(anyStaff, s.putOwnProfile))
+	mux.HandleFunc("GET /v1/me/sign-ins", req(anyStaff, s.ownSignIns))
+	mux.HandleFunc("POST /v1/me/sign-out-everywhere", req(anyStaff, s.signOutEverywhere))
 }
 
 // recordSignIn notes a successful staff sign-in for the person's own list.

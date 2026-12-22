@@ -2,6 +2,7 @@
 // clinic). Each clinic line ends with what needs attention, in plain words, so the
 // page answers "where should I look today?" rather than only showing counts.
 import { MonthlyReport } from "../components/MonthlyReport";
+import { can } from "../lib/roles";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { launchApi, rupees } from "../api/launch";
@@ -52,12 +53,12 @@ export default function Overview({ session }: { session: Session }) {
   useEffect(() => { launchApi.overview(session).then(setData).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, [session]);
   // The owner is warned here when emails are not getting through (GAP G-058).
   useEffect(() => {
-    if (session.role === "platform_admin") launchApi.mail(session).then((m) => setMailNote(mailWarning(m.health))).catch(() => undefined);
-    if (session.role === "platform_admin") launchApi.clientErrors(session, 1).then((l) => setErrNote(errorsWarning(l))).catch(() => undefined);
+    if (can(session.role).ownerSide) launchApi.mail(session).then((m) => setMailNote(mailWarning(m.health))).catch(() => undefined);
+    if (can(session.role).ownerSide) launchApi.clientErrors(session, 1).then((l) => setErrNote(errorsWarning(l))).catch(() => undefined);
   }, [session]);
   if (err) return <div className="card msg err" role="alert">{err}</div>;
   if (!data) return <div className="empty">Loading…</div>;
-  const owner = session.role === "platform_admin";
+  const owner = can(session.role).ownerSide;
   const sum = (f: (c: ClinicTotals) => number) => data.clinics.reduce((n, c) => n + f(c), 0);
   const active = sum((c) => c.active), played = sum((c) => c.played_7d);
   const monthly = sum((c) => (c.status === "active" ? c.monthly_fee_paise : 0));
