@@ -44,7 +44,7 @@ for _ in $(seq 40); do [ "$(code "$B/readyz")" = 200 ] && break; sleep 0.25; don
 login() { code -X POST "$B/v1/auth/staff/login" -H 'Content-Type: application/json' -d '{"email":"nobody@thelivu.test","password":"not the password at all"}'; }
 
 echo "A. the database stops and comes back"
-eval "$STOP" >/dev/null 2>&1
+eval "$STOP" >/dev/null 2>&1 || { echo "could not stop PostgreSQL with: $STOP"; echo "set CHAOS_PG_STOP and CHAOS_PG_START for your cluster"; exit 2; }
 sleep 2
 [ "$(code "$B/healthz")" = 200 ] && ok "API process still answers /healthz" || bad "API died with the database"
 r=$(code "$B/readyz"); [ "$r" = 503 ] && ok "/readyz says not ready ($r)" || bad "/readyz said $r while the database was down"

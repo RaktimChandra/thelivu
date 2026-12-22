@@ -73,7 +73,7 @@ You get this email because alerts are switched on for your account. You can swit
 
 // DigestEmail: the morning summary of routine alerts (GAP G-064). Thelivu IDs only.
 func DigestEmail(items []string, portal string) (subject, body string) {
-	subject = fmt.Sprintf("Thelivu: %d alert(s) from the last day", len(items))
+	subject = fmt.Sprintf("Thelivu: %d alerts from the last day", len(items))
 	if len(items) == 1 {
 		subject = "Thelivu: 1 alert from the last day"
 	}
@@ -200,7 +200,7 @@ func ReminderEmail(clinic, number, balance, due string, daysLate, n int, portal 
 
 Invoice %s for %s was due on %s. %s is still outstanding (%d days after the due date).
 
-If you have already paid, thank you: please reply to your Thelivu contact with the payment reference (UTR) so it can be matched, and any TDS certificate. If something on the invoice is wrong, tell us and we will issue a credit note.
+If you have already paid, thank you: please send the payment reference (UTR), and any TDS certificate, to your Thelivu contact so the payment can be matched. If something on the invoice is wrong, tell your Thelivu contact and a credit note will be issued.
 
 Your clinic administrator can see the invoice and what has been received in the portal under Billing:
 

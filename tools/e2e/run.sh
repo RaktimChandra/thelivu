@@ -52,7 +52,7 @@ OUT=$(cd "$ROOT/apps/patient-app" && E2E_API="$API" E2E_ID="$TID" E2E_PIN=4821 X
   timeout 90 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
 echo "$OUT" | sed 's/^/   /'
 for want in "wrong_pin true" "login true token=true" "queues_empty true" "alert_synced true" "override_level 3"; do
-  echo "$OUT" | grep -q "RESULT $want" || fail "app: expected '$want'"
+  echo "$OUT" | grep "RESULT $want" >/dev/null || fail "app: expected '$want'"
 done
 
 echo "== owner publishes the Tamil privacy notice; the app shows it and records the patient's choice"
@@ -69,7 +69,7 @@ OUTP=$(cd "$ROOT/apps/patient-app" && E2E_MODE=privacy E2E_API="$API" XDG_DATA_H
   timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
 echo "$OUTP" | sed 's/^/   /'
 for want in "privacy_notice ta true" "privacy_sent true"; do
-  echo "$OUTP" | grep -q "RESULT $want" || fail "privacy: expected '$want'"
+  echo "$OUTP" | grep "RESULT $want" >/dev/null || fail "privacy: expected '$want'"
 done
 C=$(psql "$PG/$DB" -qtAc "select count(*) from consents where patient_id = '$PID' and purpose = 'research' and granted and method = 'app'")
 [ "$C" = 1 ] || fail "expected the app's research choice as a consent record, found $C"
@@ -82,7 +82,7 @@ OUT2=$(cd "$ROOT/apps/patient-app" && E2E_MODE=after_revoke E2E_API="$API" XDG_D
   timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
 echo "$OUT2" | sed 's/^/   /'
 for want in "token_before true" "token_cleared true"; do
-  echo "$OUT2" | grep -q "RESULT $want" || fail "revocation: expected '$want'"
+  echo "$OUT2" | grep "RESULT $want" >/dev/null || fail "revocation: expected '$want'"
 done
 
 echo "== shared phone: patient 2 signs in where patient 1 left an unsent row"
@@ -92,7 +92,7 @@ PID2=$(echo "$NEW2" | jq -r .id); TID2=$(echo "$NEW2" | jq -r .thelivu_id)
 OUT3=$(cd "$ROOT/apps/patient-app" && E2E_MODE=switch E2E_API="$API" E2E_ID2="$TID2" XDG_DATA_HOME="$APPDATA" \
   timeout 60 "$GODOT" --headless --path . -s "$ROOT/tools/e2e/e2e_client.gd" 2>&1 | grep '^RESULT' || true)
 echo "$OUT3" | sed 's/^/   /'
-echo "$OUT3" | grep -Eq "RESULT switch_login true queued_after=0 set_aside=[12]$" || fail "patient switch: rows not set aside"
+echo "$OUT3" | grep -E "RESULT switch_login true queued_after=0 set_aside=[12]$" >/dev/null || fail "patient switch: rows not set aside"
 N2=$(psql "$PG/$DB" -qtAc "select count(*) from trials where patient_id = '$PID2'")
 [ "$N2" = 0 ] || fail "patient 1's row was uploaded under patient 2 ($N2 rows)"
 

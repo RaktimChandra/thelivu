@@ -10,7 +10,7 @@
 # (needs a working `mail` command on the host). It reports each problem once an
 # hour at most, and says when it is fixed.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 set -a; . ./.env; set +a
 STATE=${WATCH_STATE:-/var/tmp/thelivu-watch}
 mkdir -p "$STATE"

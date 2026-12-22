@@ -136,7 +136,7 @@ jobs:
         run: go test ./internal/server -run Integration -v
 
   contracts:
-    name: Contracts (OpenAPI, module and media manifests)
+    name: Contracts (OpenAPI, module and media manifests, shell scripts)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -144,6 +144,8 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install jsonschema pyyaml openapi-spec-validator
       - run: python contracts/validate_contracts.py
+      - name: Shell scripts (shellcheck, warnings and above)
+        run: shellcheck -S warning $(git ls-files '*.sh')
 
   clinic-portal:
     name: Clinic portal (typecheck, tests, build)
