@@ -30,7 +30,7 @@
   "home.done_today": "आज का सत्र पूरा हुआ",
   "home.today": "आज",
   "home.games_played": "{n} {n|खेल खेला|खेल खेले}",
-  "home.focus": "आज का ध्यान: {domain}",
+  "home.focus": "आज का अभ्यास: {domain}",
   "home.start": "आज का सत्र शुरू करें",
   "home.continue": "आज का सत्र जारी रखें",
   "home.session_hint": "लगभग {min} मिनट। जब चाहें आराम करें।",

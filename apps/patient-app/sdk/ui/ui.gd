@@ -22,6 +22,11 @@ const SLATE_SOFT := Color("e3e9f3")
 const GOOD := Color("2c7a4b")
 
 # ---- type scale (px at 720-wide design viewport)
+## How far a finger may move during a tap before it counts as a scroll: 16 dp (32 px
+## on the 720 canvas), twice Android's own touch slop, for hands with a tremor (a
+## common side effect of antipsychotics). Not scaled with text size: it is about
+## the hand, not the text.
+const TOUCH_SLOP := 32
 const SIZE_XS := 24   # never smaller: captions only (12 dp on a 360 dp phone)
 const SIZE_S := 26
 const SIZE_M := 30

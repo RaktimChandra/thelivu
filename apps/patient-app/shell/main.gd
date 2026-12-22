@@ -35,6 +35,7 @@ func _ready() -> void:
 	_apply_safe_area()
 	get_tree().root.size_changed.connect(_apply_safe_area)
 	Bus.navigate.connect(_show)
+	get_tree().node_added.connect(_let_drag_scroll)
 	Bus.safety_requested.connect(func(ctx): _show("safety", {"context": ctx}))
 	_show_initial.call_deferred()
 
@@ -126,6 +127,30 @@ func _input(event: InputEvent) -> void:
 
 
 var pointer_lifts := 0   # how many times the pointer was moved off after a finger (tests)
+
+
+## A finger that lands on a button or a card and drags must still scroll the page.
+## Godot hands a touch to the parent ScrollContainer only if the control under the
+## finger lets it pass, and buttons and cards stop it by default; so every control
+## inside a scrolling page passes it on (it still gets its own tap). Sliders and
+## text fields keep theirs: they need the drag or the keyboard. Every scrolling area
+## also gets a touch slop, so a tap that wobbles is still a tap.
+func _let_drag_scroll(n: Node) -> void:
+	if n is ScrollContainer and (n as ScrollContainer).scroll_deadzone == 0:
+		(n as ScrollContainer).scroll_deadzone = Ui.TOUCH_SLOP   # a wobbly tap is still a tap
+	if n is Control and not (n is ScrollBar or n is Range or n is LineEdit or n is TextEdit):
+		_pass_if_scrolled.call_deferred(n)
+
+
+func _pass_if_scrolled(c: Control) -> void:
+	if not is_instance_valid(c) or c.mouse_filter != Control.MOUSE_FILTER_STOP or c is ScrollContainer:
+		return
+	var p := c.get_parent()
+	while p and p != self:
+		if p is ScrollContainer:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+			return
+		p = p.get_parent()
 
 
 func _lift_pointer() -> void:

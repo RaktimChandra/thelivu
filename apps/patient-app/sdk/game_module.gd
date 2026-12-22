@@ -362,7 +362,7 @@ func _make_frame() -> void:
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
-	scroll.scroll_deadzone = Ui.s(24)
+	scroll.scroll_deadzone = Ui.TOUCH_SLOP
 	root.add_child(scroll)
 	stage = Ui.vbox(18)
 	stage.size_flags_vertical = SIZE_EXPAND_FILL

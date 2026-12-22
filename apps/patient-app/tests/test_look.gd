@@ -262,6 +262,99 @@ func test_tap_leaves_no_button_hovered(t) -> void:
 	await get_tree().process_frame
 
 
+## The four tabs share the screen equally. Every label must fit its tab in every
+## language at every text size, and never fall below the caption floor.
+func test_tab_labels_fit(t) -> void:
+	var was_window := _phone()
+	for code in ["en", "ta", "hi"]:
+		for sc in [1.0, 1.15, 1.3]:
+			Store.reset()
+			App.prepare_demo_profile(code)
+			var main: Control = load("res://shell/boot.tscn").instantiate()
+			get_tree().root.add_child(main)
+			await _settle(0.2)
+			Store.settings()["text_scale"] = sc
+			Bus.settings_changed.emit()
+			App.go("home")
+			await _settle(0.2)
+			var tabs: Array = main._current.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.clip_text and b.flat)
+			t.check(tabs.size() == 4, "%s at %s: four tabs (found %d)" % [code, sc, tabs.size()])
+			for b: Button in tabs:
+				var px := b.get_theme_font_size("font_size")
+				var w := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+				t.check(is_equal_approx(Ui.scale, sc), "%s: text size %s applied (Ui.scale %s)" % [code, sc, Ui.scale])
+				t.check(w <= b.size.x - 8.0, "%s at %s: tab '%s' %d px wide in a %d px tab" % [code, sc, b.text, w, b.size.x])
+				t.check(px >= Ui.SIZE_XS, "%s at %s: tab label %d px is under the floor" % [code, sc, px])
+				t.check(absf(b.size.x - tabs[0].size.x) < 1.0, "%s at %s: tabs are equal width" % [code, sc])
+			main.queue_free()
+			await get_tree().process_frame
+	Store.reset()
+	get_window().size = was_window
+	await get_tree().process_frame
+
+
+## A patient must not have to scroll to find Start: on a short phone (360 x 640 dp,
+## the 720 x 1280 canvas) at the largest text size, every game's intro shows
+## Practise and Start fully on screen.
+func test_start_is_on_screen_without_scrolling(t) -> void:
+	var was_window := get_window().size
+	get_window().size = Vector2i(720, 1280)
+	Store.reset()
+	App.prepare_demo_profile("ta")
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle(0.2)
+	Store.settings()["text_scale"] = 1.3
+	Bus.settings_changed.emit()
+	var screen := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for m in Modules.all(true):
+		App.go("game", {"module_id": m.id, "level": 1})
+		await _settle(0.15)
+		for key in ["game.start", "game.practice"]:
+			var found: Array = main._current.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == I18n.t(key) and b.is_visible_in_tree())
+			t.check(found.size() == 1, "%s: one '%s' button on the intro" % [m.id, key])
+			if found.size() == 1:
+				var r: Rect2 = found[0].get_global_rect()
+				t.check(screen.encloses(r), "%s: '%s' is on screen without scrolling (%s in %s)" % [m.id, key, r, screen])
+	main.queue_free()
+	Store.reset()
+	get_window().size = was_window
+	await get_tree().process_frame
+
+
+## A drag that starts on a button or a card must scroll the page (buttons stop it by
+## default), and a tap that wobbles must still be a tap: every scrolling area has a
+## 16 dp touch slop, and every control in it passes drags on to it.
+func test_drags_scroll_and_wobbly_taps_tap(t) -> void:
+	var was_window := _phone()
+	Store.reset()
+	App.prepare_demo_profile("ta")
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle(0.2)
+	var places: Array = [["home", {}], ["library", {}], ["progress", {}], ["settings", {}], ["safety", {}], ["daily_life", {}], ["credits", {}]]
+	for m in Modules.all(true):
+		places.append(["game", {"module_id": m.id, "level": 1}])
+	for pl in places:
+		App.go(pl[0], pl[1])
+		await _settle(0.1)
+		var where: String = "%s %s" % [pl[0], pl[1].get("module_id", "")]
+		var scrolls: Array = main._current.find_children("*", "ScrollContainer", true, false)
+		t.check(not scrolls.is_empty() or pl[0] == "game", "%s: has a scrolling page" % where)
+		for sc: ScrollContainer in scrolls:
+			t.check(sc.scroll_deadzone == Ui.TOUCH_SLOP, "%s: scroll slop %d px, want %d (16 dp)" % [where, sc.scroll_deadzone, Ui.TOUCH_SLOP])
+			for c in sc.find_children("*", "Control", true, false):
+				if c is Range or c is LineEdit or c is TextEdit or c is ScrollContainer:
+					continue
+				if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+					t.check(false, "%s: %s '%s' stops drags inside a scrolling page" % [where, c.get_class(), c.name])
+					break
+	main.queue_free()
+	Store.reset()
+	get_window().size = was_window
+	await get_tree().process_frame
+
+
 func test_android_back_everywhere(t) -> void:
 	var was_window := _phone()
 	Store.reset()

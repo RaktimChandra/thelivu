@@ -25,3 +25,15 @@ func test_placeholders(t) -> void:
 	t.check(I18n.t("library.level", {"n": 3, "max": 10}).contains("3"), "placeholder replaced in Tamil")
 	I18n.set_language("en")
 	t.eq(I18n.t("no.such.key"), "no.such.key", "missing key returns key")
+
+
+## A label in front of a training-area name must not itself be one of those names:
+## in Tamil and Hindi the word for "focus" is also the word for "attention", which
+## made the home card read "today's attention: attention".
+func test_labels_do_not_repeat_the_area_name(t) -> void:
+	for code in ["en", "ta", "hi"]:
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://locales/%s.json" % code))
+		var label := str(d["home.focus"]).replace("{domain}", "")
+		for k in d:
+			if str(k).begins_with("domain.") and (str(k).ends_with(".short") or str(k).ends_with(".name")):
+				t.check(label.find(str(d[k])) == -1, "%s: home.focus label repeats the area name '%s'" % [code, d[k]])

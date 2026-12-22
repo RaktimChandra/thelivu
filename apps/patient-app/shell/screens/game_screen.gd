@@ -105,7 +105,7 @@ func _show_intro() -> void:
 
 	var plays := int(Store.module_state(module_id).plays)
 	var actions := Ui.hbox(16)
-	b.add_child(actions)
+	footer().add_child(actions)   # Practise and Start never scroll out of sight
 	var practice := Ui.button(I18n.t("game.practice"), "ghost", Ui.SIZE_M, 112)
 	practice.size_flags_horizontal = SIZE_EXPAND_FILL
 	practice.pressed.connect(_begin.bind(true))
