@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Thelivu API
-  version: 2.20.0
+  version: 2.21.0
   description: |
     Backend for the Thelivu patient app and clinic portal. Every response for
     patient data is scoped by PostgreSQL row-level security to the caller's clinic
@@ -718,12 +718,13 @@ paths:
       parameters:
         - {name: purpose, in: query, required: true, schema: {type: string, enum: [research, model_training, product_improvement]}}
         - {name: since, in: query, schema: {type: string, format: date}}
-        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50000, default: 10000}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50000, default: 10000}, description: "Rows per page. A page holds whole patients, so it stops at the patient that brings it to the limit (it can run past it by that patient's rows)"}
+        - {name: after, in: query, schema: {type: string, pattern: '^P-[0-9A-F]{10}$'}, description: "The next page: the previous page's next value (2.21+). Each page is recorded and audited as its own export"}
         - {name: recipient, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 200}, description: "Who will receive the export; recorded with the pseudonyms it holds (2.19+, G-115)"}
         - {name: format, in: query, schema: {type: string, enum: [json, redcap]}, description: "redcap: the same export as CSV import rows for REDCap, one row per participant per training week (repeating instrument weekly_training); see /v1/research/redcap-dictionary (2.20+, G-091)"}
       responses:
         '200':
-          description: Export (pseudonyms only; no names, dates of birth, IDs or typed free text). With format=redcap, text/csv.
+          description: "Export (pseudonyms only; no names, dates of birth, IDs or typed free text). With format=redcap, text/csv. When more pages follow, the X-Thelivu-Next header carries the value to pass as after (2.21+)"
           content:
             application/json:
               schema:
@@ -732,6 +733,8 @@ paths:
                   purpose: {type: string}
                   since: {type: string, format: date}
                   count: {type: integer}
+                  next: {type: string, description: "Pass as after for the next page; empty when this is the last page (2.21+)"}
+                  complete: {type: boolean, description: "true on the last page: nothing was left out (2.21+)"}
                   disclosure:
                     type: object
                     description: "Statistical-disclosure check (2.13+): people, people per study arm, and warnings about groups under min_group or free text, for review before sharing. The X-Thelivu-Disclosure: review header is set when there are warnings"

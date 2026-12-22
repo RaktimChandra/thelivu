@@ -16,8 +16,9 @@ Thelivu can give the study's REDCap project one row per participant per training
 
 1. Export (owner account), with the person who will receive it:
    `GET /v1/research/trials?purpose=research&since=2027-01-01&recipient=Study%20statistician&format=redcap`
-2. If the answer carries the header `X-Thelivu-Disclosure: review`, read the JSON version's `disclosure` warnings before sharing (small groups can identify people).
-3. In REDCap: **Data Import Tool → CSV**, upload the file. Existing rows are updated, not duplicated: the pseudonym and the week number identify each row.
+2. **More than one page?** One answer holds up to `limit` rows (10,000 by default, at most 50,000), always as whole participants. If the answer has the header `X-Thelivu-Next: P-…`, ask again with `&after=P-…` added, and repeat until that header is gone; import every file. The JSON version says the same in `next` and `complete`. Each page is recorded as its own export.
+3. If the answer carries the header `X-Thelivu-Disclosure: review`, read the JSON version's `disclosure` warnings before sharing (small groups can identify people).
+4. In REDCap: **Data Import Tool → CSV**, upload the file. Existing rows are updated, not duplicated: the pseudonym and the week number identify each row.
 
 ## What the columns mean
 

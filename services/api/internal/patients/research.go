@@ -36,12 +36,20 @@ var ResearchPurposes = map[string]bool{"research": true, "model_training": true,
 
 // ExportTrials returns de-identified trials recorded since `since`. Time is given
 // as days since the patient's first trial, not calendar dates.
-func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Time, limit int) ([]ResearchTrial, error) {
+//
+// A page holds whole patients, in pseudonym order, starting after the pseudonym
+// `after` ("" = from the start), and stops at the first patient that brings it to
+// `limit` rows or more (so a page can run past the limit by one patient's rows).
+// `next` is that patient's pseudonym when more patients follow, "" when the export
+// is complete. Whole patients keep per-patient summaries (the REDCap weekly rows,
+// the disclosure check) right, and nothing is ever cut off silently: before
+// December 2026 the export stopped mid-patient at the limit and said nothing.
+func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Time, limit int, after string) (out []ResearchTrial, next string, err error) {
 	if _, err := tx.Exec(ctx, `
 		insert into research_pseudonyms (patient_id)
 		select p.id from patients p
 		where not exists (select 1 from research_pseudonyms r where r.patient_id = p.id)`); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// Consenting patients first, in pseudonym order, then each one's trials in the
 	// window through the (patient_id, recorded_at) index, stopping at the limit.
@@ -53,9 +61,9 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 		  from consents where purpose = $1 order by patient_id, recorded_at desc)
 		select c.patient_id, r.pseudonym, coalesce(p.study_arm, '')
 		from consented c join research_pseudonyms r on r.patient_id = c.patient_id join patients p on p.id = c.patient_id
-		where c.granted order by r.pseudonym`, purpose)
+		where c.granted and r.pseudonym > $2 order by r.pseudonym`, purpose, after)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	type pt struct{ id, pseudonym, arm string }
 	pts, err := pgx.CollectRows(prow, func(r pgx.CollectableRow) (pt, error) {
@@ -63,20 +71,16 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 		return x, r.Scan(&x.id, &x.pseudonym, &x.arm)
 	})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	var out []ResearchTrial
-	for _, p := range pts {
-		if len(out) >= limit {
-			break
-		}
+	for i, p := range pts {
 		rows, err := tx.Query(ctx, `
 			select t.module_id, t.level, t.practice, t.outcome, t.correct, t.scored, t.rt_ms, t.soft_goal_ms, t.stair_success,
 			       t.stimulus, t.response - 'own_idea',
 			       (t.recorded_at::date - (select min(t1.recorded_at) from trials t1 where t1.patient_id = $1)::date)::int
-			from trials t where t.patient_id = $1 and t.recorded_at >= $2 order by t.recorded_at limit $3`, p.id, since, limit-len(out))
+			from trials t where t.patient_id = $1 and t.recorded_at >= $2 order by t.recorded_at`, p.id, since)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ResearchTrial, error) {
 			x := ResearchTrial{Pseudonym: p.pseudonym, StudyArm: p.arm}
@@ -85,9 +89,12 @@ func ExportTrials(ctx context.Context, tx pgx.Tx, purpose string, since time.Tim
 			return x, err
 		})
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		out = append(out, got...)
+		if len(out) >= limit && i < len(pts)-1 {
+			return out, p.pseudonym, nil
+		}
 	}
-	return out, nil
+	return out, "", nil
 }

@@ -183,7 +183,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // APIVersion is the contract version (contracts/openapi.yaml info.version).
-const APIVersion = "2.20.0"
+const APIVersion = "2.21.0"
 
 // appStatus tells the patient app, before or after sign-in, the lowest app version
 // this server still serves (GAP G-005, G-053). No sign-in needed; nothing private.
@@ -554,11 +554,18 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 		httpx.Problem(w, r, 422, "Who is it for?", "add recipient=<who will receive this export>, for example the study statistician's name")
 		return
 	}
+	// The next page starts after the pseudonym the previous page gave as "next".
+	after := r.URL.Query().Get("after")
+	if after != "" && !pseudonymRe.MatchString(after) {
+		httpx.Problem(w, r, 422, "Invalid after", "use the \"next\" value of the previous page")
+		return
+	}
 	var rows []patients.ResearchTrial
+	var next string
 	var dc patients.Disclosure
 	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) error {
 		var err error
-		if rows, err = patients.ExportTrials(r.Context(), tx, purpose, since, limit); err != nil {
+		if rows, next, err = patients.ExportTrials(r.Context(), tx, purpose, since, limit, after); err != nil {
 			return err
 		}
 		// Small groups and free text are flagged, in the answer and in the audit
@@ -591,6 +598,9 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 	if len(dc.Warnings) > 0 {
 		w.Header().Set("X-Thelivu-Disclosure", "review")
 	}
+	if next != "" {
+		w.Header().Set("X-Thelivu-Next", next) // more pages: ask again with after=<this>
+	}
 	if r.URL.Query().Get("format") == "redcap" {
 		// The same export, as REDCap import rows (G-091); recorded and audited above.
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
@@ -598,7 +608,8 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(patients.RedcapCSV(rows))
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows, "disclosure": dc})
+	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows, "disclosure": dc,
+		"next": next, "complete": next == ""})
 }
 
 type sessionReq struct {
@@ -685,6 +696,9 @@ func (s *Server) myOverrides(w http.ResponseWriter, r *http.Request) {
 var errBlinded = errors.New("blinded")
 
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// A research pseudonym ("P-" and ten hex digits, migration 0002), as used for paging.
+var pseudonymRe = regexp.MustCompile(`^P-[0-9A-F]{10}$`)
 
 func (s *Server) listPatients(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.From(r.Context())
