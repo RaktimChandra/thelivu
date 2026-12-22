@@ -21,7 +21,7 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 ### How the demo works today (no server)
 
-The demo APK (`thelivu-demo-0.3.7.apk`) is built **without a server address**, so it runs entirely on the phone:
+The demo APK (`thelivu-demo-0.3.8.apk`) is built **without a server address**, so it runs entirely on the phone:
 - any Thelivu ID and 4-digit PIN signs in (for example `THL-DEMO-01` / `2468`), and a demo patient with two weeks of history is shown;
 - everything the patient does is stored only on that phone, encrypted, in the app's private storage; nothing is sent anywhere;
 - the clinic portal demo is a separate web page with synthetic data built in; it does not see what is played on the phone.
@@ -62,7 +62,7 @@ Each gate needs the ones before it. The items are in GAP-REGISTER.md with their 
 
 ## Phase 1 · This week: show the client (no cost)
 
-**1.1 Rehearse the demo.** Who: Dev. What: install `thelivu-demo-0.3.7.apk` on your own phone and walk through `CLIENT-PITCH.md` twice. Why: a smooth first show wins trust. How: follow the script; time it (about 20 minutes). When: before the meeting.
+**1.1 Rehearse the demo.** Who: Dev. What: install `thelivu-demo-0.3.8.apk` on your own phone and walk through `CLIENT-PITCH.md` twice. Why: a smooth first show wins trust. How: follow the script; time it (about 20 minutes). When: before the meeting.
 
 **1.2 Install on the client's phone.** Who: Dev with the client. What: the APK. Why: they see it on their own device. How: `HANDOVER.md` A1 (send as a document, allow install, Play Protect: Install anyway, sign in `THL-DEMO-01` / `2468`). When: at the meeting.
 

@@ -3,6 +3,33 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-23 · P33 Release 0.4.8 (app 0.3.8, API 2.21.1): a day played by hand, as a patient and a clinician
+
+**How it was tested.** An Android emulator cannot run here (no hardware virtualisation; system images are blocked), so the same app code was built for the web and played in a phone-sized Chrome window (412 x 915) with **finger (touch) events**, against a real local server and database, and checked in the real portal. The demo patient (Tamil) was enrolled in the portal, then: language, sign-in, the comfort check, Home, a 3-game session (bots read the screen and tapped as a careful patient would, with one deliberate mistake), "I'm not feeling well", a break, Settings (text size, Hindi, reminder), sign-out and sign-in; then the clinician's patient list, alert and patient page. Every issue found was fixed with a test that fails on the old code.
+
+Found and fixed (app):
+- **Browsers refused** the app's and the portal's headers (CORS): the web app could not sign in (round 1).
+- **Touch scrolling:** a drag that began on a button or card did not scroll (Godot stops it); every control inside a scrolling page now passes drags on. A 16 dp touch slop (`Ui.TOUCH_SLOP`, twice Android's, for tremor) keeps a wobbly tap a tap. A tap on a page still **gliding** after a flick only stops it, as on Android; before, it also pressed the button passing under the finger.
+- **Tapped answers looked unpicked:** a finger leaves Godot's pointer where it lifted, so the hover look covered the selection; the pointer is now moved off after a real finger lifts.
+- **Start was off screen:** on a 360 x 640 phone at the largest text, Practise and Start sat ~1000 px below the screen; they are now pinned under the intro (`Screen.footer()`).
+- **Tamil spills:** the largest text-size sample spilled out of its box; the bottom tab labels overlapped at the largest size (now four equal tabs, one fitted label size).
+- **Wording:** Tamil and Hindi Home read "today's attention: attention" (now "today's practice"); after a perfect first round the review said "we will stay at this level until it feels steady" (now "one more round like this opens the next level", only when true).
+- **Sessions after the app closes:** "Continue" planned afresh ("Today's game 1" again, a new 45-minute budget); it now counts today's earlier games. The Home ring now fills whenever Home says done (3 games or 30 min).
+- **Progress showed 83%** for a round the review and the portal showed as 56% (raw vs scored accuracy); now the same everywhere.
+- **Settings:** a typed server address overrode the built-in one and kept the sign-in token (anyone holding the phone could redirect it); now the built-in server wins, the box shows only in a build without one and before sign-in, and saving drops the token. Sign-out now asks. Re-check comfort settings can be left from its first step. Signing in again kept the patient's own language choice.
+- **Sign-in:** IDs typed with en/em dashes, dots or O/I/L/S/B for digits in the date are accepted (server); the placeholder shows the real ID shape.
+
+Found and fixed (portal and server):
+- The patient page counted **0 complete days** while the app had told the patient "done" (the day was split by an app restart); the session that completes the day now reports complete, and the labels state the app's rule.
+- Alerts and the activity log showed `game:d1_watch_the_door`; now in words. Alert emails said `gamed1_watch_the_door`; now "during a game (d1_watch_the_door)".
+- Every clinician's patient page made a request only the owner may make (403 in the console); only the owner asks now.
+- CI failed twice for a test that broke between 00:00 and 02:00 IST (data-quality, records set "2 hours ago"); fixed.
+- The app's test runner counted a waiting test's checks under the next test; it now waits for every test.
+
+**Evidence:** app 107/107, portal 83/83 and the 130-page audit, Go suite, contracts; each fix has a test shown to fail on the old code; screenshots of the walkthrough in the session.
+
+**Not checked here, needs a real phone:** Godot's Android handling of a touch cancelled by a system gesture (in the browser a cancelled touch counted as a tap); a Tamil TTS voice; performance on a low-end phone; the long dashes some Android keyboards type (the server accepts them; the browser could not type them).
+
 ## 2026-12-22 · P32 Release 0.4.7 (API 2.21.0): one-command server set-up, complete research exports, handover pack
 
 Scope agreed with the developer: the clinical study, validation and approvals are the client's. The development team builds, hosts and hands over, with guidelines and templates.

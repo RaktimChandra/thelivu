@@ -1,6 +1,6 @@
 # THL-STATUS-001 · An honest status of Thelivu
 
-Written 11 December 2026, after release 0.4.3, and updated 22 December after 0.4.6 (app 0.3.7), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
+Written 11 December 2026, after release 0.4.3, and updated 23 December after 0.4.8 (app 0.3.8), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
 
 ## Who does what
 
@@ -16,7 +16,8 @@ Thelivu is a **well-tested prototype, not yet a product anyone may use with real
 |---|---|
 | "1,000 of 1,000 checks passed with 10,000 patients" | A program pretending to be 10,000 patients, on **one machine** with the database, API and load generator side by side, with no real network, no real phones and no flaky mobile data. It proves the design scales and the database rules hold. It does not prove how it feels on a ₹7,000 phone on 3G in Madurai. |
 | "UAT 15 of 15" | Scripts written by the same team that wrote the software, in headless Chrome only. Not Safari, not Firefox, not a hospital's old Windows PC. **Real acceptance testing by clinicians has not happened** (G-191). |
-| "App 92 of 92 tests" | Headless Godot on a Linux server. The size tests lay out every game on four puzzles in three languages at two text sizes, but measure Godot's layout, not a phone's screen. **Never run on a physical Android phone by us** (G-001). The phone test plan (76 checks) is written and waiting for someone with phones. |
+| "A day played by hand" (0.4.8) | The same app code built for the web, played with finger touch events in a phone-sized Chrome window against a real local server, and checked in the portal. It found 28 real problems a headless test had missed (touch scrolling, a hidden Start button, a score shown two ways, a redirectable server address) and each now has a test. It is still a browser, not Android: how Godot handles a touch cancelled by a system gesture, the Tamil voice and a slow phone's speed are untested. |
+| "App 107 of 107 tests" | Headless Godot on a Linux server. The size tests lay out every game on four puzzles in three languages at two text sizes, but measure Godot's layout, not a phone's screen. **Never run on a physical Android phone by us** (G-001). The phone test plan (76 checks) is written and waiting for someone with phones. |
 | "Production smoke test passes" | A full production stack in CI with self-signed certificates for `localhost`. **No real server, domain or certificate has ever existed** (G-181). |
 | "Emails are sent" | To a log file. **No email has ever left this system to a real inbox** (G-197). Gmail and Outlook spam filters are untested. |
 | "Encrypted backups, restore tested" | Tested on a copy of the test database and in CI. The monthly drill on a real server has never run. |

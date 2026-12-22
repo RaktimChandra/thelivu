@@ -1,6 +1,6 @@
 # THL-HANDOVER-002 · Handing Thelivu over to the client
 
-22 December 2026 · release 0.4.7 (app 0.3.7, API 2.21.0)
+23 December 2026 · release 0.4.8 (app 0.3.8, API 2.21.1)
 
 This is the path from "the client tests it" to "the client, his group and his startup own it". It is in four stages: who does what, test it, accept it, take it over.
 
@@ -15,7 +15,7 @@ This is the path from "the client tests it" to "the client, his group and his st
 
 ## 2. Test it on your phone (about 30 minutes)
 
-Install `thelivu-demo-0.3.7.apk`:
+Install `thelivu-demo-0.3.8.apk`:
 1. Send it to yourself as a document.
 2. Open it, allow "install unknown apps" for that app, and choose **Install anyway** if Play Protect asks.
 

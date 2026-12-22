@@ -2,6 +2,23 @@
 
 Written for clinic staff. The newest release is first. Your administrator may also receive these by email.
 
+## December 2026 (portal 0.4.8, app 0.3.8, API 2.21.1)
+
+Found by playing a full day as a patient, with finger touches, and checking it as a clinician.
+
+**Patient app 0.3.8**
+- **Scrolling with a finger works everywhere.** A page now scrolls even when the finger starts on a button or a card; a tap that wobbles a little still counts as a tap (helpful for shaky hands); tapping a page that is still gliding only stops it, without opening what is underneath.
+- **Start is always on screen.** Before each game, Practise and Start stay at the bottom of the screen, so nobody has to scroll to find them on a small phone.
+- **Choices show at once.** The answer just tapped now looks picked straight away.
+- **Clearer words.** Home says "today's practice: attention" in Tamil and Hindi (it read "today's attention: attention"). After a strong first round, the app says one more round like it opens the next level.
+- **Picks up where it left off.** If the phone closes the app between games, the day continues with the right game number and time.
+- **Safer settings.** Sign out asks first. The clinic server address cannot be changed on a phone that has one built in. Checking comfort settings again can be left at any step. The patient's own language choice stays after signing in again.
+- **Sign-in** accepts IDs typed with long dashes or with the letter O for zero in the date.
+
+**Clinic portal 0.4.8**
+- **Complete days match the app.** A day the app called done (30 minutes or 3 games) now shows as complete on the patient page, even if the app was closed and reopened in between.
+- **Alerts say where in words:** "During 'Watch the Door, Listen for Your Name'", "Home screen", "Break between games". Alert emails say the same.
+
 ## December 2026 (portal 0.4.7, API 2.21.0)
 
 - **Demo of every role.** The portal's demo sign-in has a new list, *Or see it as*, so anyone trying the demo can see exactly what a clinician, a viewer, clinic billing, owner support or owner billing sees.

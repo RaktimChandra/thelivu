@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.7 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.8 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.7` → **Create new tag: v0.4.7 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.7 (demo)`.
+2. **Choose a tag** → type `v0.4.8` → **Create new tag: v0.4.8 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.8 (demo)`.
 4. Description: paste the release notes from section L.
-5. **Attach binaries**: drag in `thelivu-demo-0.3.7.apk`.
+5. **Attach binaries**: drag in `thelivu-demo-0.3.8.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.7 thelivu-demo-0.3.7.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.7 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.8 thelivu-demo-0.3.8.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.8 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,10 +187,22 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.4.7 (paste into the GitHub release)
+## L. Release notes for v0.4.8 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.7 (demo) · Android app 0.3.7 · API 2.21.0
+Thelivu 0.4.8 (demo) · Android app 0.3.8 · API 2.21.1
+
+New in 0.4.8 (a whole day played by hand with finger touches, as patient and clinician):
+- Touch: pages scroll when the finger starts on a button or card; a wobbly tap still taps
+  (16 dp slop); tapping a gliding page only stops it; a tapped answer looks picked at once.
+- Practise and Start always on screen; tab labels fit in Tamil at the largest text.
+- The day continues correctly after the phone closes the app; Home's ring matches "done";
+  Progress shows the same score as the review screen and the portal.
+- Safer settings: sign-out asks; a phone with a built-in server cannot be pointed elsewhere;
+  comfort re-check can be left; the patient's language stays after signing in again.
+- Sign-in accepts IDs typed with long dashes, dots, or O for zero in the date.
+- Portal: complete days match the app; alerts and emails say where in words; no refused
+  request on clinicians' patient pages. Clearer Tamil/Hindi on Home (needs native review).
 
 New in 0.4.7:
 - Server set-up in one command (infra/production/setup.sh) and a create-owner command.
