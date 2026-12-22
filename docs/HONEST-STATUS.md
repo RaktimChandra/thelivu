@@ -2,6 +2,10 @@
 
 Written 11 December 2026, after release 0.4.3, and updated 22 December after 0.4.6 (app 0.3.7), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
 
+## Who does what
+
+The clinical study, clinical validation and approvals are the client's; the development team builds, hosts and hands over, with guidelines and templates for the client's work (`docs/CLIENT-HANDOVER.md`, `docs/clinical/STUDY-GUIDE.md`).
+
 ## The one-paragraph truth
 
 Thelivu is a **well-tested prototype, not yet a product anyone may use with real patients.** The software is far along: the app, portal, server, billing, security controls and operations tooling all work and are tested automatically. But **nothing has been tried by a real patient or clinician, on a real low-end phone, on a real server, with real email.** The clinical content has no psychiatrist's sign-off. The Tamil and Hindi text has not been checked by native speakers. The legal documents have not been read by a lawyer. Nobody has decided whether the regulator treats the app as a medical device. Until those are done, the honest label is **"demo with synthetic data"**. The pilot can only start after the P0 items below.

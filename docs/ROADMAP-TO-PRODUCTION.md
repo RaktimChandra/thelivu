@@ -34,6 +34,13 @@ Planned: **AWS Mumbai (ap-south-1)**, data kept in India. For the pilot, one sma
 
 ---
 
+## Who does what (agreed December 2026)
+
+- **Development team (Raktim):** everything technical. That means building, testing and fixing the app, portal and server; setting up and running the hosting (`infra/production/setup.sh`); and providing the guidelines and templates for the study (`docs/clinical/STUDY-GUIDE.md`). The handover steps are in `docs/CLIENT-HANDOVER.md`.
+- **Client (owner, his group and startup):** testing the app on his phone and accepting it. Then everything clinical and legal: the clinical study and its validation, the psychiatrist's sign-off, the native-speaker review, ethics approval and CTRI, counsel, the medical-device determination. Also the business accounts, which are in the startup's name.
+
+In the gates below, items marked Clinical, Counsel or Owner are the client's; items marked Dev are the development team's.
+
 ## Release gates, in order
 
 Each gate needs the ones before it. The items are in GAP-REGISTER.md with their IDs.

@@ -17,7 +17,7 @@
 # Any answer can be given as an environment variable instead of typed:
 #   API_DOMAIN PORTAL_DOMAIN ACME_EMAIL OWNER_EMAIL OWNER_NAME OWNER_PASSWORD_FILE
 #   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD MAIL_FROM MAIL_MODE ALERT_WEBHOOK
-#   TLS_MODE SECURITY_CONTACT SECURITY_TXT_EXPIRES BACKUP_KEY_FILE
+#   TLS_MODE SECURITY_CONTACT SECURITY_TXT_EXPIRES BACKUP_KEY_FILE THELIVU_VERSION
 # SETUP_TEST=1 (CI): local test domains, Caddy's own certificates, no DNS check,
 # no cron, no Docker install. See docs/operations/DEPLOYMENT.md §3.
 set -euo pipefail
@@ -96,7 +96,7 @@ else
   done
   setenv SECURITY_CONTACT "${SECURITY_CONTACT:-mailto:security@$base}"
   setenv SECURITY_TXT_EXPIRES "${SECURITY_TXT_EXPIRES:-$(date -u -d '+1 year' +%Y-%m-%dT23:59:59Z)}"
-  setenv THELIVU_VERSION "$(git -C "$HERE" describe --tags --always 2>/dev/null || echo local)"
+  setenv THELIVU_VERSION "${THELIVU_VERSION:-$(git -C "$HERE" describe --tags --always 2>/dev/null || echo local)}"
   echo "Wrote $HERE/.env (only root can read it). Copy its secrets into the team's password manager now."
 fi
 API_DOMAIN=$(getenv API_DOMAIN); PORTAL_DOMAIN=$(getenv PORTAL_DOMAIN)

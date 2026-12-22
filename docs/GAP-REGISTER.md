@@ -45,7 +45,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.5); the 
 | G-021 | Caregiver mode (a family member helps, sees reminders) | Many patients rely on a caregiver; there is no role for them | P3 | Clinical, Dev |
 | G-022 | A message from the clinic to the patient in the app | Clinics must phone for everything | P3 | Dev |
 | G-023 | iPhone app | Some urban patients use iPhones; needs a Mac, an Apple developer account and testing | P3 | Owner, Dev |
-| G-024 | App size and first-launch time measured on a slow phone | A large download over mobile data puts people off at enrolment | P1 | Dev |
+| G-024 | App size and first-launch time measured on a slow phone — 0.4.7 (size part): universal APK 60 MB (Godot engine for 32- and 64-bit phones; app files 11 MB, largest the 2.8 MB Tamil/Hindi text data); a Play bundle delivers about 36 MB per phone. First-launch time still to measure on a slow phone | A large download over mobile data puts people off at enrolment | P1 | Dev |
 | ✅ G-025 | Visible credits for fonts and Twemoji graphics (CC-BY 4.0 needs attribution) in the app's About screen — ✅ 0.4.3: Settings → Credits and licences (Twemoji CC-BY 4.0, fonts OFL, Godot MIT notice, each game's credits) | Licence breach if the attribution is only in the repository | — | Dev |
 | G-026 | Play listing, data-safety form, content rating, health-app declarations (the 512 px icon and 1024 × 500 feature graphic are ready in `docs/brand/`, 0.4.2; phone screenshots and the forms remain) | Rejected or removed listing; health apps get extra review | P1 | Owner, Dev |
 | G-027 | ✅ Distribution for the pilot without Play | `operations/PILOT-INSTALL.md`: checked APK, per-brand steps, battery settings, shared phones | — | Dev, Clinic |
@@ -60,7 +60,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.5); the 
 |---|---|---|---|---|
 | G-032 | Monthly partitioning of `trials`, `events` and `audit_log` | 600+ million rows a year: slow deletes, slow backups, index bloat, painful migrations | P2 | Dev |
 | G-033 | Archiving raw trials older than the study needs to cheap storage | Database cost grows every month without limit | P2 | Dev, Owner |
-| G-034 | Streaming research and patient exports | 0.4.1 removed the full-table scans (46 s → 2 s for a day at 10,000 patients) and stops at the limit; very large exports still build in memory | P2 | Dev |
+| ✅ G-034 | Streaming research and patient exports — ✅ 0.4.7: bounded whole-patient pages with a cursor (next / complete, X-Thelivu-Next) instead of streaming, because the disclosure check needs the whole page; nothing is cut off silently | 0.4.1 removed the full-table scans (46 s → 2 s for a day at 10,000 patients) and stops at the limit; very large exports still build in memory | P2 | Dev |
 | G-035 | ✅ (partly) Load test at the target | 0.4.1 simulation: 10 hospitals, 10,000 patients, about 5 million answers, 50 rounds × 50 checks (`testing/SIMULATION-REPORT.md`). Still open: a year of data (600+ million rows) and separate database and API servers | P2 | Dev |
 | G-036 | A connection pooler (PgBouncer or RDS Proxy) | Each API instance opens 20 connections; with several instances and jobs PostgreSQL runs out | P2 | Dev |
 | G-037 | A read replica for the owner's views, exports and research | Heavy reads slow down patients' uploads in the evening peak | P2 | Dev |

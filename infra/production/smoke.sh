@@ -12,7 +12,7 @@ trap 'docker compose logs --tail=40 || true; docker compose down -v || true; rm 
 PWFILE=$(mktemp)
 echo "smoke owner password $(openssl rand -hex 4)" > "$PWFILE"
 rm -f .env
-SETUP_TEST=1 OWNER_EMAIL=owner@example.invalid OWNER_NAME="Smoke Owner" OWNER_PASSWORD_FILE="$PWFILE" ./setup.sh
+THELIVU_VERSION=local SETUP_TEST=1 OWNER_EMAIL=owner@example.invalid OWNER_NAME="Smoke Owner" OWNER_PASSWORD_FILE="$PWFILE" ./setup.sh
 R="--resolve api.localhost:443:127.0.0.1 --resolve portal.localhost:443:127.0.0.1"
 # setup.sh is safe to run again: keeps .env, the owner and the key.
 SETUP_TEST=1 ./setup.sh | grep "An owner account already exists" >/dev/null || { echo "setup.sh did not recognise its own owner on a second run"; exit 1; }
