@@ -147,3 +147,18 @@ describe("Audit wording", () => {
     expect(e("something_new", "thing")).toBe("something new thing");
   });
 });
+
+describe("Staff, as the owner", () => {
+  it("shows one clinic's staff at a time when asked", async () => {
+    render(<Staff session={demoSession("platform_admin")} />);
+    const pick = await screen.findByLabelText(/Show staff of/);
+    const all = document.querySelectorAll("tbody tr").length;
+    expect(screen.getByText(`${all} of ${all}`)).toBeTruthy();
+    const clinic = (pick as HTMLSelectElement).options[2];
+    fireEvent.change(pick, { target: { value: clinic.value } });
+    const rows = document.querySelectorAll("tbody tr");
+    expect(rows.length).toBeLessThanOrEqual(all);
+    rows.forEach((tr) => expect(tr.textContent).toContain(clinic.text));
+    expect(screen.getByText(`${rows.length} of ${all}`)).toBeTruthy();
+  });
+});

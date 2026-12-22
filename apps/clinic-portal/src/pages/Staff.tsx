@@ -51,6 +51,7 @@ export default function Staff({ session }: { session: Session }) {
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [f, setF] = useState<StaffIn>(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [which, setWhich] = useState("");
   // The owner and support see every clinic's staff; only the owner and clinic admins change anything.
   const platform = can(session.role).ownerSide;
   const manage = session.role === "platform_admin" || session.role === "clinic_admin";
@@ -125,6 +126,8 @@ export default function Staff({ session }: { session: Session }) {
     }
   };
   const clinicName = (id: string | null) => (id ? clinics.find((c) => c.id === id)?.name ?? "—" : "Platform");
+  // The owner sees every clinic's staff; with many clinics, one at a time.
+  const shown = (rows ?? []).filter((s) => !platform || which === "" || (which === "platform" ? !s.clinic_id : s.clinic_id === which));
   const review = (rows ?? []).filter((s) => needsReview(s) && s.id !== session.userId);
 
   return (
@@ -140,10 +143,22 @@ export default function Staff({ session }: { session: Session }) {
           </p>
         </div>
       )}
+      {platform && clinics.length > 0 && (
+        <div className="row-btns" style={{ marginBottom: 12, alignItems: "center" }}>
+          <label style={{ margin: 0 }}>Show staff of{" "}
+            <select value={which} onChange={(e) => setWhich(e.target.value)} style={{ width: "auto", display: "inline-block", marginLeft: 6 }}>
+              <option value="">every clinic</option>
+              <option value="platform">the owner's team</option>
+              {clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <span className="sub">{shown.length} of {(rows ?? []).length}</span>
+        </div>
+      )}
       <div className="card" style={{ padding: 0, marginBottom: 16 }}>
         <table>
           <thead><tr><th>Name</th><th>Email</th><th>Role</th>{platform && <th>Clinic</th>}<th>Two-factor</th>{!platform && <th>Study arms</th>}<th>Last sign-in</th><th>Status</th><th /></tr></thead>
-          <tbody>{(rows ?? []).map((s) => (
+          <tbody>{shown.map((s) => (
             <tr key={s.id}>
               <td><b>{s.name}</b>{s.id === session.userId && <span className="sub"> (you)</span>}</td>
               <td className="mono">{s.email}</td>

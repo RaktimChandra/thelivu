@@ -257,7 +257,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &pg) && pg.Code == "TL429":
 		httpx.Problem(w, r, http.StatusTooManyRequests, "Too many links", pg.Message)
 	case errors.As(err, &pg) && pg.Code == "23505":
-		httpx.Problem(w, r, http.StatusConflict, "Conflict", pg.ConstraintName)
+		httpx.Problem(w, r, http.StatusConflict, "Already exists", alreadyExists(pg.ConstraintName))
 	case dbUnavailable(err):
 		// The database is down or restarting (GAP G-194): say so, and when to retry;
 		// the phone keeps its data and the portal can show a clear message.
@@ -984,4 +984,22 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, map[string]any{"months": nonNil(out)})
+}
+
+// alreadyExists says in words what is already there; the database's own name for
+// the rule is never shown (it means nothing to staff).
+func alreadyExists(constraint string) string {
+	switch constraint {
+	case "staff_email_key":
+		return "someone already has a portal account with this email address; each person needs their own address"
+	case "patients_thelivu_id_key":
+		return "that Thelivu ID is already in use; try again and a new one is made"
+	case "legal_documents_kind_language_version_key":
+		return "a document of this kind, language and version already exists; give the new one a new version"
+	case "legal_one_published":
+		return "another version of this document is already published; retire it first"
+	case "invoices_number_key", "credit_notes_number_key":
+		return "that number is already used; try again"
+	}
+	return "that already exists"
 }

@@ -15,8 +15,14 @@ func TestCommonPasswordsRefused(t *testing.T) {
 			t.Errorf("%q refused: %s", pw, p)
 		}
 	}
-	if PasswordProblemFor("lakshmi2026!!", "lakshmi.head@madurai.example", "Dr. Lakshmi Narayanan") == "" {
-		t.Error("a password built on the person's own name was accepted")
+	for _, pw := range []string{"lakshmi2026!!", "Lakshmi@Narayanan1", "Arun@2026prakash", "arunhead#2026"} {
+		name, email := "Dr. Lakshmi Narayanan", "lakshmi.head@madurai.example"
+		if pw[0] == 'A' || pw[0] == 'a' {
+			name, email = "Mr. Arun Prakash", "arun.head@coimbatore.example"
+		}
+		if PasswordProblemFor(pw, email, name) == "" {
+			t.Errorf("%q, built on the person's own name, was accepted", pw)
+		}
 	}
 	if p := PasswordProblemFor("lakshmi likes filter coffee", "lakshmi.head@madurai.example", "Dr. Lakshmi Narayanan"); p != "" {
 		t.Errorf("a sentence that only mentions the name was refused: %s", p)

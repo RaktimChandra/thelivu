@@ -33,3 +33,24 @@ describe("ConsentPanel representative", () => {
     await waitFor(() => expect(screen.getByText("by Lakshmi, mother")).toBeTruthy());
   });
 });
+
+describe("ConsentPanel form version", () => {
+  it("starts from this patient's last form version, never a built-in study's", async () => {
+    render(<ConsentPanel session={demoSession()} patientId="demo-0002" />);
+    await screen.findByText("Model training");
+    const v = screen.getByLabelText("Consent form version") as HTMLInputElement;
+    await waitFor(() => expect(v.value).toBe("SCARF-ICF-v1")); // from the patient's own records
+  });
+
+  it("asks for the version printed on the form when there is none yet", async () => {
+    render(<ConsentPanel session={demoSession()} patientId="demo-0003" />);
+    await screen.findByText("Model training");
+    const v = screen.getByLabelText("Consent form version") as HTMLInputElement;
+    fireEvent.change(v, { target: { value: "" } });
+    fireEvent.click(screen.getAllByText("Record consent")[0]);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("version printed on the signed consent form"));
+    fireEvent.change(v, { target: { value: "ICF-v2" } });
+    fireEvent.click(screen.getAllByText("Record consent")[0]);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Consent recorded"));
+  });
+});

@@ -90,7 +90,7 @@ The app already works with Thelivu's proposed answer; these confirm or change it
 | D3 | Face photographs for 7.A (CLIENT?-3) | Validated faces make emotion tasks credible | Drawn faces (F2) |
 | D4 | Choice lists for "generate alternatives" (CLIENT?-4) | Typing is hard on a phone | Choices plus "something else" |
 | D5 | Strategy prompts Thelivu proposed (CLIENT?-5) | C11 needs one per task | Marked "proposed" in the task specs |
-| D6 | Consent form version name | The portal records which form was signed | `SCARF-ICF-v1` |
+| D6 | Consent form version name | The portal records which form was signed; staff type it as printed on the form (no built-in default, so another clinic's form is never assumed) | `SCARF-ICF-v1` for the SCARF study |
 | D7 | Retention period after withdrawal | How long data is kept (at least one year by law) | Not set; nothing is erased automatically |
 
 **How:** one meeting; send the answers. Each change is one commit.

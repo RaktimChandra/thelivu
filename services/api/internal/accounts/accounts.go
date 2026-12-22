@@ -220,10 +220,20 @@ func commonPassword(pw string, own []string) string {
 	if len(compact) >= 8 && strings.Contains(keyboardRuns, compact) || len(digits) >= 6 && len(core) < 4 && strings.Contains(keyboardRuns, digits) {
 		return "password is a keyboard or alphabet run; a short sentence of your own works well"
 	}
+	rest, used := core, false
 	for _, w := range own {
-		if len(w) >= 4 && strings.Contains(core, w) && len(strings.Replace(core, w, "", 1)) < 4 {
-			return "password must not be built on your own name or email; a short sentence of your own works well"
+		w = strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) {
+				return r
+			}
+			return -1
+		}, w)
+		if len(w) >= 3 && strings.Contains(rest, w) {
+			rest, used = strings.ReplaceAll(rest, w, ""), true
 		}
+	}
+	if used && len(rest) < 4 {
+		return "password must not be built on your own name or email; a short sentence of your own works well"
 	}
 	return ""
 }

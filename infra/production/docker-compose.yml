@@ -97,6 +97,7 @@ services:
       dockerfile: infra/production/web.Dockerfile
       args:
         API_BASE: https://${API_DOMAIN}
+        SIGNIN_NOTE: ${SIGNIN_NOTE:-}
     restart: unless-stopped
     depends_on:
       api: {condition: service_healthy}

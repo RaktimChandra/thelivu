@@ -7,6 +7,9 @@ import { ForgotPassword } from "./ResetPassword";
 // Demo-only builds (VITE_DEMO_ONLY=1, e.g. a shared preview) have no server: only the
 // synthetic-data entries are offered.
 const DEMO_ONLY = import.meta.env.VITE_DEMO_ONLY === "1";
+/** An optional line a deployment adds under sign-in (for one study's own server, for
+ *  example "Research use in the SRM MCH&RC / SCARF study."). Empty for the service sold to many clinics. */
+const SIGNIN_NOTE = ((import.meta.env.VITE_SIGNIN_NOTE as string | undefined) ?? "").trim();
 // Production builds (VITE_NO_DEMO=1) offer no synthetic-data mode: real clinic staff only.
 const NO_DEMO = import.meta.env.VITE_NO_DEMO === "1" && !DEMO_ONLY;
 // The demo's other roles, so a visitor can see exactly what each kind of account sees.
@@ -68,7 +71,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
         </div>
         </>}
         {!DEMO_ONLY && <a className="linkish" href="./status">Is the service working? See its status</a>}
-        <div className="sub" style={{ fontSize: 12.5 }}>For authorised clinic staff. Access is logged. Research use in the SRM MCH&amp;RC / SCARF study.</div>
+        <div className="sub" style={{ fontSize: 12.5 }}>For authorised clinic staff. Access is logged.{SIGNIN_NOTE && <> {SIGNIN_NOTE}</>}</div>
       </form>
     </div>
   );
