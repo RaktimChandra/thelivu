@@ -49,3 +49,13 @@ func test_server_state(t) -> void:
 	shown = Privacy.apply_server_state({"notice": null, "acknowledged": false, "choices": {}})
 	t.check(shown.is_empty() and bool(Store.get_value("privacy.ok", false)), "no published notice: nothing to show")
 	Store.reset()
+
+
+func test_demo_ids_sign_in_on_the_device_only_where_allowed(t) -> void:
+	var S = load("res://shell/screens/signin_screen.gd")
+	t.check(S.signs_in_on_device("THL-DEMO-01", false, false), "offline demo build: any ID signs in on the device")
+	t.check(S.signs_in_on_device("MEE-2601-A2", false, false), "offline demo build: a real-looking ID too")
+	t.check(not S.signs_in_on_device("THL-DEMO-01", true, false), "study build: a DEMO ID goes to the server like any other")
+	t.check(not S.signs_in_on_device("MEE-2601-A2", true, true), "a real ID always goes to the server")
+	t.check(S.signs_in_on_device("thl-demo-01", true, true), "a sales build that allows demo IDs signs them in on the device")
+	t.check(not bool(ProjectSettings.get_setting("thelivu/allow_demo_ids", false)), "this project does not allow demo IDs against a server")

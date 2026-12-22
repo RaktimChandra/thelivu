@@ -3,6 +3,40 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-22 · P31 Release 0.4.6 (app 0.3.7): look, touch, smoothness, keyboard and database rules measured
+
+Asked for: check everything again, the icons, design, logo, colour, interaction, smoothness, API and database, and explain the hosting.
+
+**New automatic checks (run on every push):**
+- *App, `tests/test_look.gd`:* one walk through every screen and the instructions and first trial of every game, from the demo patient. At each it checks:
+  - text contrast against its real background (796 texts; WCAG 4.5:1, or 3:1 for large text);
+  - every tappable control at least 48 × 48 dp;
+  - a visible pressed look on every button.
+
+  Also: Android Back on every page and in every game; the feedback colours; every game played at normal speed with wall-clock frame gaps (slowest 11.2 ms on the test machine); and nothing missing among the pictures and icons the app asks for.
+- *Portal audit:* also tabs through the first 15 stops of every page and fails if one has no visible focus ring.
+- *Database:* a primary key on every table, times with their zone, money never in floating point, and a policy on every table with row-level security (ten listed tables are reached only through security-definer functions).
+
+**What the checks found, and the fixes:**
+- *Contrast:* "plan changed" messages were in turmeric text (2.1:1); a new `Ui.TURMERIC_DARK` (6.2:1) is used for text.
+- *Touch:* buttons of 40–42 dp all over the app, so `Ui.button` now has a 48 dp floor (`Ui.MIN_TAP`). In Household Problem the tap area covered only an option's words; the button now covers the whole card.
+- *Feedback:* two games' buttons looked the same when pressed; there is a new shared `Ui.pressed_box`.
+- *Portal:* date fields lost their focus ring, and the phone menu cut words in half. The fields now keep the ring, and the menu fades at its edge.
+- *Sign-in:* on a server-connected build, an ID containing "DEMO" signed in on the device with nothing reaching the clinic. It is now allowed only if the build sets `thelivu/allow_demo_ids`, which is off by default.
+- *Test reliability:* tests waited a fixed number of frames for fades that run in real time, and so measured half-faded screens on fast machines. Godot's per-frame process-time monitor proved unreliable headless.
+- *Reviewed with no change needed:* the brand. The launcher icon was viewed as Android crops it, along with the monochrome icon, splash, logo, favicon and the 14 UI icons.
+
+**Load after the role changes** (960,000 trials): every path within target; clinic roster p95 90 ms; uploads 182 ms per 50 trials.
+
+**Evidence:**
+- App 92/92 and portal 79/79.
+- Portal audit 130 pages pass.
+- Go suite pass; black-box 495/495.
+- UAT 15/15, E2E pass, chaos 13/13.
+- `tools/check.sh` green.
+
+**Docs:** `ROADMAP-TO-PRODUCTION.md` rewritten for 0.4.5+. It covers how the demo works without a server, where the server will live, and the three release gates with every open item.
+
 ## 2026-12-22 · P30 Release 0.4.5 (app 0.3.6): more roles, review of every screen, page, route and script
 
 **Built (commits e0729d0, e1f9e10, c1f6dca):**

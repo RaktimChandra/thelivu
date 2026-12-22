@@ -2,6 +2,18 @@
 
 Written for clinic staff. The newest release is first. Your administrator may also receive these by email.
 
+## December 2026 (portal 0.4.6, app 0.3.7)
+
+**Patient app 0.3.7**
+- **Easier to tap.** Every button is now at least 48 dp each way (Android's own minimum), including Pause, the theme choices, the settings switches and the Back arrow; some were 40 dp. In Solve the Household Problem a tap anywhere on an answer card counts, not only on its words.
+- **Every tap shows.** Buttons in Sort the Deliveries and Shop on a Budget now change when pressed, like everywhere else.
+- **Easier to read.** Messages that say a plan or a situation has changed are in a darker colour (they were too pale for some eyes).
+- **Sign-in.** A build that connects to the clinic's server sends every ID to that server; a "DEMO" ID no longer opens the demo on such a build.
+
+**Clinic portal 0.4.6**
+- **Keyboard users** see a clear ring on every field, including dates, wherever they are on the page.
+- **On a phone**, the menu fades at its edge to show it scrolls, instead of cutting a word in half.
+
 ## December 2026 (portal 0.4.5, app 0.3.6)
 
 **Patient app 0.3.6**

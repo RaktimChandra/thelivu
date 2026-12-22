@@ -49,20 +49,20 @@ Each clinic sees only its own patients. This needs the hosted server (E below); 
 
 ---
 
-## B. GitHub: tag and release 0.4.5 🧑 · when: today, about 3 minutes
+## B. GitHub: tag and release 0.4.6 🧑 · when: today, about 3 minutes
 
 **Why:** pins the exact code behind the APK the client tested, and keeps the APK with it.
 
 **Why it is a manual step:** the automated GitHub access used to build this project can push commits but cannot create tags or releases (HTTP 403). That is a limit of that access, not a repository setting.
 
 1. `https://github.com/RaktimChandra/thelivu` → **Releases** → **Draft a new release**.
-2. **Choose a tag** → type `v0.4.5` → **Create new tag: v0.4.5 on publish**. Target: **main**.
-3. Title: `Thelivu 0.4.5 (demo)`.
+2. **Choose a tag** → type `v0.4.6` → **Create new tag: v0.4.6 on publish**. Target: **main**.
+3. Title: `Thelivu 0.4.6 (demo)`.
 4. Description: paste the release notes from section L.
-5. **Attach binaries**: drag in `thelivu-demo-0.3.6.apk`.
+5. **Attach binaries**: drag in `thelivu-demo-0.3.7.apk`.
 6. Tick **Set as a pre-release** → **Publish release**.
 
-*From a terminal instead:* `gh release create v0.4.5 thelivu-demo-0.3.6.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.5 (demo)" --notes-file notes.md`
+*From a terminal instead:* `gh release create v0.4.6 thelivu-demo-0.3.7.apk --repo RaktimChandra/thelivu --target main --prerelease --title "Thelivu 0.4.6 (demo)" --notes-file notes.md`
 
 ---
 
@@ -187,12 +187,20 @@ Follow `Thelivu-Phone-Test-Plan-0.3.2.docx` on one low-end phone (2–3 GB RAM, 
 
 ---
 
-## L. Release notes for v0.4.5 (paste into the GitHub release)
+## L. Release notes for v0.4.6 (paste into the GitHub release)
 
 ```
-Thelivu 0.4.5 (demo) · Android app 0.3.6 · API 2.20.0
+Thelivu 0.4.6 (demo) · Android app 0.3.7 · API 2.20.0
 
-New since 0.4.4:
+New in 0.4.6:
+- Every button at least 48 dp; every tap shows a pressed state; answer cards tappable anywhere.
+- Text contrast checked on every screen and game (WCAG); "plan changed" messages darker.
+- A build connected to a server sends every ID to it (no demo sign-in by "DEMO" IDs).
+- Portal: focus ring on every field; phone menu fades at its edge.
+- New automatic checks: contrast, touch size, pressed state, Android Back, smoothness,
+  missing pictures, keyboard focus in the portal, database structure rules.
+
+Also since 0.4.4:
 - Roles: clinic viewer (read-only), clinic billing, owner support, owner billing. Each sees only what it needs; the database refuses changes from read-only roles.
 - Alert emails go only to staff who may see the patient (need-to-know).
 - Owner trends by month; REDCap export with data dictionary; a public status page.

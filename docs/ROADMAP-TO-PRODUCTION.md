@@ -1,8 +1,8 @@
 # THL-ROADMAP-001 · From demo to a product clinics use every day
 
-Release 0.4.0 · 10 December 2026 · the critical 200-item list of gaps is GAP-REGISTER.md
+Release 0.4.6 (app 0.3.7) · rewritten 22 December 2026 · the critical 200-item list of gaps is GAP-REGISTER.md
 
-This is every step left between today's demo and Thelivu running in many clinics with thousands of patients, owned and sold by the client. Steps are in the order to do them. Each one says **who**, **what**, **why**, **how** and **when**; the money for each is in `COSTS.md` (Thelivu-Cost-Estimate.docx).
+This is every step left between today's demo and Thelivu running in many clinics with thousands of patients, owned and sold by the client. Steps are in the order to do them. Each one says **who**, **what**, **why**, **how** and **when**; the money for each is in `COSTS.md`.
 
 Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Raktim or a hired engineer. **Clinical** = the SRM / SCARF clinical team. **Counsel** = a lawyer. **IEC** = the institutional ethics committee. **Clinic** = a subscribing clinic.
 
@@ -10,43 +10,58 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 ## Where things stand
 
-**Done and tested:** the Android app (21 training tasks in Tamil, Hindi and English, offline, privacy notice and choices), the clinic portal (patients, progress, outcomes, activity, alerts, consent, accounts, audit, owner view of every clinic, notices and agreements), the server (58 endpoints, email for password resets and alerts, missed-days alerts, billing with GST invoices, an owner overview, per-clinic isolation inside the database, two-factor sign-in, erasure, retention), production setup files (HTTPS, backups, smoke test), seven legal templates, and the documents. Tested with unit, integration, end-to-end, black-box security, load (2,000 patients, 7.2 million answers) and browser acceptance tests; all run automatically on every change.
+**The software is built and tested; nothing is hosted yet.**
 
-**Not done, because it needs money, accounts, approvals or people:** everything below.
+- **Patient app (Android, 0.3.7):** 21 training tasks in English, Tamil and Hindi, block-based difficulty, sessions and rest, safety button, privacy notice and choices, daily reminder, offline-first with an upload queue. Every screen and game is checked automatically for text contrast (WCAG), 48 dp touch targets, a visible pressed state, Android Back, fitting small phones in three languages at two text sizes, missing pictures and frame smoothness.
+- **Clinic portal (0.4.6):** patients, progress and outcomes, safety alerts with escalation, consent, staff in seven roles, need-to-know access, audit trail, data quality, monthly report, billing with GST invoices, credit notes, TDS and reminders, the owner's view of every clinic with trends, REDCap export, status page. Works on desktop, tablet and phone; audited on every change (130 pages × 7 roles: errors, overflow, WCAG 2.1 A/AA, keyboard focus).
+- **Server (API 2.20.0, PostgreSQL 16):** about 80 routes, every clinic isolated inside the database by row-level security, two-step sign-in, email alerts and digests, scheduled jobs, encrypted backups with a tested restore, metrics, failure and load tests.
+- **Production set-up files:** Docker Compose with HTTPS (Caddy), backups, smoke test, watch script. They have run only in CI with test certificates.
 
-**Built in 0.4.0** (were missing in 0.3.2): alert emails to clinic staff and missed-days alerts; staff password reset by email; billing (per-clinic contracts, GST invoices, payments, patient limit); the owner's overview of totals; server-side search past 2,000 patients; sign-out after 15 idle minutes; the onboarding and support playbooks.
+**What does not exist yet:** a server on the internet, a domain, real email, a Play Store listing, and any use by a real patient or clinician.
 
-**Still not built (software), listed honestly:**
+### How the demo works today (no server)
 
-| Missing feature | Why it matters | When it is needed |
-|---|---|---|
-| SMS and WhatsApp alerts | Needs DLT registration (SMS) or WhatsApp Business approval first | After the pilot (GAP G-059, G-060) |
-| Alert escalation when nobody follows up | The biggest safety gap at scale | Before launch (G-061) |
-| Credit notes, part payments and TDS, invoice PDF by email | Hospitals pay net of TDS; accounts staff have no portal login | Before the second paying clinic (G-121 to G-123) |
-| Study blinding, need-to-know access, owner roles | Research integrity and DPDP least privilege | Before the study / launch (G-077, G-075, G-100) |
-| Partitioning, monitoring, point-in-time recovery | Needed at thousands of daily patients | Before scale (G-032, G-046, G-038) |
-| iPhone app; portal in Tamil and Hindi | Only if clinics ask | Later (G-023, G-080) |
+The demo APK (`thelivu-demo-0.3.7.apk`) is built **without a server address**, so it runs entirely on the phone:
+- any Thelivu ID and 4-digit PIN signs in (for example `THL-DEMO-01` / `2468`), and a demo patient with two weeks of history is shown;
+- everything the patient does is stored only on that phone, encrypted, in the app's private storage; nothing is sent anywhere;
+- the clinic portal demo is a separate web page with synthetic data built in; it does not see what is played on the phone.
 
----|---|---|
-| Alerts by SMS or email to the clinic | Today a "not feeling well" press shows only in the portal; someone must be looking | Before the pilot (step 5.6) |
-| Password reset by email for staff | Today a clinic admin or the owner resets passwords | At launch to many clinics (step 7.3) |
-| Subscription billing and invoices | Today the owner invoices outside the system | At launch (step 7.4) |
-| Owner dashboard of totals across clinics | Today the owner sees lists, not charts of totals | At launch (step 7.5) |
-| Paging in the owner's all-patients list | It slows past about 10,000 patients | At scale (step 8.1) |
-| iPhone app | Android only today | If clinics ask (step 8.6) |
-| Portal in Tamil and Hindi | Portal is English | If clinic staff ask (step 8.7) |
+The app is already able to connect: **Settings › Clinic connection** accepts a server address (`https://…`, HTTPS only in release builds). Once a server exists, the study build has that address built in, patients sign in with the ID and PIN their clinic gives them, and the app uploads trials, events and "not feeling well" presses whenever the phone has internet (every 2 minutes while open, and when sent to the background). Data waits on the phone while offline, so nothing is lost.
+
+### Where the server will live
+
+Planned: **AWS Mumbai (ap-south-1)**, data kept in India. For the pilot, one small server for the API and the portal plus a managed PostgreSQL database with automatic backups: about **₹5,000–8,000 a month** (COSTS.md §3). Addresses would be `api.<domain>` and `portal.<domain>`. If SRM can host it on its own servers with public HTTPS, the same Docker set-up runs there. Setting it up is Phase 4 below; it needs the owner's cloud account, a domain and an email provider first.
+
+---
+
+## Release gates, in order
+
+Each gate needs the ones before it. The items are in GAP-REGISTER.md with their IDs.
+
+**Gate 1 · Before the first real patient (pilot, research use).** 33 open P0 items. They need people and accounts, not code:
+1. *Clinical:* the psychiatrist signs off the clinical content and the three reworded strategy questions (G-144); difficulty thresholds and decisions D1–D7 (G-029); safety SOPs (adverse events, relapse, suicide-risk pathway, data monitoring, exclusions: drafts written, G-143, G-145, G-146, G-149, G-153).
+2. *Language:* native speakers check every Tamil and Hindi line (G-014), then on real phones (G-198); printed patient guide and clinician guide reviewed (G-173, G-174).
+3. *Phones and people:* the 69-check phone test plan on low-end phones (G-001); usability with 5–8 patients, including low literacy, low vision and tremor (G-015, G-192); acceptance by real clinicians (G-191).
+4. *Legal and ethics:* the owning entity and IP agreement (G-156, G-157); a lawyer reviews the seven templates (G-160); Mental Healthcare Act review (G-104); the medical-device determination (G-136); ethics approval and CTRI registration (G-139); grievance officer (G-112).
+5. *Infrastructure:* domain and email (G-166); hosting with cost alerts (G-181, G-186); an accountant checks invoices and the SAC/GST treatment (G-130, G-199); funding for year one (G-170); a timed run of the onboarding playbook (G-200).
+
+**Gate 2 · Before selling to more clinics.** 38 open P1 items, among them: a production signing key and Play listing (G-003, G-026); an external penetration test (G-105); recorded voices and licensed face photographs (G-012, G-013); battery, data use, app size and first launch measured on a slow phone (G-018, G-024); email delivery tested to Gmail, Outlook and hospital servers (G-197); insurance, trademark, pricing, a public privacy policy, support staff, an on-call rota and a second engineer (G-119, G-158, G-162, G-165, G-168, G-182–G-184); if it is a medical device, the quality system and risk file (G-137).
+
+**Gate 3 · Before thousands of daily users.** 23 open P2 items: partitioning and archiving, a connection pooler and read replica, a firewall in front of the API, SMS alerts, a person's accessibility audit, online payment links, norms and validation studies (G-032–G-037, G-050, G-059, G-084, G-125, G-140–G-147).
+
+**Later, if asked (P3):** iPhone app, portal in Tamil and Hindi, WhatsApp alerts, caregiver mode, messages from the clinic to the patient, other countries.
 
 ---
 
 ## Phase 1 · This week: show the client (no cost)
 
-**1.1 Rehearse the demo.** Who: Dev. What: install `thelivu-demo-0.3.2.apk` on your own phone and walk through `CLIENT-PITCH.md` twice. Why: a smooth first show wins trust. How: follow the script; time it (about 20 minutes). When: before the meeting.
+**1.1 Rehearse the demo.** Who: Dev. What: install `thelivu-demo-0.3.7.apk` on your own phone and walk through `CLIENT-PITCH.md` twice. Why: a smooth first show wins trust. How: follow the script; time it (about 20 minutes). When: before the meeting.
 
 **1.2 Install on the client's phone.** Who: Dev with the client. What: the APK. Why: they see it on their own device. How: `HANDOVER.md` A1 (send as a document, allow install, Play Protect: Install anyway, sign in `THL-DEMO-01` / `2468`). When: at the meeting.
 
 **1.3 Show the clinic portal.** Who: Dev. What: the portal demo (the `03-Clinic-Portal-Demo` folder, opened from a private link, or the shared preview). Why: the client sees the owner's view of every clinic. How: `CLIENT-PITCH.md` part 3. When: at the meeting.
 
-**1.4 Tag the release.** Who: Dev. What: GitHub release `v0.3.2` with the APK. Why: fixes exactly what the client tested. How: `HANDOVER.md` B. When: the same day. Cost: none.
+**1.4 Tag the release.** Who: Dev. What: GitHub release `v0.4.6` with the APK. Why: fixes exactly what the client tested. How: `HANDOVER.md` B. When: the same day. Cost: none.
 
 **1.5 Agree the decisions list.** Who: Owner and Clinical. What: D1 to D7 in `HANDOVER.md` D (difficulty thresholds, voices, faces, choice lists, strategy prompts, consent form name, retention period). Why: the defaults work, but the clinical team should own them. How: one meeting, answers by email. When: within two weeks.
 
@@ -125,7 +140,7 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 **4.14 Android Keystore for the phone's local key** (Dev, about a day). Moves the local encryption key into the phone's secure hardware.
 
-**4.15 Build the study APK** (Dev): server address set, version 0.4.0, signed with the release key.
+**4.15 Build the study APK** (Dev): the project setting `thelivu/api_base` set to `https://api.<domain>`, the next version, signed with the release key (4.13), demo sign-in switched off.
 
 **4.16 Google Play** (Owner opens the account, Dev uploads): organisation developer account (needs the D-U-N-S number), app listing, privacy policy link (the published notice), data-safety form, content rating, internal testing track first. Health apps get extra review; the listing must match the intended use from 3.1.
 
@@ -143,7 +158,7 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 **5.5 Weekly review** (Clinical and Dev): portal Activity, alerts, drop-outs, comments; fix problems in small releases.
 
-**5.6 Build alert notifications** (Dev, about 1 week + an SMS or email provider): send each "not feeling well" press to the clinic by SMS or email as well as the portal. Needs DLT registration for SMS in India.
+**5.6 Alert notifications** · email built (0.4.0), with a morning digest, escalation to admins and the owner, and need-to-know routing (0.4.5). Owner: set up the email relay (DEPLOYMENT.md §6c). SMS still needs DLT registration (G-059).
 
 **5.7 Calibrate difficulty** (Clinical then Dev): after 2–4 weeks, the owner downloads the research export; `tools/analysis/calibration.py` shows accuracy and times per task and level; change one difficulty variable at a time.
 
@@ -171,9 +186,9 @@ Who: **Owner** = the client (owns Thelivu, sells subscriptions). **Dev** = Rakti
 
 **7.3 Staff password reset by email** · built in 0.4.0. Owner: set up the email relay (DEPLOYMENT.md §6c).
 
-**7.4 Billing** · built in 0.4.0 (DEPLOYMENT.md §6d). Owner: business details, each clinic's fee, accountant checks the first invoices. Still to add: credit notes, part payments, online payment links (GAP E).
+**7.4 Billing** · built in 0.4.0 (DEPLOYMENT.md §6d). Owner: business details, each clinic's fee, accountant checks the first invoices. Credit notes, part payments with TDS, reminders and invoice PDFs built since; online payment links still to add (G-125).
 
-**7.5 Owner dashboard** · built in 0.4.0 (Overview page). Still to add: trends over months, cohorts, revenue charts (G-088, G-089).
+**7.5 Owner dashboard** · built in 0.4.0 (Overview page). Trends by month and the monthly report built since (G-088, G-089).
 
 **7.6 Release process** (Dev): every release tagged, tested in CI, tried on two phones, then Play internal → production; database migrations run first; notes to clinics.
 

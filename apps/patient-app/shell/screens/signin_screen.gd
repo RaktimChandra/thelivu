@@ -50,14 +50,24 @@ func _field(ph: String, secret: bool) -> LineEdit:
 var _go: Button
 
 
+## Offline demo builds sign in on the device with any ID. A build with a server
+## address sends every ID to the clinic's server; only if the build says so
+## (project setting thelivu/allow_demo_ids, for a sales demo against a real server)
+## may an ID containing DEMO sign in on the device. Off by default: in a study build
+## a made-up "DEMO" ID would otherwise use the app with nothing reaching the clinic.
+static func signs_in_on_device(id: String, online: bool, allow_demo_ids: bool) -> bool:
+	if not online:
+		return true
+	return allow_demo_ids and id.to_upper().contains("DEMO")
+
+
 func _submit() -> void:
 	var id := _id.text.strip_edges()
 	if id.length() < 4 or _pin.text.length() < 4:
 		Sfx.gentle()
 		_err.text = I18n.t("signin.error")
 		return
-	# Demo IDs and offline builds sign in on the device; real IDs go to the clinic server.
-	if not Api.online_enabled() or id.to_upper().contains("DEMO"):
+	if signs_in_on_device(id, Api.online_enabled(), bool(ProjectSettings.get_setting("thelivu/allow_demo_ids", false))):
 		App.sign_in(id, _pin.text)
 		Sfx.good()
 		App.go(App.first_screen())

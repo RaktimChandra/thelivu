@@ -1,12 +1,12 @@
-# THL-TEST-002 · Test report, release 0.4.5 (app 0.3.6)
+# THL-TEST-002 · Test report, release 0.4.6 (app 0.3.7)
 
-22 December 2026 (re-run for 0.4.5; rows not re-run say so) · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
+22 December 2026 (re-run for 0.4.6; rows not re-run say so) · commit history on `main` · every suite below runs on each change in GitHub Actions unless marked "manual"
 
 ## 1. Summary
 
 | Kind of testing | What it checks | Result |
 |---|---|---|
-| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 85 test groups pass (incl. the demo-finger tests on every game, the offline-queue archive, version and clock headers, reminders, screen-reader names, consistency checks, and the size checks: every screen and every game on four puzzles, three languages, two text sizes, never wider than a 360 dp phone and, at normal text, never taller than a short one; the bundled fonts reach every label); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection, REDCap export); portal 79 tests pass |
+| Unit (white-box) | Functions in isolation: difficulty rules, scoring, tokens, two-factor codes, validation, configuration, legal templates, markdown, wording | App 92 test groups pass (incl. look and interaction: text contrast on every view, 48 dp touch targets, pressed states, Android Back, smoothness by wall-clock frame gaps, no missing pictures) (incl. the demo-finger tests on every game, the offline-queue archive, version and clock headers, reminders, screen-reader names, consistency checks, and the size checks: every screen and every game on four puzzles, three languages, two text sizes, never wider than a 360 dp phone and, at normal text, never taller than a short one; the bundled fonts reach every label); API unit tests pass (incl. GST arithmetic, financial year, email composition and header injection, REDCap export); portal 79 tests pass |
 | Integration (white-box) | API + real PostgreSQL with row-level security: every feature with 150 assertions; the seven roles (26 route cases and database refusals for read-only roles); schema rules (foreign keys indexed, no app access to migration records); plus the launch suite (password reset, outbox retries, alert and missed-days emails, overview, billing, patient limit, roster search) and a race test of two billing jobs at once | Pass |
 | Code coverage | Share of code run by the tests | API 78.1 % of statements (the SMTP client and the billing command are exercised by hand, not by tests); portal 79.7 % before the new pages, 77 % overall now |
 | End-to-end (system) | Real database, real API, the real app running headless: sign-in, wrong PIN, privacy notice and choice, training upload, session minutes, events, alert, override, sign-out of devices, shared phone, outcomes, audit | Pass |
@@ -14,7 +14,7 @@
 | Black-box security | HTTP only, 495 checks: 56 routes × 5 roles, blinding, password-reset probing, another clinic's data, token tampering, SQL and script injection, malformed and oversized input, headers, CORS, rate limits | 495 / 495 pass |
 | Acceptance (UAT), in a browser | 15 stories from the brief, done in the built portal with Chromium against the real API and database, plus the patient's side through the app's own calls; screenshots kept | 15 / 15 pass, no browser errors (22 December, 0.4.5) |
 | Load / scalability (manual) | 2,000 patients, 51 clinics, 7.2 million answers, 600,000 events | All targets met (section 5) |
-| Portal audit | `tools/portal/audit.sh`, in CI: every page for each of the 7 roles at 1280 and 390 px wide (130 pages): console errors, anything wider than the screen, axe WCAG 2.1 A/AA | 0 / 0 / 0 |
+| Portal audit | `tools/portal/audit.sh`, in CI: every page for each of the 7 roles at 1280 and 390 px wide (130 pages): console errors, anything wider than the screen, axe WCAG 2.1 A/AA, a visible focus ring at each of the first 15 Tab stops | 0 / 0 / 0 / 0 |
 | Dependency vulnerabilities | `govulncheck` (Go), `npm audit` (portal) | None found |
 | Secret scan (manual) | Files and full git history for keys, tokens, passwords, the signing key | None found |
 | Contract | Every route the server serves is in OpenAPI 2.20.0 and every documented route is served (`TestRoutesMatchContract`); allowed by CORS; example payloads match their schemas | Pass |
