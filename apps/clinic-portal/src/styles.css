@@ -147,3 +147,8 @@ td .pill.warn { margin-left: 0; }
 .pin-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .pin-sheet .handover-card { break-inside: avoid; border: 1px dashed var(--line); }
 tr.warn-row td { background: var(--turmeric-soft); }
+
+/* Owner trends: up to three charts side by side, one per row on narrow screens. */
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.trend { margin: 0; }
+.trend figcaption { font-weight: 600; font-size: 14px; margin-bottom: 6px; color: var(--ink); }

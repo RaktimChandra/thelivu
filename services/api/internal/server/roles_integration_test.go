@@ -126,6 +126,34 @@ func TestIntegrationRoles(t *testing.T) {
 		}
 	}
 
+	// Owner trends (G-088): each owner-side role sees what row-level security allows.
+	trend := func(token string) (int, map[string]any) {
+		req, _ := http.NewRequest("GET", ts.URL+"/v1/platform/trends?months=6", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		must(t, err)
+		defer res.Body.Close()
+		var out map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		if res.StatusCode != 200 {
+			return res.StatusCode, nil
+		}
+		ms := out["months"].([]any)
+		return len(ms), ms[len(ms)-1].(map[string]any)
+	}
+	if n, last := trend(root); n != 6 || last["enrolled"] != 1.0 || last["clinics"] != 1.0 {
+		t.Fatal("owner trends", n, last)
+	}
+	if _, last := trend(support); last["enrolled"] != 1.0 {
+		t.Fatal("support sees growth", last)
+	}
+	if _, last := trend(billing); last["enrolled"] != 0.0 {
+		t.Fatal("billing staff see no patient counts", last)
+	}
+	if code, _ := trend(admin); code != 403 {
+		t.Fatal("clinic admins have no owner trends", code)
+	}
+
 	// The database refuses a read-only role's change even if a route forgot to.
 	tx, err := pool.Begin(ctx)
 	must(t, err)

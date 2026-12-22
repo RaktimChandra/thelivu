@@ -421,3 +421,19 @@ export interface SimilarPatient { thelivu_id: string; display_name: string; stat
 
 /** A burst of failed sign-ins from one address (GAP G-108). */
 export interface SecurityEvent { kind: "patient_pin_failures" | "staff_password_failures"; ip: string; failures: number; accounts: number; first_at: string; last_at: string }
+
+/** One month of the service (owner side; G-088). Revenue is zero for support staff,
+ * patient counts zero for billing staff: the server's row rules decide. */
+export interface MonthTrend {
+  month: string;
+  clinics: number;
+  enrolled: number;
+  patients: number;
+  active: number;
+  retained: number;
+  last_month_active: number;
+  withdrawn: number;
+  invoiced_paise: number;
+  collected_paise: number;
+  collected_clinics: number;
+}

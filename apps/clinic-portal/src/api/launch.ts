@@ -3,7 +3,7 @@
 // patients, and keeps billing changes in memory for the visit.
 import { API, ApiError, call, demoRows } from "./client";
 import { DEMO_CLINICS, isoDay } from "./mock";
-import type { Access, OwnerAccess, BillingAccount, BillingAccountIn, BillingSettings, CreditNote, Invoice, MailHealth, MonthRow, Overview, PaymentIn, ReceiptIn,
+import type { Access, MonthTrend, OwnerAccess, BillingAccount, BillingAccountIn, BillingSettings, CreditNote, Invoice, MailHealth, MonthRow, Overview, PaymentIn, ReceiptIn,
   Session, ClientError, SecurityEvent } from "./types";
 
 async function publicPost(path: string, body: unknown): Promise<void> {
@@ -258,6 +258,24 @@ export const launchApi = {
   securityEvents: async (s: Session, days: number): Promise<SecurityEvent[]> =>
     s.demo ? [] : (await call<{ events: SecurityEvent[] }>(s, "GET", `/v1/platform/security-events?days=${days}`)).events,
   /** Errors from phones and browsers, grouped (owner only; GAP G-006, G-083). */
+  /** The service month by month (G-088), oldest first. */
+  trends: async (s: Session, months = 12): Promise<MonthTrend[]> => {
+    if (!s.demo) return (await call<{ months: MonthTrend[] }>(s, "GET", `/v1/platform/trends?months=${months}`)).months;
+    // Synthetic: two clinics joining, steady growth, a few withdrawals.
+    const now = new Date();
+    return Array.from({ length: months }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
+      const k = i + 1;
+      const patients = Math.round(8 * k + k * k * 0.9);
+      const active = Math.round(patients * 0.72), last = Math.round((patients - 8 - 2 * k) * 0.72);
+      return {
+        month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+        clinics: k < 4 ? 1 : 2, enrolled: 8 + Math.round(k * 1.8), patients, active,
+        retained: Math.max(0, Math.round(last * 0.84)), last_month_active: Math.max(0, last), withdrawn: k % 3 === 0 ? 2 : 1,
+        invoiced_paise: (k < 4 ? 1 : 2) * 2500000 * 1.18, collected_paise: (k < 5 ? 1 : 2) * 2500000 * 1.18, collected_clinics: k < 5 ? 1 : 2,
+      };
+    });
+  },
   clientErrors: async (s: Session, days: number): Promise<ClientError[]> => {
     if (!s.demo) return (await call<{ errors: ClientError[] }>(s, "GET", `/v1/platform/client-errors?days=${days}`)).errors;
     const ago = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();

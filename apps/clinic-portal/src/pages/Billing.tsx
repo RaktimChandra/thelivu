@@ -2,6 +2,7 @@
 // GST invoices and records payments; a clinic admin sees their plan and invoices.
 // Not paying never locks patients out: billing only caps new enrolments (ADR-0014).
 import { Fragment, useEffect, useState } from "react";
+import { OwnerTrends } from "../components/OwnerTrends";
 import { can } from "../lib/roles";
 import { Link } from "react-router";
 import { launchApi, rupees } from "../api/launch";
@@ -293,6 +294,7 @@ export default function Billing({ session }: { session: Session }) {
           <span className="sub">Showing {invoices.length} of {invTotal} invoices.</span>
           <button className="btn ghost sm" onClick={olderInvoices}>Show older</button></div>}
       </div>
+      {session.role === "platform_billing" && <OwnerTrends session={session} />}
       <Report session={session} owner={owner} />
     </>
   );

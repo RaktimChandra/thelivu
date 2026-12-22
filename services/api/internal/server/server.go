@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/RaktimChandra/thelivu/services/api/internal/accounts"
 	"github.com/RaktimChandra/thelivu/services/api/internal/appver"
 	"github.com/RaktimChandra/thelivu/services/api/internal/auth"
 	"github.com/RaktimChandra/thelivu/services/api/internal/config"
@@ -70,6 +71,8 @@ var (
 	clinicRoles = []string{auth.RoleClinicAdmin, auth.RoleClinician}
 	// The owner only.
 	platform = []string{auth.RolePlatformAdmin}
+	// Everyone on the owner's side; row-level security then limits what each sees.
+	ownerSide = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport, auth.RolePlatformBilling}
 	// The owner and support: reading the service's own state.
 	platformReaders = []string{auth.RolePlatformAdmin, auth.RolePlatformSupport}
 	// Administrators (changes) and those who may read what administrators read.
@@ -121,6 +124,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/reports/monthly", req(adminReaders, s.monthlyReport))
 	mux.HandleFunc("GET /v1/data-quality", req(adminReaders, s.dataQuality))
 	mux.HandleFunc("GET /v1/platform/security-events", req(platformReaders, s.listSecurityEvents))
+	mux.HandleFunc("GET /v1/platform/trends", req(ownerSide, s.trends))
 
 	mux.HandleFunc("POST /v1/auth/patient/login", s.patientLogin)
 	mux.HandleFunc("POST /v1/auth/staff/login", s.staffLogin)
@@ -140,7 +144,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/patients/{id}/progress", req(staffRoles, s.progress))
 	mux.HandleFunc("GET /v1/patients/{id}/outcomes", req(staffRoles, s.outcomes))
 	mux.HandleFunc("GET /v1/patients/{id}/activity", req(staffRoles, s.activity))
-	mux.HandleFunc("GET /v1/research/trials", req([]string{auth.RolePlatformAdmin}, s.researchTrials))
+	mux.HandleFunc("GET /v1/research/trials", req(platform, s.researchTrials))
+	mux.HandleFunc("GET /v1/research/redcap-dictionary", req(platform, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="thelivu-redcap-dictionary.csv"`)
+		_, _ = w.Write(patients.RedcapDictionary())
+	}))
 	mux.HandleFunc("PUT /v1/patients/{id}/modules/{module}/override", req(clinicRoles, s.putOverride))
 	mux.HandleFunc("GET /v1/patients/{id}/consents", req(staffRoles, s.consents))
 	mux.HandleFunc("POST /v1/patients/{id}/consents", req(clinicRoles, s.recordConsent))
@@ -582,6 +591,13 @@ func (s *Server) researchTrials(w http.ResponseWriter, r *http.Request) {
 	if len(dc.Warnings) > 0 {
 		w.Header().Set("X-Thelivu-Disclosure", "review")
 	}
+	if r.URL.Query().Get("format") == "redcap" {
+		// The same export, as REDCap import rows (G-091); recorded and audited above.
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="thelivu-redcap-`+since.Format("2006-01-02")+`.csv"`)
+		_, _ = w.Write(patients.RedcapCSV(rows))
+		return
+	}
 	httpx.JSON(w, 200, map[string]any{"purpose": purpose, "since": since.Format("2006-01-02"), "count": len(rows), "trials": rows, "disclosure": dc})
 }
 
@@ -937,4 +953,21 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, map[string]any{"alerts": nonNil(out), "open_total": total})
+}
+
+// trends: the service month by month (G-088). Support staff get zero revenue and
+// billing staff zero patient counts: row-level security decides, not this handler.
+func (s *Server) trends(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.From(r.Context())
+	months, _ := strconv.Atoi(r.URL.Query().Get("months"))
+	var out []accounts.MonthTrend
+	err := s.db.Tx(r.Context(), p, func(tx pgx.Tx) (err error) {
+		out, err = accounts.Trends(r.Context(), tx, s.today(), months)
+		return
+	})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"months": nonNil(out)})
 }

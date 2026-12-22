@@ -2,6 +2,7 @@
 // clinic). Each clinic line ends with what needs attention, in plain words, so the
 // page answers "where should I look today?" rather than only showing counts.
 import { MonthlyReport } from "../components/MonthlyReport";
+import { OwnerTrends } from "../components/OwnerTrends";
 import { can } from "../lib/roles";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -118,6 +119,7 @@ export default function Overview({ session }: { session: Session }) {
           ))}</tbody>
         </table>
       </div>
+      {owner && <OwnerTrends session={session} />}
       <MonthlyReport session={session} clinics={owner ? data.clinics.filter((c) => c.status === "active").map((c) => ({ id: c.clinic_id, name: c.name })) : undefined} />
     </>
   );

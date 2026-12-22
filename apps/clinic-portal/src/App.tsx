@@ -21,6 +21,7 @@ import ResetPassword from "./pages/ResetPassword";
 // Charts and the document editor load on first use, keeping the first page light.
 const PatientDetail = lazy(() => import("./pages/PatientDetail"));
 const Legal = lazy(() => import("./pages/Legal"));
+const Status = lazy(() => import("./pages/Status"));
 const Overview = lazy(() => import("./pages/Overview"));
 const Billing = lazy(() => import("./pages/Billing"));
 const InvoiceView = lazy(() => import("./pages/InvoiceView"));
@@ -59,6 +60,7 @@ export default function App() {
     return () => window.removeEventListener(AGREEMENTS_EVENT, on);
   }, [session?.token, staffRole, session?.needsTwoFactor]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!session && loc.pathname === "/reset-password") return <ResetPassword />;
+  if (loc.pathname === "/status") return <Suspense fallback={null}><Status /></Suspense>;
   if (!session) return <Login onSignIn={(s) => { setEnded(false); setIdleEnded(false); signIn(s); if (s.needsTwoFactor) nav("/account"); }} notice={idleEnded ? `Signed out after ${IDLE_MINUTES} minutes without activity, to protect patient data on shared computers.` : ended ? "Your session ended. Please sign in again." : ""} />;
   if (gate) return <Agreements session={session} onDone={() => setGate(false)} onSignOut={signOut} />;
   const c = can(session.role);

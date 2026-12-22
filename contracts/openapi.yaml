@@ -704,6 +704,13 @@ paths:
         '204': {description: Recorded}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/research/redcap-dictionary:
+    get:
+      tags: [research]
+      summary: "The REDCap data dictionary (CSV) matching format=redcap exports: upload once to create the participant and weekly_training forms (platform admin only; G-091)"
+      responses:
+        '200': {description: REDCap data dictionary, content: {text/csv: {schema: {type: string}}}}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/research/trials:
     get:
       tags: [research]
@@ -713,9 +720,10 @@ paths:
         - {name: since, in: query, schema: {type: string, format: date}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50000, default: 10000}}
         - {name: recipient, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 200}, description: "Who will receive the export; recorded with the pseudonyms it holds (2.19+, G-115)"}
+        - {name: format, in: query, schema: {type: string, enum: [json, redcap]}, description: "redcap: the same export as CSV import rows for REDCap, one row per participant per training week (repeating instrument weekly_training); see /v1/research/redcap-dictionary (2.20+, G-091)"}
       responses:
         '200':
-          description: Export (pseudonyms only; no names, dates of birth, IDs or typed free text)
+          description: Export (pseudonyms only; no names, dates of birth, IDs or typed free text). With format=redcap, text/csv.
           content:
             application/json:
               schema:
@@ -1021,15 +1029,23 @@ paths:
   /v1/platform/security-events:
     get:
       tags: [ops]
-      summary: "Owner only: bursts of failed sign-ins from one address (30 an hour), with how many accounts were tried; default the last 30 days, at most 90"
+      summary: "Owner and support: bursts of failed sign-ins from one address (30 an hour), with how many accounts were tried; default the last 30 days, at most 90"
       parameters: [{name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90}}]
       responses:
         '200': {description: "Events: {days, threshold_per_hour, events: [{kind, ip, failures, accounts, first_at, last_at}]}"}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/platform/trends:
+    get:
+      tags: [ops]
+      summary: "Owner side: the service month by month (Asia/Kolkata), oldest first: clinics, patients enrolled, active, retained from last month, withdrawn, invoiced and collected. Row-level security decides what each role sees: support gets zero revenue, billing staff zero patient counts (G-088)"
+      parameters: [{name: months, in: query, schema: {type: integer, minimum: 1, maximum: 36, default: 12}}]
+      responses:
+        '200': {description: "{months: [{month, clinics, enrolled, patients, active, retained, last_month_active, withdrawn, invoiced_paise, collected_paise, collected_clinics}]}"}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/platform/client-errors:
     get:
       tags: [ops]
-      summary: "Owner only: error reports from phones and browsers, grouped, most recent first (default the last 7 days, at most 90)"
+      summary: "Owner and support: error reports from phones and browsers, grouped, most recent first (default the last 7 days, at most 90)"
       parameters: [{name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90}}]
       responses:
         '200':

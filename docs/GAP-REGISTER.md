@@ -119,10 +119,10 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | ✅ G-085 | Bulk enrolment from a spreadsheet — ✅ 0.4.4: bulk enrolment from CSV | A hospital joining with 200 patients enrols them one by one | — | Dev |
 | ✅ G-086 | Moving a patient to another clinic — ✅ 0.4.4: possible-duplicate warning on enrolment | Patients move cities; today they are re-enrolled and their history splits | — | Dev |
 | ✅ G-087 | Finding duplicate enrolments of the same person — ✅ 0.4.4: move a patient to another clinic (owner) | The same patient enrolled twice; numbers double | — | Dev |
-| G-088 | Owner charts over months: growth, retention, churn, revenue | The Overview shows now, not trends beyond 30 days | P2 | Dev |
+| ✅ G-088 | Owner charts over months: growth, retention, churn, revenue — ✅ 0.4.5: owner charts over 12 months: growth, active, retained, withdrawn, invoiced and collected (/v1/platform/trends) | The Overview shows now, not trends beyond 30 days | — | Dev |
 | ✅ G-089 | Cohort adherence views (week 1 vs week 8 retention per clinic) — ✅ 0.4.4: cohort adherence in the monthly report | The key business and clinical signal is not visible | — | Dev, Clinical |
 | G-090 | Engagement benchmarks between clinics (anonymised) | Clinics cannot tell whether their adherence is good | P3 | Dev |
-| G-091 | Export to the study's case-report system (REDCap or similar) | The research team re-keys data | P2 | Dev, Clinical |
+| ✅ G-091 | Export to the study's case-report system (REDCap or similar) — ✅ 0.4.5: research export as REDCap import rows (format=redcap) and a data dictionary; docs/guides/REDCAP-EXPORT.md (measures for the clinical team to confirm) | The research team re-keys data | — | Dev, Clinical |
 | G-092 | Several studies or protocols per clinic | One study's settings apply to everyone | P3 | Dev |
 | ✅ G-093 | In-portal help and links to the guides — ✅ 0.4.3: Help page: quick guide, what's new, who to ask | Every question becomes a support call | — | Dev |
 | G-094 | Notes on a patient (clinician's free text) | Kept elsewhere today; deliberately not built, to keep clinical records in the hospital's system. Confirm with clinics | P3 | Clinical |
@@ -247,7 +247,7 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | G-182 | An on-call rota (who answers at 9 pm on a Sunday) | The evening peak has nobody watching | P1 | Owner |
 | G-183 | At least two engineers who know the system | One person's illness stops fixes; the "bus factor" is one | P1 | Owner |
 | G-184 | Support staff (one person per 5–10 clinics to start) | The developer answers support and stops building | P1 | Owner |
-| G-185 | A status page for clinics | Clinics phone during an outage | P2 | Dev |
+| ✅ G-185 | A status page for clinics — ✅ 0.4.5: public status page in the portal (/status), checked every minute, with what an outage means for patients | Clinics phone during an outage | — | Dev |
 | G-186 | Cost alerts on the cloud account | Steps written: DEPLOYMENT §6e. Do them the day the account opens | P0 | Owner |
 | ✅ G-187 | A release calendar and change process (tested on staging, two phones, staged Play rollout) — ✅ (process) 0.4.3: release process and calendar in `STAGING.md` | Untested releases reach all clinics at once | — | Dev |
 | G-188 | Customer-success check-ins per clinic (monthly) | Silent churn | P2 | Owner |

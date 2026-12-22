@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AXIS, C } from "../lib/chart";
 import { can } from "../lib/roles";
 import { Link, useParams } from "react-router";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -13,8 +14,6 @@ import { MovePatient } from "../components/MovePatient";
 import { ActivityPanel } from "../components/ActivityPanel";
 import { overrideProblem, pct, secs, shortDay } from "../lib/format";
 
-const C = { teal: "#1e7568", turmeric: "#d49a33", slate: "#4f6585", night: "#152f45", line: "#d2deda" };
-const AXIS = { fontSize: 12, fill: "#4f625d" };
 
 export default function PatientDetail({ session }: { session: Session }) {
   const { id = "" } = useParams();
@@ -83,7 +82,7 @@ export default function PatientDetail({ session }: { session: Session }) {
               <XAxis dataKey="label" tick={AXIS} minTickGap={14} /><YAxis tick={AXIS} />
               <Tooltip />
               <Bar dataKey="minutes" name="Minutes" radius={[4, 4, 0, 0]} fill={C.teal} isAnimationActive={false}
-                shape={(p: any) => <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={3} fill={p.payload.complete ? C.teal : "#9cc9bf"} />} />
+                shape={(p: any) => <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={3} fill={p.payload.complete ? C.teal : C.tealSoft} />} />
             </BarChart>
           </ResponsiveContainer>
         </div>

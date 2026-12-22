@@ -57,6 +57,7 @@ export default function Login({ onSignIn, notice = "" }: { onSignIn: (s: Session
         <button type="button" className={DEMO_ONLY ? "btn" : "btn ghost"} onClick={() => onSignIn(demoSession())}>Explore with synthetic demo data</button>
         <button type="button" className="btn ghost" onClick={() => onSignIn(demoSession("platform_admin"))}>Demo as platform admin (all clinics)</button>
         </>}
+        {!DEMO_ONLY && <a className="linkish" href="./status">Is the service working? See its status</a>}
         <div className="sub" style={{ fontSize: 12.5 }}>For authorised clinic staff. Access is logged. Research use in the SRM MCH&amp;RC / SCARF study.</div>
       </form>
     </div>
