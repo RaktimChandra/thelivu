@@ -298,6 +298,21 @@ func test_bundled_fonts_load(t) -> void:
 	print("  Tamil sample at 32 px: %d px wide" % int(w))
 
 
+## Text in the app's fonts wherever it sits: a label under a plain Node (outside
+## the root theme, as in a sub-viewport or under this test runner) must still
+## get Mukta with its Tamil and Devanagari fallbacks, not Godot's built-in font.
+func test_text_outside_the_theme_uses_the_app_fonts(t) -> void:
+	var holder := Node.new()
+	add_child(holder)
+	var l := Label.new()
+	l.text = "நாள் முழுவதும்"
+	holder.add_child(l)
+	var f := l.get_theme_font("font")
+	t.check(f != null and f.get_font_name().begins_with("Mukta"), "a label outside the theme uses Mukta (got %s)" % (f.get_font_name() if f else "none"))
+	t.check(f is FontFile and (f as FontFile).fallbacks.size() == 2, "with its Devanagari and Tamil fallbacks")
+	holder.queue_free()
+
+
 ## The tallest thing in a game that does not scroll (a scroll area's content may be
 ## taller than the screen: that is what scrolling is for).
 func _tallest(root: Control) -> float:

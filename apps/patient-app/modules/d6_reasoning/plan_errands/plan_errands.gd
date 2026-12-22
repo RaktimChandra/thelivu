@@ -41,7 +41,7 @@ func _build() -> void:
 	_places = ctx.theme.get_value("places", [])
 	set_prompt("")
 	_title = prompt   # the shared heading row: same place and style in every game
-	_area = Ui.vbox(10)
+	_area = Ui.vbox(8)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	stage.add_child(_area)
 
@@ -76,7 +76,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	# opening times are on its own card below, so every condition stays on screen
 	# (client: information always visible, so memory does not drive performance).
 	_info = Ui.vbox(4)
-	var info_card := Ui.card(Ui.PAPER, 14, 18, Ui.LINE)
+	var info_card := Ui.card(Ui.PAPER, 10, 18, Ui.LINE)
 	info_card.add_child(_info)
 	_area.add_child(info_card)
 	_fill_info()
@@ -90,7 +90,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		row.add_child(tlab)
 		var slot := Ui.label(ctx.t("empty_slot"), Ui.SIZE_S, Ui.MUTED, true)
 		slot.size_flags_horizontal = SIZE_EXPAND_FILL
-		slot.custom_minimum_size.y = Ui.s(56)
+		slot.custom_minimum_size.y = Ui.s(52)
 		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slot.add_theme_stylebox_override("normal", _slot_box(Ui.MIST, Ui.LINE, 2))
 		row.add_child(slot)
@@ -161,11 +161,13 @@ func _place_card(idx: int) -> Button:
 	stack.add_child(b)
 	var pad := MarginContainer.new()
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
+	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, Ui.s(8))
+	for side in ["top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, Ui.s(6))
 	# picture and name on the first line; the opening hours across the whole card
 	# below, where a long Tamil or Hindi word has the most room
-	var r := Ui.vbox(2)
+	var r := Ui.vbox(0)
 	var top := Ui.hbox(8)
 	var t := TextureRect.new()
 	t.texture = ctx.theme.texture(str(_places[idx].id))

@@ -350,6 +350,11 @@ func _setup_fonts() -> void:
 	Ui.body_font = body
 	Ui.body_bold = bold
 	Ui.display_font = disp
+	# Text outside the root theme (a sub-viewport, a node added under a plain
+	# Node, as the test runner does) would otherwise fall back to Godot's built-in
+	# font, which has no Tamil or Devanagari: make ours the engine-wide fallback.
+	ThemeDB.fallback_font = body
+	ThemeDB.get_default_theme().default_font = body
 	var th := Theme.new()
 	th.default_font = body
 	th.default_font_size = Ui.SIZE_M
