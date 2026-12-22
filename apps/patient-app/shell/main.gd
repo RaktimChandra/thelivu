@@ -104,12 +104,17 @@ func _show(name: String, params: Dictionary) -> void:
 ## Touch hides the keyboard focus ring; a key, D-pad or controller press brings it
 ## back. After a tap, a button lets go of focus (Godot gives it focus on press), so
 ## no ring stays on it. Text fields keep focus: they need it to type.
+## A finger also leaves Godot's pointer resting where it lifted, so the button just
+## tapped would stay "hovered", and its hover look would hide whether it is now
+## picked. After a real finger lifts, the pointer is moved off the screen.
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventMouseButton:
 		if Ui.keyboard_nav:
 			Ui.keyboard_nav = false
 		if not event.pressed:
 			_drop_button_focus.call_deferred()
+			if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
+				_lift_pointer.call_deferred()
 	elif (event is InputEventKey or event is InputEventJoypadButton) and event.pressed:
 		if not Ui.keyboard_nav and (event.is_action("ui_focus_next") or event.is_action("ui_focus_prev") or event.is_action("ui_up")
 				or event.is_action("ui_down") or event.is_action("ui_left") or event.is_action("ui_right")):
@@ -118,6 +123,17 @@ func _input(event: InputEvent) -> void:
 			if first and get_viewport().gui_get_focus_owner() == null:
 				first.grab_focus()
 				get_viewport().set_input_as_handled()
+
+
+var pointer_lifts := 0   # how many times the pointer was moved off after a finger (tests)
+
+
+func _lift_pointer() -> void:
+	pointer_lifts += 1
+	var away := InputEventMouseMotion.new()
+	away.position = Vector2(-4096, -4096)
+	away.global_position = away.position
+	get_viewport().push_input(away)
 
 
 func _drop_button_focus() -> void:

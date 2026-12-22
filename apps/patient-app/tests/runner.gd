@@ -58,9 +58,12 @@ func _ready() -> void:
 				continue
 			_current = "%s::%s" % [path.get_file().get_basename(), name]
 			var before := failed
-			suite.call(name, self)
-			if suite.has_method("is_async") and suite.is_async(name):
-				await suite.done
+			# A test that waits (await) hands back its paused state; waiting on it runs
+			# the test to the end, so its checks are counted as its own, whether or
+			# not the suite lists it in is_async().
+			var state: Variant = suite.call(name, self)
+			if state is Object and (state as Object).get_class() == "GDScriptFunctionState":
+				await state.completed
 			if failed == before:
 				passed += 1
 				print("  ok   ", _current)

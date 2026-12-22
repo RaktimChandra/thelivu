@@ -16,7 +16,7 @@ func build() -> void:
 	b.add_child(Ui.label(I18n.t("signin.sub"), Ui.SIZE_M, Ui.MUTED))
 	b.add_child(Ui.spacer(false, Ui.s(16)))
 	b.add_child(Ui.label(I18n.t("signin.id"), Ui.SIZE_S, Ui.INK, true))
-	_id = _field("THL-…", false)
+	_id = _field("ABC-0412-K7", false)   # the shape on the card: 3 letters, day and month, 2 characters
 	b.add_child(_id)
 	b.add_child(Ui.label(I18n.t("signin.pin"), Ui.SIZE_S, Ui.INK, true))
 	_pin = _field("••••", true)

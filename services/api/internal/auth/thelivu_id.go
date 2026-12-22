@@ -35,15 +35,41 @@ func NewThelivuID(name string, dob time.Time) (string, error) {
 	return fmt.Sprintf("%s-%02d%02d-%s", prefix, dob.Day(), int(dob.Month()), b.String()), nil
 }
 
-// NormalizeID makes typed IDs comparable (case, spaces, missing dashes).
+// NormalizeID makes typed IDs comparable, forgiving what patients and phone
+// keyboards do: any case; spaces anywhere; dashes left out, or typed as another
+// dash (some keyboards turn "-" into "–"), or as dots; and, in the four places that
+// are always the day and month, the letters O, I, L, S and B for the digits they
+// look like. The random part never uses those letters (suffixAlphabet), so nothing
+// is guessed there.
 func NormalizeID(s string) string {
-	s = strings.ToUpper(strings.TrimSpace(s))
-	s = strings.ReplaceAll(s, " ", "")
-	if len(s) == 9 && !strings.Contains(s, "-") {
-		s = s[:3] + "-" + s[3:7] + "-" + s[7:]
+	var b strings.Builder
+	for _, r := range strings.ToUpper(s) {
+		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
 	}
-	return s
+	k := b.String()
+	if len(k) != 9 {
+		return strings.ToUpper(strings.TrimSpace(s))
+	}
+	digits := []byte(k[3:7])
+	real := 0
+	for _, c := range digits {
+		if c >= '0' && c <= '9' {
+			real++
+		}
+	}
+	if real >= 2 { // a date, mistyped in places (not a word like DEMO)
+		for i, c := range digits {
+			if d, ok := lookalike[c]; ok {
+				digits[i] = d
+			}
+		}
+	}
+	return k[:3] + "-" + string(digits) + "-" + k[7:]
 }
+
+var lookalike = map[byte]byte{'O': '0', 'I': '1', 'L': '1', 'S': '5', 'B': '8'}
 
 func letters(name string, n int) string {
 	var out []rune

@@ -51,8 +51,20 @@ func TestThelivuID(t *testing.T) {
 			t.Errorf("%q -> %q (%v)", tc.name, id, err)
 		}
 	}
-	if NormalizeID(" mee0412k7 ") != "MEE-0412-K7" {
-		t.Error("normalize")
+	for typed, want := range map[string]string{
+		" mee0412k7 ":  "MEE-0412-K7",  // no dashes, lower case, spaces around
+		"mee 0412 k7":  "MEE-0412-K7",  // spaces for dashes
+		"MEE–0412–K7":  "MEE-0412-K7",  // en dashes (some keyboards)
+		"MEE—0412—K7":  "MEE-0412-K7",  // em dashes
+		"mee.0412.k7":  "MEE-0412-K7",  // dots
+		"MEE-O4I2-K7":  "MEE-0412-K7",  // letters for digits in the date
+		"MEE-04l2-K7":  "MEE-0412-K7",  // a lower-case L for 1
+		"THL-DEMO-01":  "THL-DEMO-01",  // a word in the middle is left alone
+		"MEE-0412-K7X": "MEE-0412-K7X", // wrong length: not reshaped
+	} {
+		if got := NormalizeID(typed); got != want {
+			t.Errorf("NormalizeID(%q) = %q, want %q", typed, got, want)
+		}
 	}
 }
 

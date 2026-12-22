@@ -234,6 +234,34 @@ static func small_targets(root: Node, limit: float) -> Array:
 ## Android Back never strands the patient: on a page it goes back (to Home, or to
 ## Settings from Credits); in a game it
 ## pauses (it never drops a game in progress); on Home it asks for a second press.
+## On a phone the pointer stays where a finger lifted, so a tapped answer would keep
+## its hover look and hide that it is now picked. After a real finger lifts, the app
+## moves the pointer off the screen; a mouse (a computer) keeps its hover. Headless
+## Godot has no pointer to hover with, so the look itself is checked in a browser
+## with touch events (docs/TEST-REPORT.md, hands-on walkthrough).
+func test_tap_leaves_no_button_hovered(t) -> void:
+	var was_window := _phone()
+	Store.reset()
+	App.prepare_demo_profile("en")
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle()
+	var lifts: int = main.pointer_lifts
+	for who in [["finger", 0, InputEventScreenTouch.new()], ["mouse-made touch", InputEvent.DEVICE_ID_EMULATION, InputEventScreenTouch.new()], ["mouse", 0, InputEventMouseButton.new()]]:
+		var e: InputEvent = who[2]
+		e.device = who[1]
+		e.position = Vector2(300, 400)
+		e.pressed = false
+		main._input(e)
+		await get_tree().process_frame
+		var moved: bool = main.pointer_lifts > lifts
+		lifts = main.pointer_lifts
+		t.check(moved == (who[0] == "finger"), "%s lift: pointer moved off the screen = %s" % [who[0], moved])
+	main.queue_free()
+	get_window().size = was_window
+	await get_tree().process_frame
+
+
 func test_android_back_everywhere(t) -> void:
 	var was_window := _phone()
 	Store.reset()
