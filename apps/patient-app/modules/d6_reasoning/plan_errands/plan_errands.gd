@@ -163,21 +163,24 @@ func _place_card(idx: int) -> Button:
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, Ui.s(8))
-	var r := Ui.hbox(8)
+	# picture and name on the first line; the opening hours across the whole card
+	# below, where a long Tamil or Hindi word has the most room
+	var r := Ui.vbox(2)
+	var top := Ui.hbox(8)
 	var t := TextureRect.new()
 	t.texture = ctx.theme.texture(str(_places[idx].id))
 	t.custom_minimum_size = Vector2(Ui.s(40), Ui.s(40))
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.size_flags_vertical = SIZE_SHRINK_CENTER
-	r.add_child(t)
-	var words := Ui.vbox(0)
-	words.size_flags_horizontal = SIZE_EXPAND_FILL
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(Ui.label(_name(idx), Ui.SIZE_S, Ui.INK, true))
+	top.add_child(t)
+	var nm := Ui.label(_name(idx), Ui.SIZE_S, Ui.INK, true)
+	nm.size_flags_horizontal = SIZE_EXPAND_FILL
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(nm)
+	r.add_child(top)
 	var h := Ui.label("", Ui.SIZE_S, Ui.MUTED)
-	words.add_child(h)
-	r.add_child(words)
+	r.add_child(h)
 	pad.add_child(r)
 	stack.add_child(pad)
 	for c in pad.find_children("*", "Control", true, false):
@@ -204,19 +207,23 @@ func _slot_box(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
 func _card_columns(n: int) -> int:
 	var font: Font = Ui.body_bold if Ui.body_bold else get_theme_default_font()
 	var px := Ui.s(Ui.SIZE_S)
-	var longest := 0.0
+	var name_w := 0.0    # longest word of a name (beside the picture)
+	var hours_w := 0.0   # longest word of any wording of the hours (full card width)
 	for idx in _puzzle.stops:
+		for word in _name(idx).split(" ", false):
+			name_w = maxf(name_w, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 		# the hours can change at the hardest level, so measure every wording of them
-		for txt in [_name(idx), ctx.t("open_all_day"), ctx.t("opens_at", {"t": "12:00"}), ctx.t("closes_at", {"t": "12:00"})]:
+		for txt in [ctx.t("open_all_day"), ctx.t("opens_at", {"t": "12:00"}), ctx.t("closes_at", {"t": "12:00"})]:
 			for word in str(txt).split(" ", false):
-				longest = maxf(longest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+				hours_w = maxf(hours_w, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	var options: Array[int] = [3 if n == 3 else mini(n, 2), 2, 1]
 	for c in options:
 		if c > n:
 			continue
-		var card: float = float(Ui.PLAY_W - 10 - Ui.s(10) * (c - 1)) / c
-		var room: float = card - Ui.s(8) * 2 - Ui.s(40) - Ui.s(8)
-		if room >= longest + Ui.s(6):
+		# 10 px for the scroll bar; 10% to spare, as text measures a little
+		# differently from one phone (and one test machine) to another
+		var inner: float = float(Ui.PLAY_W - 10 - Ui.s(10) * (c - 1)) / c - Ui.s(8) * 2
+		if hours_w * 1.1 <= inner and name_w * 1.1 <= inner - Ui.s(40) - Ui.s(8):
 			return c
 	return 1
 
