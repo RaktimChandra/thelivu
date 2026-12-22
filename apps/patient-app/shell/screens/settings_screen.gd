@@ -5,9 +5,12 @@ extends Screen
 func build() -> void:
 	var b := page(I18n.t("nav.settings"), false, true)
 	var s := Store.settings()
-	b.add_child(Ui.label(I18n.t("settings.language"), Ui.SIZE_S, Ui.MUTED, true))
+
+	# Language and text ---------------------------------------------------------
+	var look := _section(b, "settings.section_look")
+	look.add_child(Ui.label(I18n.t("settings.language"), Ui.SIZE_S, Ui.MUTED, true))
 	var lrow := Ui.hbox(12)
-	b.add_child(lrow)
+	look.add_child(lrow)
 	for code in I18n.SUPPORTED:
 		var lb := Ui.button(I18n.NATIVE_NAMES[code], "primary" if code == I18n.lang else "ghost", Ui.SIZE_S, 84)
 		lb.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -16,9 +19,9 @@ func build() -> void:
 			Store.set_value("profile.language", code)
 			App.go("settings"))
 		lrow.add_child(lb)
-	b.add_child(Ui.label(I18n.t("settings.text_size"), Ui.SIZE_S, Ui.MUTED, true))
+	look.add_child(Ui.label(I18n.t("settings.text_size"), Ui.SIZE_S, Ui.MUTED, true))
 	var trow := Ui.hbox(12)
-	b.add_child(trow)
+	look.add_child(trow)
 	for opt in [[1.0, "A"], [1.15, "A+"], [1.3, "A++"]]:
 		var tb := Ui.button(opt[1], "primary" if is_equal_approx(float(s.text_scale), opt[0]) else "ghost", Ui.SIZE_M, 84)
 		tb.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -29,34 +32,55 @@ func build() -> void:
 			Bus.settings_changed.emit()
 			App.go("settings"))
 		trow.add_child(tb)
-	b.add_child(_toggle("settings.sound", "sound"))
-	b.add_child(_toggle("settings.voice", "voice"))
-	b.add_child(_toggle("settings.read_aloud", "read_aloud", false))
-	b.add_child(_reminder())
+
+	# Sound and reminder ---------------------------------------------------------
+	var sound := _section(b, "settings.section_sound")
+	sound.add_child(_toggle("settings.sound", "sound"))
+	sound.add_child(_toggle("settings.voice", "voice"))
+	sound.add_child(_toggle("settings.read_aloud", "read_aloud", false))
+	sound.add_child(_reminder())
+
+	# More -------------------------------------------------------------------------
+	var more := _section(b, "settings.section_more")
 	var data := Ui.button(I18n.t("settings.your_data"), "ghost", Ui.SIZE_M)
 	data.pressed.connect(func(): App.go("privacy", {"review": true}))
-	b.add_child(data)
+	more.add_child(data)
 	var ready := Ui.button(I18n.t("settings.readiness"), "ghost", Ui.SIZE_M)
 	ready.pressed.connect(func(): App.go("readiness"))
-	b.add_child(ready)
-	var out := Ui.button(I18n.t("settings.sign_out"), "ghost", Ui.SIZE_M)
+	more.add_child(ready)
+	var credits := Ui.button(I18n.t("settings.credits"), "ghost", Ui.SIZE_M)
+	credits.pressed.connect(func(): App.go("credits"))
+	more.add_child(credits)
+
+	# Signing out stands apart, so it is never pressed by mistake for "Your data".
+	var out := Ui.button(I18n.t("settings.sign_out"), "ghost", Ui.SIZE_M, 96, "back")
+	out.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, Ui.RADIUS, Color("e0b8ae"), 3, 18))
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		out.add_theme_color_override(st, Color("8a3b2b"))
 	out.pressed.connect(func():
 		App.sign_out()
 		App.go("signin"))
 	b.add_child(out)
+
 	b.add_child(_clinic_connection())
-	var about := Ui.card(Ui.MIST, 22, 18, Ui.LINE)
-	about.add_child(Ui.label(I18n.t("settings.about", {"v": AppConfig.APP_VERSION, "sdk": AppConfig.SDK_VERSION}), Ui.SIZE_XS, Ui.MUTED))
+	var about := Ui.label(I18n.t("settings.about", {"v": AppConfig.APP_VERSION, "sdk": AppConfig.SDK_VERSION}), Ui.SIZE_XS, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
 	b.add_child(about)
-	var credits := Ui.button(I18n.t("settings.credits"), "ghost", Ui.SIZE_S, 76)
-	credits.pressed.connect(func(): App.go("credits"))
-	b.add_child(credits)
 	if OS.is_debug_build():
 		var reset := Ui.button(I18n.t("settings.reset_demo"), "ghost", Ui.SIZE_S, 76)
 		reset.pressed.connect(func():
 			Store.reset()
 			App.go(App.first_screen()))
 		b.add_child(reset)
+
+
+## A titled white card holding one group of settings; returns its content box.
+func _section(parent: Control, title_key: String) -> VBoxContainer:
+	var card := Ui.card()
+	var v := Ui.vbox(16)
+	card.add_child(v)
+	v.add_child(Ui.label(I18n.t(title_key), Ui.SIZE_M, Ui.INK, true))
+	parent.add_child(card)
+	return v
 
 
 func _after_sync(refresh: Callable) -> void:

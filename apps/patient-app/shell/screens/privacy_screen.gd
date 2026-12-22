@@ -54,7 +54,11 @@ func _show(notice: Dictionary) -> void:
 	_notice = notice
 	_picked = Privacy.choices()
 	var md := str(notice.get("body", ""))
-	body.add_child(Ui.title(Privacy.title_of(md), Ui.SIZE_L))
+	# One heading: the notice's own title goes in the top bar, not twice on the page.
+	if title_label:
+		title_label.text = Privacy.title_of(md)
+	else:
+		body.add_child(Ui.title(Privacy.title_of(md), Ui.SIZE_L))
 	if str(notice.get("id", "")) == "local-demo":
 		body.add_child(Ui.label(I18n.t("privacy.demo"), Ui.SIZE_XS, Ui.MUTED))
 	body.add_child(Ui.label(I18n.t("privacy.intro"), Ui.SIZE_S, Ui.MUTED))

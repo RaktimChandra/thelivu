@@ -1,6 +1,6 @@
 # THL-STATUS-001 · An honest status of Thelivu
 
-Written 11 December 2026, after release 0.4.3, at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
+Written 11 December 2026, after release 0.4.3, and updated 22 December after 0.4.4 (app 0.3.5), at the owner's request: *what is really left*, without the gloss. The detailed list is `docs/GAP-REGISTER.md`. This page is the summary a careful outsider would write.
 
 ## The one-paragraph truth
 
@@ -45,20 +45,20 @@ Thelivu is a **well-tested prototype, not yet a product anyone may use with real
 ## Known weaknesses in what is built
 
 These are honest defects or shortcuts, not missing features:
-- **No crash reports from phones or browsers** (G-006, G-083). If the app crashes for a patient, nobody finds out unless they tell the clinic. *(Being built now; see below.)*
-- **No daily reminder notification** (G-007). Patients must remember to open the app. This probably costs adherence more than anything else, and it needs an Android plugin that has not been built.
-- **Phone makers' battery savers** (Xiaomi, Vivo, Oppo) may stop uploads in the background (G-008). Uploads happen when the app is open, so data is late, not lost.
-- **The "performance drop" alert does not exist.** The database has the alert type, but no rule raises it, because the clinical team has not defined a drop (G-062).
+- **Daily reminders work only in the Gradle builds** (the Play bundle and the CI demo APK). The plain APK built without the Android SDK has no reminder plug-in, so its Settings say reminders are unavailable.
+- **Phone makers' battery savers** (Xiaomi, Vivo, Oppo) may still block the reminder; the app explains how to allow it (G-008). Uploads happen only while the app is open, so data is late, not lost.
+- **The performance-drop alert is built but switched off** until the clinical team defines a drop (G-062).
+- **Alert emails do not yet respect need-to-know access** (G-075): a clinician can be emailed about a patient not assigned to them.
+- **Invoice PDFs print non-Latin text as "?"** (the built-in PDF font is Latin only) and show prices as "Rs.".
+- **TalkBack cannot read the games**: Godot 4.5 has no Android screen-reader support. The app labels every button and can read buttons aloud itself, and colour-blind safety is checked automatically (G-016, G-017), but no person with low vision has tried it.
+- **Tamil and Hindi lines added in 0.3.5** (section titles, the day key, reworded strategy questions, the reminder texts) were written by us and need the same native review as the rest (G-014).
 - **The portal's demo mode re-implements some server rules in the browser** (billing balances, credit-note tax). They can drift apart. They matter only for the demo, never for real data, and tests cover both, but it is duplication.
-- **Every roster view writes an audit row** (G-066). At 10,000 patients the audit table grows by a few hundred thousand rows a month, mostly noise.
 - **One server is a single point of failure.** No second instance, no read replica, no second region (G-036, G-037, G-040). A VM failure means downtime until it is rebuilt from backup (target: under 4 hours, never practised).
-- **Secrets live in a `.env` file on the server** (G-044). The scheduler and backup containers hold the database owner's password.
-- **The token-signing key cannot be rotated without signing everyone out** (G-042). *(Being built now.)*
-- **The sign-in rate limit is per server instance** (G-045). With two instances an attacker gets twice the attempts. *(Being built now.)*
-- **No independent check of colour-blind safety, TalkBack or large fonts in the games** (G-016, G-017). The portal passes automated accessibility checks only.
 - **Pre-0.3.4 apps cannot be told to update**: they do not send their version. Only the demo APKs are affected, and none is with patients.
 - **The clock correction trusts the phone's own clock header.** A tampered app could shift its own patient's times. It cannot touch anyone else's data.
-- **The research export has not had a re-identification review** (small cells, rare combinations; G-116).
+- **The design audit of 0.3.5 used the web build** at phone sizes. Android draws text with its own engine; the phone test plan (G-001) is still the real check.
+
+Fixed since this page was first written: crash and error reports (G-006, G-083), audit noise from repeated views (G-066), secrets in files and key rotation without signing everyone out (G-042–G-044), a sign-in limit shared by all servers (G-045), a re-identification check on research exports (G-116).
 
 ## What will cost money
 

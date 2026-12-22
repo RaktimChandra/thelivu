@@ -41,7 +41,7 @@ func _defaults() -> Dictionary:
 		"modules": {},       # module_id -> {level, theme, blocks:[...], plays, last_result, last_decision}
 		"overrides": {},     # module_id -> clinician difficulty override (see apply_override)
 		"days": {},          # "YYYY-MM-DD" -> {signed_in, minutes, games, complete}
-		"domain_minutes": {},# "YYYY-Www" -> {domain: minutes}
+		"domain_minutes": {},# "YYYY-MM-DD" -> {domain: minutes} (older saves: "YYYY-Www")
 		"session": {},       # in-progress session (resumable)
 		"alerts": [],
 		"strategy": [],      # [{module_id, answer, at}]  (client C11, ADR-0009)
@@ -99,12 +99,20 @@ static func today_key() -> String:
 	return Time.get_date_string_from_system()
 
 
-static func week_key() -> String:
-	var d := Time.get_date_dict_from_system()
-	var jan1 := Time.get_unix_time_from_datetime_dict({"year": d.year, "month": 1, "day": 1})
-	var now := Time.get_unix_time_from_datetime_dict(d)
-	var week := int((now - jan1) / 86400.0 / 7.0) + 1
-	return "%d-W%02d" % [d.year, week]
+## The phone's local calendar date `days_ago` days back ("YYYY-MM-DD"). Days are
+## always counted in local time: Time.get_date_string_from_unix_time() alone is
+## UTC, which in India is still "yesterday" until 05:30.
+static func local_date(days_ago := 0) -> String:
+	return Time.get_date_string_from_unix_time(_local_unix() - days_ago * 86400)
+
+
+## 0 = Sunday … 6 = Saturday, local time, `days_ago` days back.
+static func local_weekday(days_ago := 0) -> int:
+	return int(Time.get_date_dict_from_unix_time(_local_unix() - days_ago * 86400).weekday)
+
+
+static func _local_unix() -> int:
+	return int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 
 
 func day() -> Dictionary:
@@ -115,17 +123,31 @@ func day() -> Dictionary:
 	return days[k]
 
 
-func add_domain_minutes(domain: String, minutes: float) -> void:
+func add_domain_minutes(domain: String, minutes: float, date_key := "") -> void:
 	var all: Dictionary = _state["domain_minutes"]
-	var wk := week_key()
-	if not all.has(wk):
-		all[wk] = {}
-	all[wk][domain] = float(all[wk].get(domain, 0.0)) + minutes
+	var k := date_key if date_key != "" else today_key()
+	if not all.has(k):
+		all[k] = {}
+	all[k][domain] = float(all[k].get(domain, 0.0)) + minutes
+	# Keep about two months of daily totals; older days are not shown anywhere.
+	if all.size() > 70:
+		var keys := all.keys()
+		keys.sort()
+		for old_key in keys.slice(0, keys.size() - 70):
+			all.erase(old_key)
 	save()
 
 
+## Minutes per domain over the last 7 days, today included: the same "this week"
+## as the day dots on Home, so the two never disagree.
 func week_domain_minutes() -> Dictionary:
-	return (_state["domain_minutes"] as Dictionary).get(week_key(), {})
+	var all: Dictionary = _state["domain_minutes"]
+	var out := {}
+	for i in 7:
+		var day_mins: Dictionary = all.get(local_date(i), {})
+		for d in day_mins:
+			out[d] = float(out.get(d, 0.0)) + float(day_mins[d])
+	return out
 
 
 # ---------------------------------------------------------------- persistence

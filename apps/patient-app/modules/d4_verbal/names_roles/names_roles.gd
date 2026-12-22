@@ -41,8 +41,7 @@ func _build() -> void:
 	if not demo:
 		ctx.n_trials = 3 * n
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_L, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	_area = Ui.vbox(16)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	_area.alignment = BoxContainer.ALIGNMENT_CENTER

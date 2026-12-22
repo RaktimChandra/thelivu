@@ -38,8 +38,7 @@ var _st := {"undos": 0, "fails": 0, "first_valid": 0, "plans": 0, "ratio_sum": 0
 func _build() -> void:
 	_places = ctx.theme.get_value("places", [])
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_M, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	_area = Ui.vbox(12)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	stage.add_child(_area)

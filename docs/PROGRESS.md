@@ -3,6 +3,19 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-22 · P29 Release 0.4.4 (app 0.3.5): server gap work, and a full design audit of the Android app
+
+**Server and portal (built 11 Dec, commits 0ef2950 … ac7be54):** error reports from phones and browsers (G-006, G-083), the performance-drop rule (G-062, off until the clinical definition), audit IP / device / request ID and repeat-view thinning (G-066), roster counts and paging (G-078, G-079, G-096), invoice PDFs (G-123), security.txt, SBOM and scans (G-051, G-052, G-120), key rotation and secrets from files (G-042–G-044), a shared sign-in limit (G-045), need-to-know access (G-075), bulk enrolment, duplicates and moving patients (G-085–G-087), two-step sign-in for all staff (G-107), security events (G-108), the alert digest (G-064), staff self-service (G-095, G-118), data quality (G-068), chaos and soak tests with 503 while the database is down (G-193, G-194), the monthly report (G-074, G-089), the accounting export and research-export records (G-115, G-127), and the disclosure check (G-116). Fix: the portal served `index.html` for `/.well-known/security.txt` (Caddy runs `try_files` before `handle`).
+
+**Patient app 0.3.5, audit of every screen and all 21 games** (web build at 360×780 and 360×640, English, Tamil and Hindi; 120+ screenshots):
+- *Bugs:* "2.0 games played" (counts read back from JSON as floats); "1 games"; days on Home and Progress were UTC dates (in India, training before 05:30 showed on the previous day); "this week by area" used a Jan-1-based week bucket that disagreed with the 7 day dots and broke at New Year; a gold focus ring sat on a button on every screen for touch users; the demo profile showed two weeks of training while every game said Level 1 and Progress said "play your first game"; Tamil "Continue today's session" clipped its last letter; instruction previews cut off the bottom of some games; Update the Basket left one item alone on a row.
+- *Consistency:* 15 games drew their own heading below an empty prompt row, in three sizes and two colours, so headings jumped between games: all now use the shared prompt row; one Settings layout in sections, with Sign out set apart; one capitalisation rule for names that start a line; smallest text 22 → 24 px; the comfort check's yes/no look the same; three strategy questions reworded to fit their answers (needs the psychiatrist's approval).
+- *Removed:* "Not a medical device" from the About text: the regulatory determination (G-136) has not been made.
+- *Platform:* Unicode line-breaking data shipped for Tamil and Hindi; the unsupported 2D MSAA setting removed; a Gradle **demo APK preset with the reminder plug-in** (G-007), built and checked in CI (target API 36, receiver and permission in the manifest, `apksigner verify`).
+- *Evidence:* app tests 79/79 (new `test_consistency`: plurals, local days, 7-day minutes, balanced rows, coherent demo history, one heading row, strategy questions); `tools/check.sh` green; `tools/e2e/run.sh` E2E PASS.
+
+**Next:** phones (G-001), native review of the Tamil and Hindi lines added here, the psychiatrist's approval of the three reworded strategy questions.
+
 ## 2026-12-11 · P28 Release 0.4.3 (app 0.3.4): 33 more gap items closed
 
 - **Staff and safety:** invitations by email, admin-sent password links, last sign-in with a 90-day access review; alerts nobody followed up escalate to the clinic's admins and then the owner; each clinic sets its own missed-days alert; owner access to patient records listed for each clinic; audit search and CSV.

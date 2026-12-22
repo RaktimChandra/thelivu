@@ -6,11 +6,10 @@ extends Screen
 func build() -> void:
 	var b := page(I18n.t("nav.progress"), false, true)
 	var days: Dictionary = Store.get_value("days", {})
-	var now := int(Time.get_unix_time_from_system())
 	var vals := []
 	var labels := []
 	for i in range(13, -1, -1):
-		var key := Time.get_date_string_from_unix_time(now - i * 86400)
+		var key := Store.local_date(i)
 		var dd: Dictionary = days.get(key, {})
 		vals.append(float(dd.get("minutes", 0.0)))
 		labels.append(key.substr(8, 2) + "/" + key.substr(5, 2))

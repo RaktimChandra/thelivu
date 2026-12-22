@@ -89,6 +89,7 @@ func test_session_flow(t) -> void:
 	t.check(App.in_session, "session started")
 	t.eq(main._current.screen_name, "game", "session opens the first game")
 	var first: String = main._current.module_id
+	var plays_before := int(Store.module_state(first).plays)   # the demo profile has history
 	t.eq(Modules.get_manifest(first).domain, App.engine.focus_domain, "first game is in the focus domain")
 	# Finish the game with a fake on-target result and continue.
 	var r := {"module_id": first, "domain": "speed", "practice": false, "trials": 16, "correct": 12, "omissions": 1,
@@ -102,7 +103,7 @@ func test_session_flow(t) -> void:
 	t.eq(main._current.screen_name, "rest", "rest between games")
 	var nxt: String = main._current.params.get("next", "")
 	t.check(Modules.has(nxt), "rest knows the next game (%s)" % nxt)
-	t.check(int(Store.module_state(first).plays) == 1, "play counted")
+	t.check(int(Store.module_state(first).plays) == plays_before + 1, "play counted")
 	t.check(float(Store.day().minutes) >= 5.0, "minutes added to today")
 	main._current._go()
 	await get_tree().process_frame

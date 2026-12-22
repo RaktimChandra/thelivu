@@ -34,16 +34,16 @@ func build() -> void:
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(info)
 	info.add_child(Ui.label(I18n.t("home.today"), Ui.SIZE_S, Color("a9c6d8"), true))
-	info.add_child(Ui.label(I18n.t("home.games_played", {"n": d.games}), Ui.SIZE_M, Color.WHITE))
+	info.add_child(Ui.label(I18n.t("home.games_played", {"n": int(d.games)}), Ui.SIZE_M, Color.WHITE))
 	var focus := _focus_domain()
 	if focus != "":
 		info.add_child(Ui.label(I18n.t("home.focus", {"domain": I18n.t("domain.%s.name" % focus)}), Ui.SIZE_S, Color("f6e7c8")))
-	var start := Ui.button(I18n.t("home.continue") if d.games > 0 else I18n.t("home.start"), "warm", Ui.SIZE_L, 120)
+	var start := Ui.button(I18n.t("home.continue") if int(d.games) > 0 else I18n.t("home.start"), "warm", Ui.SIZE_L, 120)
 	start.pressed.connect(App.start_session)
 	v.add_child(start)
 	v.add_child(Ui.label(I18n.t("home.session_hint", {"min": int(s.session_budget_min)}), Ui.SIZE_XS, Color("a9c6d8"), false, HORIZONTAL_ALIGNMENT_CENTER))
 	b.add_child(card)
-	start.grab_focus.call_deferred()
+	Ui.focus(start)
 
 	# Week streak --------------------------------------------------------------
 	var wk := Ui.card()
@@ -54,16 +54,32 @@ func build() -> void:
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	wv.add_child(dots)
 	var days: Dictionary = Store.get_value("days", {})
-	var now := int(Time.get_unix_time_from_system())
+	var weekdays := I18n.list("common.weekdays")
 	for i in range(6, -1, -1):
-		var key := Time.get_date_string_from_unix_time(now - i * 86400)
+		var key := Store.local_date(i)
 		var info_d: Dictionary = days.get(key, {})
 		var dot := DayDot.new()
 		dot.state = "complete" if info_d.get("complete", false) else ("signed_in" if info_d.get("signed_in", false) else "none")
 		dot.today = i == 0
-		dot.letter = I18n.list("common.weekdays")[Time.get_date_dict_from_unix_time(now - i * 86400).weekday] if I18n.list("common.weekdays").size() == 7 else ""
+		dot.letter = str(weekdays[Store.local_weekday(i)]) if weekdays.size() == 7 else ""
 		dot.custom_minimum_size = Vector2(Ui.s(72), Ui.s(96))
 		dots.add_child(dot)
+	# What the two kinds of day mean, so a ring is not read as a missed day.
+	var key_row := Ui.hbox(10)
+	key_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for k in [["complete", "home.legend_trained"], ["signed_in", "home.legend_opened"]]:
+		var kd := DayDot.new()
+		kd.state = k[0]
+		kd.custom_minimum_size = Vector2(Ui.s(30), Ui.s(26))
+		key_row.add_child(kd)
+		var kl := Ui.label(I18n.t(k[1]), Ui.SIZE_XS, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, false)
+		kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		key_row.add_child(kl)
+		if k[0] == "complete":
+			var gap := Control.new()
+			gap.custom_minimum_size.x = Ui.s(18)
+			key_row.add_child(gap)
+	wv.add_child(key_row)
 	b.add_child(wk)
 
 	if not App.transfer_candidates().is_empty():

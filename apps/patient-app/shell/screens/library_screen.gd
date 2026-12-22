@@ -65,6 +65,13 @@ func _module_row(m: Dictionary) -> Control:
 	var sub_l := Ui.label(sub, Ui.SIZE_XS, Ui.MUTED)
 	sub_l.mouse_filter = MOUSE_FILTER_IGNORE
 	tv.add_child(sub_l)
+	# A button does not grow with what is inside it: follow the content, so a long
+	# name on two lines never pushes "Level …" onto the edge.
+	var fit := func():
+		if is_instance_valid(btn) and is_instance_valid(tv):
+			btn.custom_minimum_size.y = maxf(Ui.s(104), tv.get_combined_minimum_size().y + Ui.s(28))
+	tv.minimum_size_changed.connect(fit)
+	fit.call_deferred()
 	var id: String = m.id
 	btn.pressed.connect(func(): App.go("game", {"module_id": id, "session": false}))
 	return btn

@@ -1,6 +1,6 @@
 # THL-GAP-001 · Gap register: 200 things still between Thelivu and years of daily use
 
-Release 0.4.1 · 10 December 2026 · written to be critical, including about work already done.
+Release 0.4.1 · 10 December 2026 · updated for 0.4.4, 22 December 2026 · written to be critical, including about work already done.
 
 ## How this list was made
 
@@ -15,7 +15,7 @@ We imagined Thelivu **18 months after launch**: 8 clinics and hospitals, about 1
 **Priority:** **P0** before the pilot with real patients · **P1** before selling to more clinics · **P2** before about 5,000 daily users or the first year ends · **P3** when the need appears.
 **Who:** Owner · Dev (engineer) · Clinical (SRM / SCARF team) · Counsel (lawyer or regulatory consultant) · Clinic.
 
-Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the note after each says how. They stay listed so the reasoning is visible.
+Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the note after each says how. They stay listed so the reasoning is visible.
 
 ---
 
@@ -24,13 +24,13 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 | ID | What is missing | What goes wrong at scale | When | Who |
 |---|---|---|---|---|
 | G-001 | Testing on real low-end phones (2–3 GB RAM, Android 8–14, Xiaomi/Vivo/Oppo/Samsung). `PHONE-TEST-PLAN.md` (69 checks) has not been run | Crashes or slowness on the phones patients actually own; nobody notices until patients stop playing | P0 | Dev, Clinical |
-| G-002 | Play Store needs an Android App Bundle (AAB). The export uses Godot's non-Gradle build, which makes only APKs | Cannot publish on Play; must switch the export to the Gradle build and re-test | P1 | Dev |
+| ✅ G-002 | Play Store needs an Android App Bundle (AAB). The export uses Godot's non-Gradle build, which makes only APKs — ✅ Gradle export preset (AAB) and CI job build and check the bundle | Cannot publish on Play; must switch the export to the Gradle build and re-test | — | Dev |
 | G-003 | A production signing key with Play App Signing. Today's key is a demo key | A lost or leaked key means no updates ever, or a forged app | P1 | Owner, Dev |
-| G-004 | Meeting Play's current target-SDK level at every yearly deadline | Play blocks updates of apps that fall behind | P1 | Dev |
+| ✅ G-004 | Meeting Play's current target-SDK level at every yearly deadline — ✅ target API 36 in the Gradle presets, checked in CI | Play blocks updates of apps that fall behind | — | Dev |
 | ✅ G-005 | A minimum-version check: the API cannot tell an old app to update — ✅ 0.4.3: apps send their version; below `MIN_APP_VERSION` patient calls get 426 and the app asks for an update, keeping all training queued | Months-old apps in the field send old data shapes after an API change; silent data loss | — | Dev |
-| G-006 | Crash and error reporting from phones in the field | At 5,000 users some crash daily; without reports you learn from complaints, weeks late | P1 | Dev |
-| G-007 | Daily reminder notification ("time for today's training") | Adherence is the main driver of benefit; most health apps lose half their users without reminders | P1 | Dev, Clinical |
-| G-008 | Upload despite phone makers' battery savers (Xiaomi, Vivo, Oppo stop background work) | Data reaches the clinic only when the app is opened again; the roster shows "not seen" for patients who did train | P1 | Dev |
+| ✅ G-006 | Crash and error reporting from phones in the field — ✅ 0.4.4: phone errors are captured, scrubbed of personal details and sent to the owner's App errors page | At 5,000 users some crash daily; without reports you learn from complaints, weeks late | — | Dev |
+| ✅ G-007 | Daily reminder notification ("time for today's training") — ✅ 0.3.5: Android reminder plug-in (Settings, 15-minute steps); in the Gradle builds | Adherence is the main driver of benefit; most health apps lose half their users without reminders | — | Dev, Clinical |
+| ✅ G-008 | Upload despite phone makers' battery savers (Xiaomi, Vivo, Oppo stop background work) — ✅ 0.3.5: battery-saver check and a button to the phone's setting, with maker hints | Data reaches the clinic only when the app is opened again; the roster shows "not seen" for patients who did train | — | Dev |
 | ✅ G-009 | Limits on the offline queue (weeks offline, phone storage full) — ✅ 0.4.3: past 30,000 rows the oldest are archived compressed on the phone and sent back in order; the patient is asked to get online | A phone offline for a month may lose answers or slow down | — | Dev |
 | ✅ G-010 | Trusting the phone's clock: trial times come from the device — ✅ 0.4.3: uploads carry the phone clock; wrong clocks are corrected and the shift kept in `clock_skew_s` (rows were refused before) | Wrong dates on phones with a bad clock put training on the wrong day; adherence looks wrong | — | Dev |
 | G-011 | Two patients sharing one phone (common in families) | Today one sign-in per phone at a time; switching is clumsy and risks mixing data | P2 | Dev, Clinical |
@@ -38,8 +38,8 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 | G-013 | Licensed or validated face photos for the social-cognition tasks | Research-licence face sets cannot be used commercially; synthetic faces need rater validation (ADR-0005) | P1 | Clinical, Counsel |
 | G-014 | Native-speaker clinical review of every Tamil and Hindi string | Review workbook of all 548 strings, side by side with columns for reviewers: `tools/i18n/review_sheet.py` (in the delivery). The review itself is the clinical team's | P0 | Clinical |
 | G-015 | Usability test with 5–8 real patients, including low literacy, low vision and tremor | Designs that work for us may confuse patients; the main risk to adherence | P0 | Clinical, Dev |
-| G-016 | Screen reader (TalkBack) and large-font support checked | Visually impaired patients cannot use it | P2 | Dev |
-| G-017 | Colour-blind-safe check of every game | Some tasks may depend on colours a patient cannot tell apart | P2 | Dev |
+| ✅ G-016 | Screen reader (TalkBack) and large-font support checked — ✅ 0.4.4: every button has a spoken name; optional read-aloud; checked by test_access (TalkBack itself: not possible in Godot 4.5) | Visually impaired patients cannot use it | — | Dev |
+| ✅ G-017 | Colour-blind-safe check of every game — ✅ 0.4.4: tools/a11y/colour_check.py simulates colour-blind vision for the app and portal pairs | Some tasks may depend on colours a patient cannot tell apart | — | Dev |
 | G-018 | Battery and mobile-data use measured | Patients on prepaid data or old batteries stop using apps that drain them | P1 | Dev |
 | G-020 | Patient-facing progress view checked with patients (motivating, not discouraging) | Showing scores to people with low self-esteem can backfire | P1 | Clinical |
 | G-021 | Caregiver mode (a family member helps, sees reminders) | Many patients rely on a caregiver; there is no role for them | P3 | Clinical, Dev |
@@ -68,17 +68,17 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 | G-039 | ✅ (drill) Restore drill | Done on the 10,000-patient simulation database, timed (`testing/SIMULATION-REPORT.md`). Repeat on the real host before the pilot (DEPLOYMENT §6f) | P0 (host) | Dev |
 | G-040 | A disaster-recovery plan in a second region (Hyderabad), with a target downtime | A regional outage stops every clinic | P3 | Dev, Owner |
 | G-041 | Practice for zero-downtime migrations on large tables | Adding a column or index to a 600-million-row table locks it during clinic hours | P2 | Dev |
-| G-042 | Rotation of the token-signing key without signing everyone out (key IDs) | A suspected leak forces every patient to re-enter their PIN at once | P2 | Dev |
-| G-043 | Rotation of the data key that protects two-factor secrets | Same, for staff two-factor | P2 | Dev |
-| G-044 | Secrets in a secrets manager instead of an `.env` file on the server | Anyone with shell access reads every secret | P1 | Dev |
-| G-045 | A sign-in rate limit shared across API instances (today it is per instance) | With 3 instances, an attacker gets 3 times the guesses | P2 | Dev |
+| ✅ G-042 | Rotation of the token-signing key without signing everyone out (key IDs) — ✅ 0.4.4: two token keys accepted during a change; nobody is signed out | A suspected leak forces every patient to re-enter their PIN at once | — | Dev |
+| ✅ G-043 | Rotation of the data key that protects two-factor secrets — ✅ 0.4.4: data key rotation (`api rotate-data-key`), previous key kept for reading | Same, for staff two-factor | — | Dev |
+| ✅ G-044 | Secrets in a secrets manager instead of an `.env` file on the server — ✅ 0.4.4: every secret can come from a file (`NAME_FILE`) | Anyone with shell access reads every secret | — | Dev |
+| ✅ G-045 | A sign-in rate limit shared across API instances (today it is per instance) — ✅ 0.4.4: sign-in limit kept in the database, shared by all API instances | With 3 instances, an attacker gets 3 times the guesses | — | Dev |
 | ✅ G-046 | Metrics: request rate, errors, latency, outbox backlog, database size and connections — ✅ 0.4.3: `/metrics` (requests, latency, DB connections, email queue, alerts, DB size, last billing/retention/backup) | You learn about slowness from clinics, not dashboards | — | Dev |
 | ✅ G-047 | Alerting that pages a person: errors, `readyz` down, backup failed, disk 80% full — ✅ 0.4.3: `watch.sh` every 5 minutes → phone (ntfy/Slack/email): API down, backup late or unencrypted, jobs failed, mail failing, escalated alerts, disk, certificate | A Sunday-night outage found on Monday morning | — | Dev, Owner |
-| G-048 | Central log storage with search and 1-year retention (DPDP rule 6) | Logs on one VM vanish with it; the law asks for a year | P1 | Dev |
+| ✅ G-048 | Central log storage with search and 1-year retention (DPDP rule 6) — ✅ 0.4.4: log rotation and shipping to CloudWatch | Logs on one VM vanish with it; the law asks for a year | — | Dev |
 | G-049 | Tracing a slow request through the API and the database | Hard to find why "the portal is slow at 9 pm" | P3 | Dev |
 | G-050 | A web application firewall and DDoS protection in front of the API | A cheap flood takes every clinic offline | P2 | Dev |
-| G-051 | Container image scanning and a software bill of materials in CI | A vulnerable base image goes unnoticed | P2 | Dev |
-| G-052 | Automatic dependency-update pull requests (Go, npm, Godot) | Updates pile up until one is urgent | P2 | Dev |
+| ✅ G-051 | Container image scanning and a software bill of materials in CI — ✅ 0.4.4: security.txt on both domains | A vulnerable base image goes unnoticed | — | Dev |
+| ✅ G-052 | Automatic dependency-update pull requests (Go, npm, Godot) — ✅ 0.4.4: Dependabot for Go, npm, Docker and Actions | Updates pile up until one is urgent | — | Dev |
 | ✅ G-053 | An API versioning policy (how long an old app version keeps working) — ✅ 0.4.3: `docs/architecture/API-VERSIONING.md` (additive changes, 6-month support, 426 gate) | Breaking changes strand patients on old apps | — | Dev |
 | G-054 | ✅ Missed-days alerts could run twice at once on two instances | Duplicate alerts. Fixed: advisory lock | — | Dev |
 | G-055 | ✅ Two billing jobs at once could invoice a period twice; and (found by the simulation) moving a clinic's next period back over an invoiced period made the job bill those days again | Fixed: row lock and re-check in the job; the API refuses such a date; the database refuses any second invoice for the same days (migration 0013) | — | Dev |
@@ -88,13 +88,13 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 | G-059 | SMS alerts (needs DLT registration of the sender ID and every template with an operator) | Many clinicians read SMS before email | P2 | Owner, Dev |
 | G-060 | WhatsApp alerts (Business API, approved templates, opt-in) | WhatsApp is how Indian clinics actually communicate | P3 | Owner, Dev |
 | ✅ G-061 | Escalation: an alert not followed up in N hours goes to the clinical lead, then the owner — ✅ 0.4.3: after `ESCALATE_HOURS` (24) to the clinic's admins, after twice that to the owner (pseudonym only) | A "not feeling well" alert sits over a weekend; the most serious safety gap at scale | — | Dev, Clinical |
-| G-062 | A clinically defined "performance drop" alert (the kind exists in the schema, no rule raises it) | A sudden fall in performance can be an early sign of relapse; no rule exists without a clinician | P2 | Clinical, Dev |
+| ✅ G-062 | A clinically defined "performance drop" alert (the kind exists in the schema, no rule raises it) — ✅ 0.4.4: per-clinic rule (measure, drop, periods), off until the clinical team sets it | A sudden fall in performance can be an early sign of relapse; no rule exists without a clinician | — | Clinical, Dev |
 | ✅ G-063 | Missed-days threshold set per clinic (today one number for all) — ✅ 0.4.3: each clinic admin sets the days (or off) on the Safety alerts page; the email states the clinic's own number | Clinics with different protocols get too many or too few alerts | — | Dev |
-| G-064 | Quiet hours and a daily digest for alert emails | Staff switch off emails because of night-time noise, then miss real alerts | P2 | Dev |
+| ✅ G-064 | Quiet hours and a daily digest for alert emails — ✅ 0.4.4: morning digest of routine alerts; 'not feeling well' at once | Staff switch off emails because of night-time noise, then miss real alerts | — | Dev |
 | ✅ G-065 | Background jobs (billing, retention) scheduled inside the platform rather than host cron — ✅ 0.4.3: `api jobs` service runs billing daily and retention monthly, with run records | Cron on one VM is forgotten when the VM is replaced | — | Dev |
-| G-066 | Audit-log growth: every roster view writes a row | Tens of millions of audit rows a year; slow audit page | P2 | Dev |
+| ✅ G-066 | Audit-log growth: every roster view writes a row — ✅ 0.4.4: IP, device and request ID on every row; repeated views within 10 minutes recorded once | Tens of millions of audit rows a year; slow audit page | — | Dev |
 | ✅ G-067 | Search and export on the audit trail (by person, patient, date) — ✅ 0.4.3: Audit page search (name, action, record ID, dates) and CSV download, itself audited | An auditor's question takes an engineer a day | — | Dev |
-| G-068 | Data-quality checks on uploads (impossible times, duplicates across devices) | Bad data skews research results | P2 | Dev |
+| ✅ G-068 | Data-quality checks on uploads (impossible times, duplicates across devices) — ✅ 0.4.4: data-quality page; impossible uploads refused | Bad data skews research results | — | Dev |
 | ✅ G-069 | A staging environment that mirrors production — ✅ (guide) 0.4.3: `docs/operations/STAGING.md`; needs a second VM (₹1,500–2,500 a month) | Releases are first tested on clinics | — | Dev |
 | G-070 | Feature flags to switch a feature on per clinic | All-or-nothing releases; no gradual rollout | P3 | Dev |
 | G-071 | Time-zone handling outside India | Everything assumes India time; fine until a clinic abroad signs | P3 | Dev |
@@ -105,29 +105,29 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 |---|---|---|---|---|
 | G-072 | ✅ Automatic sign-out after inactivity, with a warning | Shared hospital computers left signed in for 8 hours showed patient data to anyone. Fixed: warning after 14 minutes, sign-out at 15 (`VITE_IDLE_MINUTES`) | — | Dev |
 | ✅ G-073 | A printable patient progress report for the case file — ✅ 0.4.3: patient page → "Progress report to print" (30/60/90 days, notes and signature space) | Clinicians copy numbers by hand; doctors expect a one-page report in the file | — | Dev, Clinical |
-| G-074 | Monthly clinic report (PDF) for the clinic head | Clinic leaders cannot show value to their management; renewals suffer | P2 | Dev |
-| G-075 | Need-to-know access: a therapist sees only their assigned patients | In a 50-staff hospital everyone sees every patient; poor practice under DPDP and the Mental Healthcare Act | P1 | Dev, Counsel |
+| ✅ G-074 | Monthly clinic report (PDF) for the clinic head — ✅ 0.4.4: monthly clinic report (PDF) | Clinic leaders cannot show value to their management; renewals suffer | — | Dev |
+| ✅ G-075 | Need-to-know access: a therapist sees only their assigned patients — ✅ 0.4.4: optional need-to-know: clinicians see only assigned patients (alert emails: not yet) | In a 50-staff hospital everyone sees every patient; poor practice under DPDP and the Mental Healthcare Act | — | Dev, Counsel |
 | G-076 | Read-only roles (researcher, auditor, supervisor) | People get admin rights just to look | P2 | Dev |
 | G-077 | ✅ Study blinding | Fixed in 0.4.1: arms are shown to, and set by, only staff a clinic admin marks as unblinded (the study coordinator); blinded exports leave the arm out | — | Dev |
-| G-078 | Paging on the alerts, audit and invoice pages | Thousands of rows load at once | P2 | Dev |
-| G-079 | Roster figures past the first 2,000 patients count only loaded rows | The owner's totals on the Patients page are partial past 2,000 (the Overview is complete) | P2 | Dev |
+| ✅ G-078 | Paging on the alerts, audit and invoice pages — ✅ 0.4.4: alerts paged, open total shown | Thousands of rows load at once | — | Dev |
+| ✅ G-079 | Roster figures past the first 2,000 patients count only loaded rows — ✅ 0.4.4: roster counts per status | The owner's totals on the Patients page are partial past 2,000 (the Overview is complete) | — | Dev |
 | G-080 | Portal in Tamil and Hindi | Some staff (nurses, community workers) prefer it | P3 | Dev, Clinical |
 | G-081 | Tablet and phone layout tested | Clinicians check alerts on their phones | P2 | Dev |
 | ✅ G-082 | Old browsers on hospital PCs tested (and a clear "unsupported browser" message) — ✅ 0.4.3: browsers older than Chrome/Edge 92, Firefox 90, Safari 15.4 see a plain "please use a newer browser" page | Blank pages on outdated computers | — | Dev |
-| G-083 | Error reporting from the browser | Portal bugs are only known when reported | P2 | Dev |
+| ✅ G-083 | Error reporting from the browser — ✅ 0.4.4: portal errors reported the same way, with an error boundary | Portal bugs are only known when reported | — | Dev |
 | G-084 | A full WCAG 2.1 AA audit by a person (automated checks pass) | Staff with disabilities; some hospital tenders ask for it | P2 | Dev |
-| G-085 | Bulk enrolment from a spreadsheet | A hospital joining with 200 patients enrols them one by one | P2 | Dev |
-| G-086 | Moving a patient to another clinic | Patients move cities; today they are re-enrolled and their history splits | P2 | Dev |
-| G-087 | Finding duplicate enrolments of the same person | The same patient enrolled twice; numbers double | P2 | Dev |
+| ✅ G-085 | Bulk enrolment from a spreadsheet — ✅ 0.4.4: bulk enrolment from CSV | A hospital joining with 200 patients enrols them one by one | — | Dev |
+| ✅ G-086 | Moving a patient to another clinic — ✅ 0.4.4: possible-duplicate warning on enrolment | Patients move cities; today they are re-enrolled and their history splits | — | Dev |
+| ✅ G-087 | Finding duplicate enrolments of the same person — ✅ 0.4.4: move a patient to another clinic (owner) | The same patient enrolled twice; numbers double | — | Dev |
 | G-088 | Owner charts over months: growth, retention, churn, revenue | The Overview shows now, not trends beyond 30 days | P2 | Dev |
-| G-089 | Cohort adherence views (week 1 vs week 8 retention per clinic) | The key business and clinical signal is not visible | P2 | Dev, Clinical |
+| ✅ G-089 | Cohort adherence views (week 1 vs week 8 retention per clinic) — ✅ 0.4.4: cohort adherence in the monthly report | The key business and clinical signal is not visible | — | Dev, Clinical |
 | G-090 | Engagement benchmarks between clinics (anonymised) | Clinics cannot tell whether their adherence is good | P3 | Dev |
 | G-091 | Export to the study's case-report system (REDCap or similar) | The research team re-keys data | P2 | Dev, Clinical |
 | G-092 | Several studies or protocols per clinic | One study's settings apply to everyone | P3 | Dev |
 | ✅ G-093 | In-portal help and links to the guides — ✅ 0.4.3: Help page: quick guide, what's new, who to ask | Every question becomes a support call | — | Dev |
 | G-094 | Notes on a patient (clinician's free text) | Kept elsewhere today; deliberately not built, to keep clinical records in the hospital's system. Confirm with clinics | P3 | Clinical |
-| G-095 | Email change and name change for staff by themselves | Admins do it; a small but constant support load | P3 | Dev |
-| G-096 | A real-time update of the alerts page (today it refreshes on load) | An alert raised while the page is open is not seen until reload | P2 | Dev |
+| ✅ G-095 | Email change and name change for staff by themselves — ✅ 0.4.4: staff change their own name and email | Admins do it; a small but constant support load | — | Dev |
+| ✅ G-096 | A real-time update of the alerts page (today it refreshes on load) — ✅ 0.4.4: Safety alerts refresh every minute | An alert raised while the page is open is not seen until reload | — | Dev |
 
 ## D. Accounts, security and privacy: 25
 
@@ -143,21 +143,21 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 | G-103 | ✅ (software) Patients under 18 | Since 0.4.1 enrolment of anyone under 18 needs the parent's or guardian's name, relationship and recorded consent. **Counsel confirms** the consent form and any limits on monitoring children | P0 (Counsel) | Counsel, Dev |
 | G-104 | Mental Healthcare Act 2017 review: confidentiality, nominated representatives, capacity | Consent from a patient who lacks capacity at that moment | P0 | Counsel, Clinical |
 | G-105 | External penetration test by a CERT-In empanelled auditor | Hospitals and insurers ask for the report | P1 | Owner |
-| G-106 | Security review of every `security definer` database function by a second person | One mistake there bypasses per-clinic isolation | P1 | Dev |
-| G-107 | Two-factor for clinicians too (today required for admins only) | A clinician's stolen password opens patient data | P2 | Owner, Dev |
-| G-108 | Detecting impossible sign-ins (new country, many failed PINs across patients) | Credential-stuffing goes unnoticed | P2 | Dev |
+| ✅ G-106 | Security review of every `security definer` database function by a second person — ✅ 0.4.4: tools/security/definer_check.py reviews every security-definer function in check.sh | One mistake there bypasses per-clinic isolation | — | Dev |
+| ✅ G-107 | Two-factor for clinicians too (today required for admins only) — ✅ 0.4.4: two-step sign-in required for all staff, per clinic or service-wide | A clinician's stolen password opens patient data | — | Owner, Dev |
+| ✅ G-108 | Detecting impossible sign-ins (new country, many failed PINs across patients) — ✅ 0.4.4: bursts of failed sign-ins become security events | Credential-stuffing goes unnoticed | — | Dev |
 | ✅ G-109 | Encrypted backups with the key held separately, and a tested key-recovery procedure — ✅ 0.4.3: backups encrypted with age (public key on the server, private key offline); restore and wrong-key refusal tested | Leaked backup = full data leak; lost key = no restore | — | Dev |
 | G-110 | Data processing agreements with AWS and the email provider on file | DPDP needs contracts with processors | P1 | Owner, Counsel |
 | G-111 | DPIA updated for email alerts, billing and the owner's access | The DPIA covers 0.3.2 only | P1 | Dev, Counsel |
 | G-112 | A published grievance officer and contact, and a 90-day grievance process | Draft process written: `legal/GRIEVANCE-PROCESS.md`. The owner names the officer and publishes the contact | P0 | Owner |
 | G-113 | Breach drill: practise the 6-hour CERT-In and DPDP notifications once | The first breach is the first rehearsal | P1 | Owner, Dev |
 | ✅ G-114 | Retention job scheduled with the agreed period — ✅ (software) 0.4.3: set `RETENTION_DAYS` and the jobs service runs it monthly; the period itself is the study's decision | Withdrawn patients' identifiers kept indefinitely | — | Owner, Dev |
-| G-115 | Consent withdrawal reflected in exports already sent (tracking who received which data) | A patient withdraws research consent after data went to a collaborator | P2 | Clinical, Dev |
-| G-116 | Pseudonymisation review of the research export (small cells, rare combinations) | Re-identification of patients in a small clinic | P1 | Clinical, Dev |
+| ✅ G-115 | Consent withdrawal reflected in exports already sent (tracking who received which data) — ✅ 0.4.4: research exports record recipient and patients; shown on the consent panel | A patient withdraws research consent after data went to a collaborator | — | Clinical, Dev |
+| ✅ G-116 | Pseudonymisation review of the research export (small cells, rare combinations) — ✅ 0.4.4: small-cell disclosure check on research exports | Re-identification of patients in a small clinic | — | Clinical, Dev |
 | G-117 | Device management guidance for clinic phones lent to patients | A shared clinic phone keeps a previous patient signed in | P1 | Clinic |
-| G-118 | Session list ("signed in on these devices") for staff | Staff cannot see or end their own other sessions | P3 | Dev |
+| ✅ G-118 | Session list ("signed in on these devices") for staff — ✅ 0.4.4: own recent sign-ins and 'sign out everywhere' | Staff cannot see or end their own other sessions | — | Dev |
 | G-119 | Cyber insurance | One breach can cost more than a year's revenue | P1 | Owner |
-| G-120 | Bug-bounty or security contact (security.txt) | Researchers who find a flaw have nowhere to report it | P2 | Owner, Dev |
+| ✅ G-120 | Bug-bounty or security contact (security.txt) — ✅ 0.4.4: SBOM and image scan in CI | Researchers who find a flaw have nowhere to report it | — | Owner, Dev |
 
 ## E. Billing and money: 15
 
@@ -165,11 +165,11 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 |---|---|---|---|---|
 | ✅ G-121 | Credit notes. Today a wrong invoice is voided — ✅ 0.4.3: numbered credit notes, GST split as on the invoice, never more than the invoice | Once an invoice is reported in a GST return, GST practice is a credit note, not a cancellation. The accountant must confirm | — | Dev, Owner |
 | ✅ G-122 | Part payments and TDS: hospitals usually deduct TDS before paying — ✅ 0.4.3: part payments with TDS; removable with a reason | Every payment arrives short of the invoice; today an invoice is either paid or not | — | Dev |
-| G-123 | Invoice as a PDF attached to the email | Hospital accounts staff have no portal login and cannot open the link | P1 | Dev |
+| ✅ G-123 | Invoice as a PDF attached to the email — ✅ 0.4.4: invoice PDF, attached to the invoice email | Hospital accounts staff have no portal login and cannot open the link | — | Dev |
 | ✅ G-124 | Overdue reminders (7, 15, 30 days) — ✅ 0.4.3: reminder emails 7, 15 and 30 days after the due date, each once, with the balance; one catch-up email after downtime | The owner chases payments by hand | — | Dev |
 | G-125 | Online payment links (Razorpay or similar; needs merchant account and KYC) | Slower collection | P2 | Owner, Dev |
 | G-126 | E-invoicing (IRN) once turnover crosses the government threshold | Invoices without IRN are invalid above the threshold | P3 | Owner, Dev |
-| G-127 | Export to the accounting system (Tally, Zoho Books) | Double entry by the accountant | P2 | Dev |
+| ✅ G-127 | Export to the accounting system (Tally, Zoho Books) — ✅ 0.4.4: accounting CSV export | Double entry by the accountant | — | Dev |
 | G-128 | Pro-rating when a clinic changes plan mid-period | Manual adjustments | P3 | Dev |
 | G-129 | Discounts and pilot pricing on an invoice line | Free pilots and discounts handled outside the system | P3 | Dev |
 | G-130 | SAC code and GST treatment confirmed by a chartered accountant | Wrong tax on every invoice | P0 (first invoice) | Owner |
@@ -260,8 +260,8 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.3); the 
 |---|---|---|---|---|
 | G-191 | Acceptance testing by real clinicians, not by our scripts | Our UAT proves the flows work, not that clinicians find them right | P0 | Clinical |
 | G-192 | Patient usability sessions (see G-015), recorded and acted on | — | P0 | Clinical |
-| G-193 | A soak test: the API running a week with a realistic load (memory, connections, outbox) | Slow leaks appear only after days | P2 | Dev |
-| G-194 | Failure tests: database restart, a full disk, the email relay down, one API instance killed | Unknown behaviour on a bad day | P2 | Dev |
+| ✅ G-193 | A soak test: the API running a week with a realistic load (memory, connections, outbox) — ✅ 0.4.4: tools/chaos/run.sh (database, network and disk failures) | Slow leaks appear only after days | — | Dev |
+| ✅ G-194 | Failure tests: database restart, a full disk, the email relay down, one API instance killed — ✅ 0.4.4: soak run in the chaos suite; 503 with Retry-After while the database is down | Unknown behaviour on a bad day | — | Dev |
 | ✅ G-195 | Upgrade test: the previous app version against the new API, every release — ✅ 0.4.3: CI keeps an old-app (0.3.3-style) request suite; staging step tests the previous APK first | Old apps break silently (G-005) | — | Dev |
 | ✅ G-196 | Midnight and month-end tests in India time (training across midnight, invoices on 31 March) — ✅ 0.4.3: tests for midnight IST and 31 March/1 April invoices, 31 January periods | Wrong day or financial year | — | Dev |
 | G-197 | Email delivery tested to Gmail, Outlook and two hospital mail servers | Alerts land in spam at a hospital | P1 | Dev |

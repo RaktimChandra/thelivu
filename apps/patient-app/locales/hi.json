@@ -29,7 +29,7 @@
   "home.ready": "आज के लिए तैयार?",
   "home.done_today": "आज का सत्र पूरा हुआ",
   "home.today": "आज",
-  "home.games_played": "{n} खेल खेले",
+  "home.games_played": "{n} {n|खेल खेला|खेल खेले}",
   "home.focus": "आज का ध्यान: {domain}",
   "home.start": "आज का सत्र शुरू करें",
   "home.continue": "आज का सत्र जारी रखें",
@@ -111,7 +111,7 @@
   "settings.sound": "आवाज़ें",
   "settings.voice": "आवाज़ में निर्देश",
   "settings.sign_out": "साइन आउट",
-  "settings.about": "Thelivu {v} · module SDK {sdk}\nSRM MCH&RC / SCARF अध्ययन के लिए शोध उपयोग। यह चिकित्सा उपकरण नहीं है। यह आपके डॉक्टर की जगह नहीं लेता।",
+  "settings.about": "Thelivu {v} · module SDK {sdk}\nSRM MCH&RC / SCARF अध्ययन के लिए शोध उपयोग। यह आपके डॉक्टर की जगह नहीं लेता।",
   "settings.reset_demo": "डेमो डेटा रीसेट करें",
   "fb.correct": "सही!",
   "fb.not_quite": "इस बार नहीं",
@@ -245,5 +245,10 @@
   "battery.maker.oneplus": "OnePlus पर: सेटिंग › बैटरी › बैटरी ऑप्टिमाइज़ेशन › Thelivu › ऑप्टिमाइज़ न करें।",
   "battery.maker.samsung": "Samsung पर: सेटिंग › ऐप्स › Thelivu › बैटरी › अप्रतिबंधित।",
   "battery.maker.huawei": "Huawei या Honor पर: सेटिंग › बैटरी › ऐप लॉन्च › Thelivu › मैन्युअल रूप से प्रबंधित करें, सभी चालू।",
-  "battery.maker.other": "सूची में Thelivu चुनें और उसे ऑप्टिमाइज़ न करें।"
+  "battery.maker.other": "सूची में Thelivu चुनें और उसे ऑप्टिमाइज़ न करें।",
+  "home.legend_trained": "अभ्यास किया",
+  "home.legend_opened": "सिर्फ़ खोला",
+  "settings.section_look": "भाषा और लिखावट",
+  "settings.section_sound": "आवाज़ और रिमाइंडर",
+  "settings.section_more": "और"
 }

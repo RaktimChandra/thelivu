@@ -39,8 +39,7 @@ func _build() -> void:
 	if not demo:
 		ctx.n_trials = (1 if ctx.practice else 2) * int(p.details)
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_L, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	_area = Ui.vbox(16)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	_area.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -73,7 +72,7 @@ func _intro(p: Dictionary) -> void:
 	var v := Ui.vbox(8)
 	card.add_child(v)
 	v.add_child(Ui.label(ctx.t("from"), Ui.SIZE_XS, Color("c9d6e3"), true))
-	v.add_child(Ui.label(_L(_msg.who), Ui.SIZE_XL, Color.WHITE, true))
+	v.add_child(Ui.label(Ui.sentence_start(_L(_msg.who)), Ui.SIZE_XL, Color.WHITE, true))
 	_area.add_child(card)
 	var play := Ui.button(ctx.t("play"), "primary", Ui.SIZE_L, 130, "play")
 	play.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
@@ -222,3 +221,4 @@ static func classify(choice: String, heard_similar: bool) -> String:
 		"none":
 			return "omission"
 	return "added"
+

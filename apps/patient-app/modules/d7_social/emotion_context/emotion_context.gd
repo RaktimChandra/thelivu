@@ -93,8 +93,7 @@ class Face:
 
 func _build() -> void:
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	_area = Ui.vbox(12)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	stage.add_child(_area)
@@ -133,7 +132,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	var said := Ui.vbox(6)
 	said.size_flags_horizontal = SIZE_EXPAND_FILL
 	said.alignment = BoxContainer.ALIGNMENT_CENTER
-	said.add_child(Ui.label(ctx.t("says", {"who": _L(s.who)}), Ui.SIZE_XS, Ui.MUTED, true))
+	said.add_child(Ui.label(ctx.t("says", {"who": Ui.sentence_start(_L(s.who))}), Ui.SIZE_XS, Ui.MUTED, true))
 	var bubble := Ui.label("“%s”" % _L(_item.line), Ui.SIZE_M, Ui.INK, true)
 	bubble.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, 18, Ui.LINE, 2, 14))
 	said.add_child(bubble)
@@ -249,3 +248,4 @@ static func make_item(rng: RandomNumberGenerator, cues: String, situations: Dict
 	var others := EMOTIONS.filter(func(x): return x != e)
 	var f: String = others[rng.randi_range(0, others.size() - 1)]
 	return {"kind": "mixed", "answer": e, "situation": s, "line": s.clear, "tone": s.tone, "face": f, "face_intensity": 0.8}
+

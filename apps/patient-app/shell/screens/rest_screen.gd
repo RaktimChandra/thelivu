@@ -25,7 +25,7 @@ func build() -> void:
 	var go := Ui.button(I18n.t("rest.ready"), "primary", Ui.SIZE_L, 120)
 	go.pressed.connect(_go)
 	b.add_child(go)
-	go.grab_focus.call_deferred()
+	Ui.focus(go)
 	b.add_child(not_well_button("rest"))
 
 

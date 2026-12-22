@@ -21,7 +21,7 @@ const SLATE_SOFT := Color("e3e9f3")
 const GOOD := Color("2c7a4b")
 
 # ---- type scale (px at 720-wide design viewport)
-const SIZE_XS := 22
+const SIZE_XS := 24   # never smaller: captions only (12 dp on a 360 dp phone)
 const SIZE_S := 26
 const SIZE_M := 30
 const SIZE_L := 38
@@ -35,6 +35,16 @@ static var body_font: Font
 static var body_bold: Font
 static var display_font: Font
 static var scale := 1.0
+## True after a key, D-pad or controller press; false after a touch. The focus ring
+## and "focus the main button" only make sense for people moving with keys.
+static var keyboard_nav := false
+
+
+## Give `c` keyboard focus when the person navigates with keys, so a tap user never
+## sees a ring around a button they did not touch.
+static func focus(c: Control) -> void:
+	if keyboard_nav and is_instance_valid(c):
+		c.grab_focus.call_deferred()
 
 
 static func s(px: int) -> int:
@@ -117,7 +127,38 @@ static func button(text: String, kind := "primary", size := SIZE_M, min_h := 96,
 	b.add_theme_color_override("font_disabled_color", fg.lerp(MIST, 0.4))
 	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 		b.add_theme_color_override(st, fg)
+	b.set_meta("fit_px", s(size))
+	b.resized.connect(fit_button_text.bind(b), CONNECT_DEFERRED)
 	return b
+
+
+## Keep a button's text clear of its edges in every language: when one line is
+## nearly as wide as the button, step the size down (to 80% at most), so Tamil or
+## Hindi glyphs are never clipped; longer text still wraps onto two lines. It only
+## ever shrinks for a given text and width, so it cannot loop with its container.
+static func fit_button_text(b: Button) -> void:
+	if not is_instance_valid(b) or b.text == "" or b.size.x <= 0.0 or not b.is_inside_tree():
+		return
+	# A one-line button is as wide as its own text, so it can never clip: leave it.
+	if b.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		return
+	var key := "%s|%d" % [b.text, int(b.size.x)]
+	if b.get_meta("fit_key", "") == key:
+		return
+	b.set_meta("fit_key", key)
+	var base_px: int = b.get_meta("fit_px", s(SIZE_M))
+	var f := b.get_theme_font("font")
+	var avail := b.size.x - s(18) * 2 - s(8)
+	if b.icon:
+		avail -= b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
+	var px := base_px
+	var w := f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if w > avail and w < avail * 1.3:
+		while px > int(base_px * 0.8) and f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > avail:
+			px -= 1
+	px = mini(px, b.get_theme_font_size("font_size"))
+	if b.get_theme_font_size("font_size") != px:
+		b.add_theme_font_size_override("font_size", px)
 
 
 ## White line icon from res://assets/icons (tinted by the control that shows it).
@@ -165,6 +206,20 @@ static func logo(px: int, align := BoxContainer.ALIGNMENT_CENTER) -> Control:
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(t)
 	return row
+
+
+## A name or phrase that starts a line ("an elderly man says:", "From: the tailor")
+## gets a capital first letter. Scripts without capitals are left as they are.
+static func sentence_start(t: String) -> String:
+	return t if t == "" else t.substr(0, 1).to_upper() + t.substr(1)
+
+
+## Columns for `n` items, at most `max_cols` a row, with rows as even as possible.
+static func balanced_columns(n: int, max_cols: int) -> int:
+	if n <= max_cols:
+		return maxi(n, 1)
+	var rows := ceili(float(n) / float(max_cols))
+	return ceili(float(n) / float(rows))
 
 
 static func spacer(expand := true, h := 0) -> Control:

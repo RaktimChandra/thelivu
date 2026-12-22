@@ -2,6 +2,28 @@
 
 Written for clinic staff. The newest release is first. Your administrator may also receive these by email.
 
+## December 2026 (portal 0.4.4, app 0.3.5)
+
+**Patient app 0.3.5**
+- **Daily reminder.** Patients can switch on one reminder a day and choose its time in Settings. On phones whose battery saver blocks reminders (common on Xiaomi, Vivo and Oppo), the app explains how to allow them.
+- **Clearer screens.** Every game now shows its heading in the same place and style. Settings is grouped into sections, and "Sign out" stands apart so it is not pressed by mistake. Text is never smaller than before, and a few small labels are larger. Buttons in Tamil and Hindi no longer cut off letters.
+- **Counts and days.** "1 game played" instead of "1 games". Days on Home and Progress now follow the phone's own date (before, early-morning training could show on the previous day). "This week by area" now means the last 7 days, the same as the day dots, with a key that explains them.
+- **Three strategy questions reworded** so they fit the answers "Yes, it helped / A little / Not really" (Catch Your Bus, Watch the Door, Consider Another Explanation). *For the responsible psychiatrist's approval.*
+- **Comfort check:** the "Did you hear it?" answers look the same, so neither is suggested; a Back button goes one step back.
+- **Errors reach us.** If the app hits a problem, a short report without personal details is sent to the service, so it can be fixed without the patient having to describe it.
+
+**Clinic portal 0.4.4**
+- **Performance-drop alert** you can switch on for your clinic and tune: which measure, how big a drop, over which days. It is off until your clinical team sets it.
+- **Need-to-know access** (optional): clinicians see only the patients assigned to them.
+- **Two-step sign-in for all staff**, if your administrator switches it on.
+- **Bulk enrolment** from a spreadsheet, a warning when a new patient looks like an existing one, and moving a patient to another clinic (service owner only).
+- **Morning summary email** of routine alerts; "not feeling well" is still sent at once.
+- **Monthly clinic report** (PDF) and a **data-quality** page.
+- **Your account:** change your own name and email, see your recent sign-ins, sign out of every device.
+- **Invoices as PDF**, attached to the invoice email; an export for your accountant.
+- **Research exports** record who received whose data, and patients' consent panels show it.
+- The **audit trail** shows the computer and browser each action came from.
+
 ## December 2026 (portal 0.4.3, app 0.3.4)
 
 **For everyone**

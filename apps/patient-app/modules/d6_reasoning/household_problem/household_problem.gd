@@ -33,8 +33,7 @@ var _st := {"feasible": 0, "scored": 0, "violations": 0, "revise_needed": 0, "re
 func _build() -> void:
 	_problems = ctx.shuffled(ctx.theme.get_value("problems", []))
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

@@ -16,7 +16,7 @@ func build() -> void:
 		btn.pressed.connect(_choose.bind(code))
 		b.add_child(btn)
 		if code == I18n.lang:
-			btn.grab_focus.call_deferred()
+			Ui.focus(btn)
 
 
 func _choose(code: String) -> void:

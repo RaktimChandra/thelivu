@@ -89,26 +89,62 @@ func sign_in(thelivu_id: String, pin: String) -> bool:
 	return true
 
 
-## Demo profile for deep links and screenshots: a signed-in "Meena" with some history.
+## Demo profile for deep links, screenshots and the demo APK: a signed-in "Meena"
+## with two weeks of history. Everything agrees with everything else: the days on
+## Home and Progress, the minutes per area, each game's level and last result, and
+## the everyday activities that unlock after a game.
+const DEMO_GAMES := [
+	# [module, level, plays, accuracy, typical ms, played days ago]
+	["d1_catch_your_bus", 4, 6, 0.86, 1900, 1],
+	["d1_find_on_shelf", 3, 4, 0.81, 2600, 3],
+	["d2_sort_deliveries", 5, 7, 0.88, 1400, 0],
+	["d2_check_price_tags", 4, 5, 0.83, 1700, 0],
+	["d3_update_basket", 3, 4, 0.78, 3100, 2],
+	["d4_shopping_list", 2, 3, 0.74, 3400, 4],
+	["d5_where_put_it", 2, 2, 0.70, 3900, 5],
+	["d6_shop_budget", 2, 3, 0.76, 5200, 6],
+	["d7_emotion_context", 2, 2, 0.79, 4600, 8],
+]
+
+
 func prepare_demo_profile(lang: String) -> void:
 	I18n.set_language(lang)
 	Store.set_value("profile.display_name", "Meena", false)
 	Store.set_value("profile.patient_id", "THL-DEMO-01", false)
 	Store.set_value("profile.signed_in", true)
 	var days: Dictionary = Store.get_value("days", {})
-	if days.size() < 3:
-		var now := int(Time.get_unix_time_from_system())
-		var mins := [32.0, 41.0, 0.0, 36.0, 44.0, 18.0, 12.0, 38.0, 45.0, 0.0, 30.0, 42.0, 35.0, 0.0]
-		for i in mins.size():
-			var key := Time.get_date_string_from_unix_time(now - (i + 1) * 86400)
-			days[key] = {"signed_in": mins[i] > 0.0 or i % 5 == 0, "minutes": mins[i], "games": int(mins[i] / 6.0), "complete": mins[i] >= 30.0}
-		Store.set_value("days", days)
-		var d := Store.day()
-		d["signed_in"] = true
-		d["minutes"] = 14.0
-		d["games"] = 2
-		Store.add_domain_minutes("speed", 64.0)
-		Store.add_domain_minutes("attention", 12.0)
+	if days.size() >= 3:
+		Store.save()
+		return
+	var s := Store.settings()
+	# Minutes trained 1..14 days ago (0 = a day off), and today so far.
+	var mins := [32.0, 41.0, 0.0, 36.0, 44.0, 18.0, 12.0, 38.0, 45.0, 0.0, 30.0, 42.0, 35.0, 0.0]
+	var by_day := {}   # days ago -> the games played that day
+	for g in DEMO_GAMES:
+		by_day[int(g[5])] = by_day.get(int(g[5]), []) + [g]
+	for i in range(0, mins.size() + 1):
+		var m: float = 14.0 if i == 0 else float(mins[i - 1])
+		var games: int = 2 if i == 0 else int(m / 8.0)
+		var key := Store.local_date(i)
+		var opened := m > 0.0 or i % 5 == 0
+		days[key] = {"signed_in": opened, "minutes": m, "games": games,
+			"complete": m >= float(s.complete_min_minutes) or games >= int(s.complete_min_games)}
+		if m <= 0.0:
+			continue
+		# Split the day's minutes between the areas of the games played that day (or,
+		# on other days, the two areas the plan would have chosen).
+		var played: Array = by_day.get(i, [DEMO_GAMES[i % DEMO_GAMES.size()], DEMO_GAMES[(i + 3) % DEMO_GAMES.size()]])
+		for g in played:
+			Store.add_domain_minutes(str(Modules.get_manifest(g[0]).get("domain", "attention")), m / played.size(), key)
+	Store.set_value("days", days)
+	for g in DEMO_GAMES:
+		if not Modules.has(g[0]):
+			continue
+		var st := Store.module_state(g[0])
+		st["level"] = mini(int(g[1]), Modules.levels(g[0]).size())
+		st["plays"] = int(g[2])
+		st["last_result"] = {"accuracy": g[3], "rt_median_ms": g[4], "active_ms": 300000, "omissions": 0, "commissions": 1,
+			"level_end": st.level, "success_rate": g[3], "at": Store.local_date(int(g[5])) + "T18:30:00"}
 	Store.save()
 
 

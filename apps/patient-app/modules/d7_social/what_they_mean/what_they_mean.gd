@@ -25,8 +25,7 @@ var _st := {"ok": 0, "n": 0, "cue_hits": 0, "cue_n": 0, "asked": 0, "multi_n": 0
 
 func _build() -> void:
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -103,7 +102,7 @@ func _show_exchange() -> void:
 	var card := Ui.card(Ui.NIGHT, 16, 18, Color.TRANSPARENT)
 	card.add_child(Ui.label(_L(_it.ctx), Ui.SIZE_M, Color.WHITE, true))
 	_area.add_child(card)
-	_area.add_child(Ui.label(ctx.t("says", {"who": _L(_it.who)}), Ui.SIZE_XS, Ui.MUTED, true))
+	_area.add_child(Ui.label(ctx.t("says", {"who": Ui.sentence_start(_L(_it.who))}), Ui.SIZE_XS, Ui.MUTED, true))
 	var bubble := Ui.label("“%s”" % _line_text(), Ui.SIZE_L, Ui.INK, true)
 	bubble.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, 18, Ui.LINE, 2, 14))
 	_area.add_child(bubble)
@@ -211,3 +210,4 @@ static func multi_correct(options: Array, picked: Array) -> bool:
 static func cue_correct(cue: Array, picked: Array) -> bool:
 	var hits := picked.filter(func(j): return j in cue).size()
 	return hits > 0 and hits == picked.size()
+

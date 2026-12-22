@@ -6,6 +6,8 @@ extends Control
 var screen_name := ""
 var params: Dictionary = {}
 var body: VBoxContainer
+## The top bar's title (null when the page has no top bar).
+var title_label: Label
 
 
 func build() -> void:
@@ -42,6 +44,7 @@ func page(title_text := "", back := false, tabs := false) -> VBoxContainer:
 			b.pressed.connect(on_back)
 			h.add_child(b)
 		var t := Ui.title(title_text, Ui.SIZE_L)
+		title_label = t
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(t)

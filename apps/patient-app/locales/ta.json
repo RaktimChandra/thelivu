@@ -29,7 +29,7 @@
   "home.ready": "இன்றைக்குத் தயாரா?",
   "home.done_today": "இன்றைய பயிற்சி முடிந்தது",
   "home.today": "இன்று",
-  "home.games_played": "{n} விளையாட்டுகள் முடிந்தன",
+  "home.games_played": "{n} {n|விளையாட்டு முடிந்தது|விளையாட்டுகள் முடிந்தன}",
   "home.focus": "இன்றைய கவனம்: {domain}",
   "home.start": "இன்றைய பயிற்சியைத் தொடங்கு",
   "home.continue": "இன்றைய பயிற்சியைத் தொடர்",
@@ -90,7 +90,7 @@
   "rest.next": "அடுத்து: {name}",
   "rest.ready": "நான் தயார்",
   "done.title": "பயிற்சி நிறைவு",
-  "done.summary": "{games} விளையாட்டுகள் · {min} நிமிடங்கள்",
+  "done.summary": "{games} {games|விளையாட்டு|விளையாட்டுகள்} · {min} {min|நிமிடம்|நிமிடங்கள்}",
   "done.bridge": "இன்று இதே திறனுடன் ஒரு சிறு வேலை செய்து பாருங்கள்: பேருந்து நேரத்தையோ விலையையோ விரைவாகக் கண்டுபிடியுங்கள்.",
   "done.home": "முகப்புக்குத் திரும்பு",
   "safety.button": "எனக்கு உடல்நலம் சரியில்லை",
@@ -111,7 +111,7 @@
   "settings.sound": "ஒலிகள்",
   "settings.voice": "குரல் வழிகாட்டல்",
   "settings.sign_out": "வெளியேறு",
-  "settings.about": "Thelivu {v} · module SDK {sdk}\nSRM MCH&RC / SCARF ஆய்வுக்கான ஆராய்ச்சிப் பயன்பாடு. மருத்துவ சாதனம் அல்ல. உங்கள் மருத்துவருக்கு மாற்று அல்ல.",
+  "settings.about": "Thelivu {v} · module SDK {sdk}\nSRM MCH&RC / SCARF ஆய்வுக்கான ஆராய்ச்சிப் பயன்பாடு. உங்கள் மருத்துவருக்கு மாற்று அல்ல.",
   "settings.reset_demo": "டெமோ தரவை அழி",
   "fb.correct": "சரி!",
   "fb.not_quite": "இந்த முறை இல்லை",
@@ -245,5 +245,10 @@
   "battery.maker.oneplus": "OnePlus-இல்: அமைப்புகள் › பேட்டரி › பேட்டரி மேம்படுத்தல் › Thelivu › மேம்படுத்த வேண்டாம்.",
   "battery.maker.samsung": "Samsung-இல்: அமைப்புகள் › ஆப்ஸ் › Thelivu › பேட்டரி › கட்டுப்பாடற்றது.",
   "battery.maker.huawei": "Huawei அல்லது Honor-இல்: அமைப்புகள் › பேட்டரி › ஆப் தொடக்கம் › Thelivu › கைமுறையாக நிர்வகி, அனைத்தும் இயக்கு.",
-  "battery.maker.other": "பட்டியலில் Thelivu-ஐத் தேர்ந்தெடுத்து மேம்படுத்தப்படாதது என அமைக்கவும்."
+  "battery.maker.other": "பட்டியலில் Thelivu-ஐத் தேர்ந்தெடுத்து மேம்படுத்தப்படாதது என அமைக்கவும்.",
+  "home.legend_trained": "பயிற்சி செய்தீர்கள்",
+  "home.legend_opened": "திறந்தது மட்டும்",
+  "settings.section_look": "மொழியும் எழுத்தும்",
+  "settings.section_sound": "ஒலியும் நினைவூட்டலும்",
+  "settings.section_more": "மேலும்"
 }

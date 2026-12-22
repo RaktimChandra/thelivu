@@ -32,8 +32,7 @@ var _st := {"omitted": 0, "persisted": 0, "intrusions": 0}
 func _build() -> void:
 	_pool = ctx.theme.get_value("items", [])
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_L, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	_area = Ui.vbox(16)
 	_area.size_flags_vertical = SIZE_EXPAND_FILL
 	_area.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -63,14 +62,17 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	demo_tap(ready, 2.4)
 
 
+## Items in even rows (4 as 2 + 2, 5 as 3 + 2), never one left alone on a row.
 func _item_row(ids: Array, side: int) -> Control:
-	var flow := HFlowContainer.new()
-	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	flow.add_theme_constant_override("h_separation", Ui.s(14))
-	flow.add_theme_constant_override("v_separation", Ui.s(14))
+	var center := CenterContainer.new()
+	var grid := GridContainer.new()
+	grid.columns = Ui.balanced_columns(ids.size(), 3)
+	grid.add_theme_constant_override("h_separation", Ui.s(14))
+	grid.add_theme_constant_override("v_separation", Ui.s(14))
+	center.add_child(grid)
 	for id in ids:
-		flow.add_child(_item_card(int(id), side))
-	return flow
+		grid.add_child(_item_card(int(id), side))
+	return center
 
 
 func _item_card(idx: int, side: int, bg := Ui.PAPER) -> Control:

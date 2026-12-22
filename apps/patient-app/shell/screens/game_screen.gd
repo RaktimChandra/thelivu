@@ -12,7 +12,9 @@ var _bar: ProgressBar
 var _pause_layer: Control
 var _theme_id := ""
 var _did_practice := false
-const DEMO_SIZE := Vector2(620, 900)
+## The demo is laid out at the play area of a short 16:9 phone and scaled into its
+## card, so nothing a real game shows is cut off in the preview.
+const DEMO_SIZE := Vector2(640, 1080)
 
 
 func build() -> void:
@@ -61,7 +63,7 @@ func _show_intro() -> void:
 	# Animated demo — the instructions are shown, not written.
 	var demo_card := Ui.card(Ui.PAPER, 18)
 	var area := Control.new()
-	area.custom_minimum_size.y = Ui.s(660)
+	area.custom_minimum_size.y = Ui.s(740)
 	area.clip_contents = true
 	demo_card.add_child(area)
 	b.add_child(demo_card)
@@ -112,7 +114,7 @@ func _show_intro() -> void:
 	start.size_flags_horizontal = SIZE_EXPAND_FILL
 	start.pressed.connect(_begin.bind(false))
 	actions.add_child(start)
-	(practice if plays == 0 and not _did_practice else start).grab_focus.call_deferred()
+	Ui.focus((practice if plays == 0 and not _did_practice else start))
 	b.add_child(Ui.label(I18n.t("%s.tip" % module_id), Ui.SIZE_S, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 	_speak.call_deferred()
 
@@ -231,7 +233,7 @@ func _overlay() -> Control:
 		App.go("home"))
 	v.add_child(stop)
 	v.add_child(not_well_button("game:" + module_id))
-	resume.grab_focus.call_deferred()
+	Ui.focus(resume)
 	return layer
 
 
@@ -260,7 +262,7 @@ func _show_review(r: Dictionary) -> void:
 		var back := Ui.button(I18n.t("game.practice_again"), "ghost", Ui.SIZE_M)
 		back.pressed.connect(_begin.bind(true))
 		b.add_child(back)
-		go.grab_focus.call_deferred()
+		Ui.focus(go)
 		return
 	var pts := App.points_for(r)
 	var dec: Dictionary = r.get("decision", {})
@@ -302,7 +304,7 @@ func _show_review(r: Dictionary) -> void:
 			App.engine.after_game(r.module_id, float(r.active_ms) / 60000.0, float(r.get("scored_accuracy", r.success_rate)), int(r.level_end) >= int(r.level_max))
 			App.finish_session())
 		b.add_child(end)
-		next.grab_focus.call_deferred()
+		Ui.focus(next)
 	else:
 		var again := Ui.button(I18n.t("review.play_again"), "primary", Ui.SIZE_L, 120)
 		again.pressed.connect(_begin.bind(false))
@@ -310,7 +312,7 @@ func _show_review(r: Dictionary) -> void:
 		var lib := Ui.button(I18n.t("review.back"), "ghost", Ui.SIZE_M)
 		lib.pressed.connect(func(): App.go("library"))
 		b.add_child(lib)
-		again.grab_focus.call_deferred()
+		Ui.focus(again)
 
 
 ## Plain-language explanation of the block decision (ADR-0008).

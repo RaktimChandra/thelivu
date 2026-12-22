@@ -21,5 +21,6 @@
     "Look at a simple floor plan, such as your home or a clinic map.",
     "Start at one room. Say two or three moves to yourself: 'left, then straight, then right'.",
     "Work out where you end up in your mind, then check on the plan or by walking it."
-  ]
+  ],
+  "follow": "Follow the moves"
 }

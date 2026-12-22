@@ -33,12 +33,38 @@ func set_language(code: String) -> void:
 	Bus.language_changed.emit(code)
 
 
-## Look up a key; {name} placeholders are replaced from vars.
+## Look up a key; {name} placeholders are replaced from vars. A count can choose
+## the word next to it: "{n} {n|game|games}" gives "1 game", "2 games" (the first
+## form when the number is exactly 1). Numbers that are whole print without ".0".
 func t(key: String, vars: Dictionary = {}) -> String:
 	var s: String = _tables.get(lang, {}).get(key, _tables["en"].get(key, key))
 	for k in vars:
-		s = s.replace("{%s}" % k, str(vars[k]))
+		var v: Variant = vars[k]
+		var shown := str(v)
+		if typeof(v) == TYPE_FLOAT and is_equal_approx(float(v), roundf(float(v))):
+			shown = str(int(roundf(float(v))))
+		if s.contains("{%s|" % k):
+			s = _plural(s, k, shown == "1")
+		s = s.replace("{%s}" % k, shown)
 	return s
+
+
+static var _plural_re: RegEx
+
+
+static func _plural(s: String, k: String, one: bool) -> String:
+	if _plural_re == null:
+		_plural_re = RegEx.create_from_string("\\{(\\w+)\\|([^|}]*)\\|([^}]*)\\}")
+	var out := ""
+	var at := 0
+	for m in _plural_re.search_all(s):
+		out += s.substr(at, m.get_start() - at)
+		if m.get_string(1) == k:
+			out += m.get_string(2) if one else m.get_string(3)
+		else:
+			out += m.get_string()
+		at = m.get_end()
+	return out + s.substr(at)
 
 
 func has(key: String) -> bool:

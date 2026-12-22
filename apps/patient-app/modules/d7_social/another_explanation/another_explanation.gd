@@ -32,8 +32,7 @@ var _st := {"alts": 0, "trials": 0, "contradicted_picked": 0, "sorted_right": 0,
 func _build() -> void:
 	_sits = ctx.shuffled(ctx.theme.get_value("situations", []))
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -247,8 +246,8 @@ func _sort_statements() -> void:
 		card.add_child(v)
 		v.add_child(Ui.label(_L(stmt.text), Ui.SIZE_S, Ui.INK, true))
 		var h := Ui.hbox(8)
-		var seen := Ui.button(ctx.t("seen"), "soft", Ui.SIZE_XS, 72)
-		var guess := Ui.button(ctx.t("guess"), "soft", Ui.SIZE_XS, 72)
+		var seen := Ui.button(ctx.t("seen"), "soft", Ui.SIZE_S, 84)
+		var guess := Ui.button(ctx.t("guess"), "soft", Ui.SIZE_S, 84)
 		for b in [seen, guess]:
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
 			b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL

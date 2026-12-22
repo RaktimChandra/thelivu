@@ -98,6 +98,42 @@ func _show(name: String, params: Dictionary) -> void:
 		t2.tween_callback(old.queue_free)
 
 
+## Touch hides the keyboard focus ring; a key, D-pad or controller press brings it
+## back. After a tap, a button lets go of focus (Godot gives it focus on press), so
+## no ring stays on it. Text fields keep focus: they need it to type.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventMouseButton:
+		if Ui.keyboard_nav:
+			Ui.keyboard_nav = false
+		if not event.pressed:
+			_drop_button_focus.call_deferred()
+	elif (event is InputEventKey or event is InputEventJoypadButton) and event.pressed:
+		if not Ui.keyboard_nav and (event.is_action("ui_focus_next") or event.is_action("ui_focus_prev") or event.is_action("ui_up")
+				or event.is_action("ui_down") or event.is_action("ui_left") or event.is_action("ui_right")):
+			Ui.keyboard_nav = true
+			var first := _first_focusable(_holder)
+			if first and get_viewport().gui_get_focus_owner() == null:
+				first.grab_focus()
+				get_viewport().set_input_as_handled()
+
+
+func _drop_button_focus() -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	if f is BaseButton and not Ui.keyboard_nav:
+		f.release_focus()
+
+
+func _first_focusable(n: Node) -> Control:
+	for c in n.get_children():
+		if c is Control and (c as Control).is_visible_in_tree():
+			if (c as Control).focus_mode == Control.FOCUS_ALL:
+				return c
+			var deeper := _first_focusable(c)
+			if deeper:
+				return deeper
+	return null
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _current:
 		_current.on_back()

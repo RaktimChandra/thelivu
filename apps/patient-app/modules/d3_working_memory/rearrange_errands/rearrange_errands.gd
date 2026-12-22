@@ -35,8 +35,7 @@ func _build() -> void:
 	_pool = ctx.theme.get_value("errands", [])
 	_rule = str(ctx.pick(RULES))
 	set_prompt("")
-	_title = Ui.label("", Ui.SIZE_L, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
-	stage.add_child(_title)
+	_title = prompt   # the shared heading row: same place and style in every game
 	var rule := Ui.label(ctx.t("rule_" + _rule), Ui.SIZE_M, Ui.TEAL_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	rule.add_theme_stylebox_override("normal", Ui.box(Ui.TEAL_SOFT, 16, Color.TRANSPARENT, 0, 12))
 	stage.add_child(rule)

@@ -83,6 +83,33 @@ jobs:
             build/android/thelivu.aab
             apps/patient-app/addons/thelivu_reminders/bin/*.aar
           retention-days: 14
+      - name: Export the demo APK (same Gradle build, reminders inside), throwaway key
+        working-directory: apps/patient-app
+        run: |
+          # For demos and phone tests only: never upload this APK to Play.
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/ci.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER=ci \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=ci-throwaway \
+            godot --headless --export-release "Android (demo APK)" ../../build/android/thelivu-demo.apk 2>&1 | tail -30
+          test -s ../../build/android/thelivu-demo.apk
+      - name: Check the demo APK (reminder add-on, version, target API 36, signature)
+        run: |
+          aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          "$aapt2" dump badging build/android/thelivu-demo.apk > /tmp/badging.txt
+          grep -q "versionName='$(grep -oP 'APP_VERSION := "\K[^"]+' apps/patient-app/core/config.gd)'" /tmp/badging.txt
+          grep -q "targetSdkVersion:'36'" /tmp/badging.txt
+          "$aapt2" dump xmltree --file AndroidManifest.xml build/android/thelivu-demo.apk > /tmp/apk-manifest.txt
+          grep -q 'org.thelivu.reminders.ReminderReceiver' /tmp/apk-manifest.txt
+          grep -q 'android.permission.POST_NOTIFICATIONS' /tmp/apk-manifest.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify build/android/thelivu-demo.apk
+          sha256sum build/android/thelivu-demo.apk | tee build/android/thelivu-demo.apk.sha256
+          echo "demo apk ok: $(du -h build/android/thelivu-demo.apk | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thelivu-demo-apk
+          path: |
+            build/android/thelivu-demo.apk
+            build/android/thelivu-demo.apk.sha256
+          retention-days: 30
 
   api:
     name: API (Go + PostgreSQL RLS integration)

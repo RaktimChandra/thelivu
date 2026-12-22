@@ -35,7 +35,7 @@ func _clear() -> void:
 
 func _frame(title_key: String) -> VBoxContainer:
 	_clear()
-	var b := page(I18n.t("readiness.title"), false)
+	var b := page(I18n.t("readiness.title"), _step > 0 and _step <= 5)   # back goes one step back
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.max_value = 6
@@ -69,7 +69,7 @@ func _intro() -> void:
 	var go := Ui.button(I18n.t("readiness.start"), "primary", Ui.SIZE_L, 120)
 	go.pressed.connect(_next_step)
 	b.add_child(go)
-	go.grab_focus.call_deferred()
+	Ui.focus(go)
 
 
 func _vision() -> void:
@@ -107,7 +107,8 @@ func _hearing() -> void:
 	b.add_child(row)
 	for a in [["yes", true], ["no", false]]:
 		var heard: bool = a[1]
-		var btn := Ui.button(I18n.t("common." + str(a[0])), "primary" if heard else "ghost", Ui.SIZE_M, 104)
+		# Both answers look the same: a check must not suggest which answer is wanted.
+		var btn := Ui.button(I18n.t("common." + str(a[0])), "ghost", Ui.SIZE_M, 104)
 		btn.size_flags_horizontal = SIZE_EXPAND_FILL
 		btn.pressed.connect(func():
 			_r["heard_voice"] = heard
@@ -235,4 +236,4 @@ func _done() -> void:
 	var go := Ui.button(I18n.t("done.home"), "primary", Ui.SIZE_L, 120)
 	go.pressed.connect(func(): App.go("home"))
 	b.add_child(go)
-	go.grab_focus.call_deferred()
+	Ui.focus(go)

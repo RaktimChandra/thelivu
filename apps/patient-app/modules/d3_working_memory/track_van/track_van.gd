@@ -65,7 +65,8 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	_step = 0
 	_clear_cells()
 	_cell(_start).icon = _token_tex
-	_arrow.show_text(ctx.t("start_here"))
+	set_prompt(ctx.t("start_here"))
+	_arrow.show_text("")
 	_next_btn.text = ctx.t("hide_van") if not ctx.practice else ctx.t("next_move")
 	_next_btn.visible = true
 	_next_btn.disabled = false
@@ -87,6 +88,7 @@ func _on_next() -> void:
 		_pos += DIRS[m.dir]
 		_cell(_pos).icon = _token_tex
 	_step += 1
+	set_prompt(ctx.t("follow"))
 	_arrow.show_arrow(m.dir, _step, _path.size())
 	Sfx.tick()
 	_next_btn.text = ctx.t("next_move") if _step < _path.size() else ctx.t("done_moves")
@@ -97,7 +99,8 @@ func _ask() -> void:
 	_next_btn.visible = false
 	if ctx.practice:
 		_cell(_pos).icon = null
-	_arrow.show_text(ctx.t("where_now"))
+	set_prompt(ctx.t("where_now"))
+	_arrow.show_text("")
 	_answering = true
 	for b in _cells:
 		b.disabled = false
