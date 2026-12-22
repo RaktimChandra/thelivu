@@ -235,7 +235,7 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 				c.rng.seed = seed
 				g.setup(c)
 				add_child(g)
-				g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
+				g.size = Vector2(Ui.PLAY_W - 10, Ui.PLAY_H)   # as if the scroll bar showed: the narrowest it gets
 				g.start()
 				games.append(g)
 			for i in 40:
@@ -248,6 +248,12 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 						w = maxf(w, (k as Control).get_combined_minimum_size().x)
 				var frame: float = g.prompt.get_combined_minimum_size().y + g.feedback.get_combined_minimum_size().y + Ui.s(16) * 2
 				var h: float = frame + _tallest(g.stage)
+				# a card never splits a word: at most one line per word
+				for l in (g.stage.find_children("*", "GridContainer", true, false)[0] as Control).find_children("*", "Label", true, false):
+					var lb := l as Label
+					var words := lb.text.split(" ", false).size()
+					if lb.get_line_count() > words:
+						t.check(false, "plan errands [%s] x%.1f: '%s' splits a word (%d lines for %d words, %d px)" % [lang, scale, lb.text, lb.get_line_count(), words, int(lb.size.x)])
 				if h > worst.get(key, Vector2.ZERO).y:
 					# what the tallest puzzle is made of, so a failure here or in CI says where
 					var parts := ["frame=%d" % int(frame)]

@@ -84,7 +84,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	_slots = []
 	for k in _puzzle.stops.size():
 		var row := Ui.hbox(10)
-		var tlab := Ui.label(hour_label(START_H + k), Ui.SIZE_M, Ui.MUTED, true)
+		var tlab := Ui.label(hour_label(START_H + k), Ui.SIZE_S, Ui.MUTED, true)
 		tlab.custom_minimum_size.x = Ui.s(96)
 		tlab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(tlab)
@@ -92,16 +92,15 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		slot.size_flags_horizontal = SIZE_EXPAND_FILL
 		slot.custom_minimum_size.y = Ui.s(56)
 		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slot.add_theme_stylebox_override("normal", Ui.box(Ui.MIST, 14, Ui.LINE, 2, 10))
+		slot.add_theme_stylebox_override("normal", _slot_box(Ui.MIST, Ui.LINE, 2))
 		row.add_child(slot)
 		tl.add_child(row)
 		_slots.append(slot)
 	_area.add_child(tl)
-	# One card per place: tap it to add the next stop. Two to a row (three when
-	# there are three), so the cards are even.
+	# One card per place: tap it to add the next stop.
 	var n: int = _puzzle.stops.size()
 	var grid := GridContainer.new()
-	grid.columns = 3 if n == 3 else mini(n, 2)
+	grid.columns = _card_columns(n)
 	grid.add_theme_constant_override("h_separation", Ui.s(10))
 	grid.add_theme_constant_override("v_separation", Ui.s(10))
 	_pick_btns = {}
@@ -163,11 +162,11 @@ func _place_card(idx: int) -> Button:
 	var pad := MarginContainer.new()
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, Ui.s(10))
-	var r := Ui.hbox(10)
+		pad.add_theme_constant_override("margin_" + side, Ui.s(8))
+	var r := Ui.hbox(8)
 	var t := TextureRect.new()
 	t.texture = ctx.theme.texture(str(_places[idx].id))
-	t.custom_minimum_size = Vector2(Ui.s(44), Ui.s(44))
+	t.custom_minimum_size = Vector2(Ui.s(40), Ui.s(40))
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -187,6 +186,39 @@ func _place_card(idx: int) -> Button:
 	_hours_lbls[idx] = h
 	_show_hours(idx)
 	return b
+
+
+## A time slot's look: room for one line of text, a little more across than down.
+func _slot_box(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
+	var sb := Ui.box(bg, 14, border, bw, 0)
+	sb.content_margin_left = Ui.s(12)
+	sb.content_margin_right = Ui.s(12)
+	sb.content_margin_top = Ui.s(4)
+	sb.content_margin_bottom = Ui.s(4)
+	return sb
+
+
+## Cards to a row: as many as keep the rows even (two, or three for three places)
+## while the longest word on any card still fits on one line. A long Tamil word
+## such as "திறந்திருக்கும்" must never be split in the middle, at any text size.
+func _card_columns(n: int) -> int:
+	var font: Font = Ui.body_bold if Ui.body_bold else get_theme_default_font()
+	var px := Ui.s(Ui.SIZE_S)
+	var longest := 0.0
+	for idx in _puzzle.stops:
+		# the hours can change at the hardest level, so measure every wording of them
+		for txt in [_name(idx), ctx.t("open_all_day"), ctx.t("opens_at", {"t": "12:00"}), ctx.t("closes_at", {"t": "12:00"})]:
+			for word in str(txt).split(" ", false):
+				longest = maxf(longest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var options: Array[int] = [3 if n == 3 else mini(n, 2), 2, 1]
+	for c in options:
+		if c > n:
+			continue
+		var card: float = float(Ui.PLAY_W - 10 - Ui.s(10) * (c - 1)) / c
+		var room: float = card - Ui.s(8) * 2 - Ui.s(40) - Ui.s(8)
+		if room >= longest + Ui.s(6):
+			return c
+	return 1
 
 
 func _show_hours(idx: int) -> void:
@@ -210,11 +242,11 @@ func _refresh() -> void:
 		if k < _plan.size():
 			s.text = _name(_plan[k])
 			s.add_theme_color_override("font_color", Ui.INK)
-			s.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, 14, Ui.TEAL, 3, 10))
+			s.add_theme_stylebox_override("normal", _slot_box(Ui.PAPER, Ui.TEAL, 3))
 		else:
 			s.text = ctx.t("empty_slot")
 			s.add_theme_color_override("font_color", Ui.MUTED)
-			s.add_theme_stylebox_override("normal", Ui.box(Ui.MIST, 14, Ui.LINE, 2, 10))
+			s.add_theme_stylebox_override("normal", _slot_box(Ui.MIST, Ui.LINE, 2))
 	for idx in _pick_btns:
 		var placed: bool = idx in _plan
 		_pick_btns[idx].disabled = placed
@@ -252,9 +284,9 @@ func _on_check() -> void:
 		var bad := probs.filter(func(x): return int(x.slot) == k)
 		var s: Label = _slots[k]
 		if bad.is_empty():
-			s.add_theme_stylebox_override("normal", Ui.box(Color(Ui.GOOD, 0.12), 14, Ui.GOOD, 3, 10))
+			s.add_theme_stylebox_override("normal", _slot_box(Color(Ui.GOOD, 0.12), Ui.GOOD, 3))
 		else:
-			s.add_theme_stylebox_override("normal", Ui.box(Ui.SLATE_SOFT, 14, Ui.SLATE, 3, 10))
+			s.add_theme_stylebox_override("normal", _slot_box(Ui.SLATE_SOFT, Ui.SLATE, 3))
 			s.text = "%s · %s" % [_name(_plan[k]), ctx.t("why_" + str(bad[0].reason))]
 	if probs.is_empty():
 		var p := ctx.params(level())
@@ -286,7 +318,7 @@ func _apply_change() -> void:
 	_title.text = msg
 	_refresh()
 	for s in _slots:
-		s.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, 14, Ui.TURMERIC, 3, 10))
+		s.add_theme_stylebox_override("normal", _slot_box(Ui.PAPER, Ui.TURMERIC, 3))
 
 
 func _end_plan(ok: bool) -> void:
@@ -299,7 +331,7 @@ func _end_plan(ok: bool) -> void:
 		var sol: Array = solutions(_puzzle, 1)[0]
 		for k in _slots.size():
 			_slots[k].text = _name(sol[k])
-			_slots[k].add_theme_stylebox_override("normal", Ui.box(Color(Ui.GOOD, 0.12), 14, Ui.GOOD, 3, 10))
+			_slots[k].add_theme_stylebox_override("normal", _slot_box(Color(Ui.GOOD, 0.12), Ui.GOOD, 3))
 	complete_trial({"correct": ok, "kind": "correct" if ok else "wrong", "rt_ms": rt,
 		"success": ok and _fails == 0,
 		"stimulus": {"stops": _puzzle.stops.map(func(i): return _places[i].id), "hours": _puzzle.hours, "deps": _puzzle.deps, "changed": _changed},
