@@ -115,3 +115,11 @@ func test_split_day_reports_complete(t) -> void:
 	t.eq(int(out[second].games), 2, "the second session holds its own two games")
 	t.check(bool(out[second].complete), "the session that completed the day is complete")
 	Store.reset()
+
+
+## Progress shows the same score as the review screen and the clinic (scored answers).
+func test_progress_shows_the_review_score(t) -> void:
+	var prog := load("res://shell/screens/progress_screen.gd")
+	t.check(is_equal_approx(prog.shown_accuracy({"last_result": {"accuracy": 0.83, "scored_accuracy": 0.56}}), 0.56), "scored, not raw")
+	t.check(is_equal_approx(prog.shown_accuracy({"last_result": {"accuracy": 0.83}, "blocks": [{"accuracy": 0.5}, {"accuracy": 0.56}]}), 0.56), "older saved result: the last block's score")
+	t.check(is_equal_approx(prog.shown_accuracy({"last_result": {"accuracy": 0.7}}), 0.7), "nothing else: the stored score")

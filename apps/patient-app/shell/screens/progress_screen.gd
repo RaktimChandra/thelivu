@@ -63,9 +63,23 @@ func build() -> void:
 		v.add_child(Ui.label(I18n.t("%s.name" % m.id), Ui.SIZE_M, Ui.INK, true))
 		v.add_child(Ui.label(I18n.t("progress.module_line", {
 			"level": App.module_level(m.id), "max": Modules.levels(m.id).size(),
-			"acc": roundi(float(lr.get("accuracy", 0.0)) * 100.0),
+			# the same score the review screen and the clinic show (scored answers only)
+			"acc": roundi(shown_accuracy(st) * 100.0),
 			"time": "%.1f" % (float(lr.get("rt_median_ms", 0)) / 1000.0),
 			"plays": st.plays}), Ui.SIZE_S, Ui.MUTED))
 		b.add_child(c)
 	if Modules.all().all(func(m): return int(Store.module_state(m.id).plays) == 0):
 		b.add_child(Ui.label(I18n.t("progress.empty"), Ui.SIZE_M, Ui.MUTED))
+
+
+## The score of the last round as the review screen and the clinic show it: scored
+## answers only (letting a wrong bus pass is not counted as a right answer). Results
+## saved before this was stored use the last round's block, which holds the same.
+static func shown_accuracy(st: Dictionary) -> float:
+	var lr: Dictionary = st.get("last_result", {})
+	if lr.has("scored_accuracy"):
+		return float(lr.scored_accuracy)
+	var blocks: Array = st.get("blocks", [])
+	if not blocks.is_empty():
+		return float(blocks[-1].get("accuracy", lr.get("accuracy", 0.0)))
+	return float(lr.get("accuracy", 0.0))

@@ -216,7 +216,7 @@ func _on_game_finished(module_id: String, r: Dictionary) -> void:
 		"first_half": r.first_half, "second_half": r.second_half, "active_ms": r.active_ms, "measures": r.measures,
 		"theme_id": r.theme_id})
 	st["plays"] = int(st.plays) + 1
-	st["last_result"] = {"accuracy": r.accuracy, "rt_median_ms": r.rt_median_ms, "active_ms": r.active_ms,
+	st["last_result"] = {"accuracy": r.accuracy, "scored_accuracy": r.get("scored_accuracy", r.accuracy), "rt_median_ms": r.rt_median_ms, "active_ms": r.active_ms,
 		"omissions": r.omissions, "commissions": r.commissions, "level_end": r.level_end, "success_rate": r.success_rate,
 		"at": Time.get_datetime_string_from_system()}
 	var minutes := float(r.active_ms) / 60000.0
