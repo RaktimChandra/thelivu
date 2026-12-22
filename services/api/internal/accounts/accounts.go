@@ -136,7 +136,7 @@ func (s StaffIn) Validate() string {
 		}
 		return ""
 	}
-	return PasswordProblem(s.Password)
+	return PasswordProblemFor(s.Password, s.Email, s.Name)
 }
 
 // PasswordProblem enforces a length-first policy (NIST SP 800-63B): at least 12
@@ -149,6 +149,81 @@ func PasswordProblem(pw string) string {
 	allDigits := strings.IndexFunc(pw, func(r rune) bool { return !unicode.IsDigit(r) }) < 0
 	if allDigits {
 		return "password must not be only digits"
+	}
+	return commonPassword(pw, nil)
+}
+
+// PasswordProblemFor is PasswordProblem, and also refuses a password built on the
+// person's own email name or name (a guesser tries those first).
+func PasswordProblemFor(pw, email, name string) string {
+	if p := PasswordProblem(pw); p != "" {
+		return p
+	}
+	var own []string
+	if at := strings.IndexByte(email, '@'); at > 0 {
+		own = append(own, strings.FieldsFunc(strings.ToLower(email[:at]), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })...)
+	}
+	own = append(own, strings.Fields(strings.ToLower(name))...)
+	return commonPassword(pw, own)
+}
+
+// The words people most often build a password on (NIST SP 800-63B asks services to
+// refuse common and context-specific passwords). A password whose letters are only
+// one of these, with digits and symbols around it, is refused: "password1234",
+// "Welcome@2026", "Thelivu#12345". A passphrase of several words is not affected.
+var commonWords = map[string]bool{
+	"password": true, "passw": true, "pass": true, "pwd": true, "qwerty": true, "qwertyuiop": true, "asdfgh": true,
+	"asdfghjkl": true, "zxcvbnm": true, "welcome": true, "letmein": true, "iloveyou": true, "admin": true,
+	"administrator": true, "login": true, "secret": true, "changeme": true, "default": true, "test": true, "testing": true,
+	"thelivu": true, "clinic": true, "hospital": true, "doctor": true, "portal": true, "india": true, "monkey": true,
+	"dragon": true, "sunshine": true, "princess": true, "football": true, "cricket": true, "master": true, "abc": true,
+	"abcd": true, "abcdef": true, "user": true, "srm": true, "scarf": true,
+}
+
+const keyboardRuns = "abcdefghijklmnopqrstuvwxyz zyxwvutsrqponmlkjihgfedcba qwertyuiop poiuytrewq asdfghjkl lkjhgfdsa zxcvbnm mnbvcxz 01234567890 09876543210"
+
+func commonPassword(pw string, own []string) string {
+	lower := strings.ToLower(pw)
+	distinct := map[rune]bool{}
+	for _, r := range lower {
+		distinct[r] = true
+	}
+	if len(distinct) < 5 {
+		return "password has too few different characters; a short sentence works well"
+	}
+	// The word at the heart of it: digits and symbols at the ends dropped, look-alikes
+	// in the middle read as letters (p@ssw0rd), then only the letters kept.
+	notLetter := func(r rune) bool { return !unicode.IsLetter(r) }
+	middle := strings.TrimFunc(lower, notLetter)
+	middle = strings.NewReplacer("@", "a", "0", "o", "1", "i", "3", "e", "$", "s", "5", "s", "!", "i").Replace(middle)
+	core := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) {
+			return r
+		}
+		return -1
+	}, middle)
+	if core == "" || commonWords[core] || (len(core) >= 3 && strings.Contains(keyboardRuns, core)) {
+		return "password is too common or easy to guess; a short sentence of your own works well"
+	}
+	compact := strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, lower)
+	digits := strings.Map(func(r rune) rune {
+		if unicode.IsDigit(r) {
+			return r
+		}
+		return -1
+	}, lower)
+	if len(compact) >= 8 && strings.Contains(keyboardRuns, compact) || len(digits) >= 6 && len(core) < 4 && strings.Contains(keyboardRuns, digits) {
+		return "password is a keyboard or alphabet run; a short sentence of your own works well"
+	}
+	for _, w := range own {
+		if len(w) >= 4 && strings.Contains(core, w) && len(strings.Replace(core, w, "", 1)) < 4 {
+			return "password must not be built on your own name or email; a short sentence of your own works well"
+		}
 	}
 	return ""
 }

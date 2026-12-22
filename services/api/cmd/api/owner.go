@@ -69,7 +69,7 @@ func ownerInputProblem(url, email, name, pw string) string {
 	if a, err := mail.ParseAddress(email); err != nil || a.Address != email {
 		return "--email must be a plain email address, like you@example.in"
 	}
-	if p := accounts.PasswordProblem(pw); p != "" {
+	if p := accounts.PasswordProblemFor(pw, email, name); p != "" {
 		return "the password read from standard input: " + p
 	}
 	return ""

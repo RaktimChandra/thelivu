@@ -20,8 +20,17 @@ export class ApiError extends Error {
   /** The whole problem body, for answers that carry more (duplicate matches, row problems). */
   public body: Record<string, unknown> = {};
   constructor(public status: number, message: string, public code = "") {
-    super(message);
+    super(asSentence(message));
   }
+}
+
+/** The server words its problems in lower case ("password must be 12 to 128
+ *  characters"); on screen they read as sentences. */
+export function asSentence(m: string): string {
+  const t = m.trim();
+  if (!t) return t;
+  const first = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(first) ? first : first + ".";
 }
 
 export function loadSession(): Session | null {
