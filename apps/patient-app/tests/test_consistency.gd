@@ -253,6 +253,10 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 					var parts := ["frame=%d" % int(frame)]
 					for ch in (g.stage.find_children("*", "VBoxContainer", true, false)[0] as Control).get_children():
 						parts.append("%s=%d" % [ch.get_class(), int((ch as Control).get_combined_minimum_size().y)])
+					var grid_c: Control = g.stage.find_children("*", "GridContainer", true, false)[0]
+					for l in grid_c.find_children("*", "Label", true, false):
+						var lb := l as Label
+						parts.append("'%s' w=%d lines=%d" % [lb.text, int(lb.size.x), lb.get_line_count()])
 					why[key] = "seed %d: %s" % [games.find(g), ", ".join(parts)]
 				worst[key] = Vector2(maxf(worst.get(key, Vector2.ZERO).x, w), maxf(worst.get(key, Vector2.ZERO).y, h))
 				g.queue_free()
