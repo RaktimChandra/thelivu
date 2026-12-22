@@ -381,6 +381,42 @@ func test_recheck_from_settings_can_be_left(t) -> void:
 	await get_tree().process_frame
 
 
+## A tap on a page still gliding after a flick only stops it (as on Android); it does
+## not press the button passing under the finger. A tap on a still page taps.
+func test_tap_on_gliding_page_only_stops_it(t) -> void:
+	var was_window := _phone()
+	Store.reset()
+	App.prepare_demo_profile("en")
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle(0.2)
+	App.go("library")
+	await _settle(0.2)
+	var sc: ScrollContainer = main._current.find_children("*", "ScrollContainer", true, false)[0]
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var release := press.duplicate()
+	release.pressed = false
+	for i in 6:   # gliding: the page moves on its own, no finger down
+		sc.get_v_scroll_bar().value += 40
+		await get_tree().process_frame
+	var before: int = main.taps_that_stopped_a_glide
+	main._input(press)
+	main._input(release)
+	t.eq(main.taps_that_stopped_a_glide, before + 1, "a tap on a gliding page stops it and goes no further")
+	var at := sc.scroll_vertical
+	await get_tree().create_timer(0.3).timeout
+	t.eq(sc.scroll_vertical, at, "the page stays where the tap stopped it")
+	main._input(press)
+	main._input(release)
+	t.eq(main.taps_that_stopped_a_glide, before + 1, "a tap on a still page is a normal tap")
+	main.queue_free()
+	Store.reset()
+	get_window().size = was_window
+	await get_tree().process_frame
+
+
 func test_android_back_everywhere(t) -> void:
 	var was_window := _phone()
 	Store.reset()

@@ -109,6 +109,12 @@ func _show(name: String, params: Dictionary) -> void:
 ## tapped would stay "hovered", and its hover look would hide whether it is now
 ## picked. After a real finger lifts, the pointer is moved off the screen.
 func _input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
+		if event.pressed and not _finger_down and stop_glide():
+			_finger_down = true
+			get_viewport().set_input_as_handled()
+			return
+		_finger_down = event.pressed
 	if event is InputEventScreenTouch or event is InputEventMouseButton:
 		if Ui.keyboard_nav:
 			Ui.keyboard_nav = false
@@ -126,7 +132,16 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 
 
-var pointer_lifts := 0   # how many times the pointer was moved off after a finger (tests)
+var pointer_lifts := 0
+## A flicked page keeps gliding for a second or two after the finger lifts. A tap on
+## a gliding page only stops it, as on Android; it must not also press whatever
+## button happens to be passing under the finger.
+const GLIDE_GRACE_MS := 100
+var taps_that_stopped_a_glide := 0   # (tests)
+var _scrolls: Array[WeakRef] = []
+var _scroll_last := {}               # instance id -> last scroll value
+var _glide_until_ms := 0
+var _finger_down := false   # how many times the pointer was moved off after a finger (tests)
 
 
 ## A finger that lands on a button or a card and drags must still scroll the page.
@@ -136,8 +151,10 @@ var pointer_lifts := 0   # how many times the pointer was moved off after a fing
 ## text fields keep theirs: they need the drag or the keyboard. Every scrolling area
 ## also gets a touch slop, so a tap that wobbles is still a tap.
 func _let_drag_scroll(n: Node) -> void:
-	if n is ScrollContainer and (n as ScrollContainer).scroll_deadzone == 0:
-		(n as ScrollContainer).scroll_deadzone = Ui.TOUCH_SLOP   # a wobbly tap is still a tap
+	if n is ScrollContainer:
+		_scrolls.append(weakref(n))
+		if (n as ScrollContainer).scroll_deadzone == 0:
+			(n as ScrollContainer).scroll_deadzone = Ui.TOUCH_SLOP   # a wobbly tap is still a tap
 	if n is Control and not (n is ScrollBar or n is Range or n is LineEdit or n is TextEdit):
 		_pass_if_scrolled.call_deferred(n)
 
@@ -151,6 +168,36 @@ func _pass_if_scrolled(c: Control) -> void:
 			c.mouse_filter = Control.MOUSE_FILTER_PASS
 			return
 		p = p.get_parent()
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	var alive: Array[WeakRef] = []
+	for w in _scrolls:
+		var sc := w.get_ref() as ScrollContainer
+		if sc == null:
+			continue
+		alive.append(w)
+		var v := sc.scroll_vertical
+		var id := sc.get_instance_id()
+		if _scroll_last.has(id) and _scroll_last[id] != v and not _finger_down and sc.is_visible_in_tree():
+			_glide_until_ms = now + GLIDE_GRACE_MS
+		_scroll_last[id] = v
+	_scrolls = alive
+
+
+## If a page is gliding, stop it and say so (the press that stopped it goes no further).
+func stop_glide() -> bool:
+	if Time.get_ticks_msec() > _glide_until_ms:
+		return false
+	for w in _scrolls:
+		var sc := w.get_ref() as ScrollContainer
+		if sc:
+			sc.scroll_vertical = sc.scroll_vertical   # setting it stops Godot's glide
+			_scroll_last[sc.get_instance_id()] = sc.scroll_vertical
+	_glide_until_ms = 0
+	taps_that_stopped_a_glide += 1
+	return true
 
 
 func _lift_pointer() -> void:
