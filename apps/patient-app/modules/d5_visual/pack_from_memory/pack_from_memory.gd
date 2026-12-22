@@ -61,7 +61,7 @@ func _study(p: Dictionary) -> void:
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
 	flow.add_theme_constant_override("h_separation", Ui.s(14))
 	flow.add_theme_constant_override("v_separation", Ui.s(14))
-	flow.custom_minimum_size = Vector2(Ui.s(560), 0)
+	flow.custom_minimum_size = Vector2(mini(Ui.s(560), Ui.PLAY_W - Ui.s(48)), 0)   # inside the bag card's padding
 	bag.add_child(flow)
 	for id in _set:
 		var pc := PanelContainer.new()

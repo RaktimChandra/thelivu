@@ -99,7 +99,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	for k in _pz.products.size():
 		var pr: Dictionary = _pz.products[k]
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(Ui.s(196), Ui.s(140) if compact else Ui.s(170))
+		b.custom_minimum_size = Vector2(Ui.fit(196, 3, 10, 12), Ui.s(140) if compact else Ui.s(170))
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
 		var v := Ui.vbox(2)
 		Ui.fill(v)

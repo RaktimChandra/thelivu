@@ -95,7 +95,7 @@ func _make_cells(n: int) -> void:
 		c.queue_free()
 	_cells.clear()
 	_grid.columns = 2 if n <= 4 else COLS
-	var side := Ui.s(196) if n <= 9 else Ui.s(170)
+	var side := Ui.s(196) if n <= 9 else Ui.s(150)   # 4 rows must fit a short phone
 	for k in n:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(side, side)

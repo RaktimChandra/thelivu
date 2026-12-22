@@ -52,6 +52,9 @@ func _show_initial() -> void:
 		_show(App.first_screen(), {})
 		return
 	App.prepare_demo_profile(str(q.get("lang", "en")))
+	if q.has("text"):   # screenshots at a text size: 1, 1.15 or 1.3
+		Store.settings()["text_scale"] = clampf(float(q.text), 1.0, 1.3)
+		Bus.settings_changed.emit()
 	if q.has("game"):
 		_show("game", {"module_id": q.game, "session": false})
 	elif q.has("play"):

@@ -70,12 +70,12 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 	for c in _area.get_children():
 		c.queue_free()
 	_title.text = ctx.t("plan_title")
-	_info = Ui.vbox(6)
+	_info = Ui.vbox(4)
 	var info_card := Ui.card(Ui.PAPER, 16, 18, Ui.LINE)
 	info_card.add_child(_info)
 	_area.add_child(info_card)
 	_fill_info()
-	var tl := Ui.vbox(8)
+	var tl := Ui.vbox(6)   # five stops and their rules must fit a short phone
 	_slots = []
 	for k in _puzzle.stops.size():
 		var row := Ui.hbox(10)
@@ -85,7 +85,7 @@ func _present_trial(_lv: int, p: Dictionary, _i: int) -> void:
 		row.add_child(tlab)
 		var slot := Ui.label(ctx.t("empty_slot"), Ui.SIZE_M, Ui.MUTED, false)
 		slot.size_flags_horizontal = SIZE_EXPAND_FILL
-		slot.custom_minimum_size.y = Ui.s(74)
+		slot.custom_minimum_size.y = Ui.s(64)
 		slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slot.add_theme_stylebox_override("normal", Ui.box(Ui.MIST, 14, Ui.LINE, 2, 10))
 		row.add_child(slot)

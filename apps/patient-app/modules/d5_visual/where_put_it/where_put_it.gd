@@ -110,7 +110,8 @@ func _cupboard(p: Dictionary, show: bool) -> GridContainer:
 	_cells = []
 	for k in N_CELLS:
 		var b := Cell.new()
-		b.custom_minimum_size = Vector2(Ui.s(176), Ui.s(150))
+		var cw := Ui.fit(176, COLS, 10, 24)   # inside the cupboard frame
+		b.custom_minimum_size = Vector2(cw, int(cw * 150.0 / 176.0))
 		b.distinct = distinct
 		b.mark = MARKS[k]
 		b.bg = Color(CELL_COLOURS[k]) if distinct else Color("efe4d0")

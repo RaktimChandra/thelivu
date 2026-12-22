@@ -3,6 +3,13 @@
 ## is coherent, and every game puts its heading in the same place.
 extends Node
 
+signal done
+var _async := {"test_no_game_is_taller_than_a_short_phone": true}
+
+
+func is_async(name: String) -> bool:
+	return _async.has(name)
+
 
 func test_counts_choose_the_right_word(t) -> void:
 	I18n.set_language("en")
@@ -80,3 +87,133 @@ func test_strategy_questions_fit_their_answers(t) -> void:
 		var q := I18n.t("%s.strategy" % m.id)
 		t.check(q.begins_with("Did ") and q.ends_with("?"), "%s strategy is a Did …? question: %s" % [m.id, q])
 	I18n.set_language(was)
+
+
+## No screen is ever wider than the phone: at the largest text size, in every
+## language, each screen fits 720 design pixels (a 360 dp phone) without sideways
+## overflow. Long words must wrap or shrink, never push the page out.
+func test_no_screen_is_wider_than_the_phone(t) -> void:
+	var main_script: GDScript = load("res://shell/main.gd")
+	var screens: Dictionary = main_script.SCREENS
+	var was_lang := I18n.lang
+	var was_scale: float = Store.settings().get("text_scale", 1.0)
+	Store.reset()
+	for lang in ["en", "ta", "hi"]:
+		App.prepare_demo_profile(lang)
+		Store.settings()["text_scale"] = 1.3
+		Bus.settings_changed.emit()
+		for name in screens:
+			var params := {}
+			if name == "game":
+				params = {"module_id": "d1_watch_the_door", "session": false}
+			var holder := Control.new()
+			holder.size = Vector2(720, 1440)
+			add_child(holder)
+			var sc: Screen = screens[name].new()
+			sc.screen_name = name
+			sc.params = params
+			Ui.fill(sc)
+			holder.add_child(sc)
+			sc.build()
+			# The page body (inside the scroll area) is what must fit: a scroll
+			# container does not pass its content's width up.
+			var probe: Control = sc.body if sc.body else sc
+			var w := probe.get_combined_minimum_size().x + (720.0 - _usable_width(sc, probe))
+			t.check(w <= 720.0, "%s [%s] at A++ needs %d px of 720" % [name, lang, int(w)])
+			holder.queue_free()
+	Store.settings()["text_scale"] = was_scale
+	Bus.settings_changed.emit()
+	I18n.set_language(was_lang)
+	Store.reset()
+
+
+## The width the page leaves its body (the screen width minus the page's side margins).
+func _usable_width(sc: Control, body: Control) -> float:
+	if body == sc:
+		return 720.0
+	var margins := 0.0
+	var n: Node = body.get_parent()
+	while n and n != sc:
+		if n is MarginContainer:
+			margins += float((n as MarginContainer).get_theme_constant("margin_left") + (n as MarginContainer).get_theme_constant("margin_right"))
+		n = n.get_parent()
+	return 720.0 - margins
+
+
+## The same for every game's play area: at A++ in each language, nothing in a game
+## is wider than the play area of a 360 dp phone (720 less the page margins).
+func test_no_game_is_wider_than_the_phone(t) -> void:
+	var was_lang := I18n.lang
+	var was_scale: float = Store.settings().get("text_scale", 1.0)
+	for lang in ["en", "ta", "hi"]:
+		I18n.set_language(lang)
+		Store.settings()["text_scale"] = 1.3
+		Bus.settings_changed.emit()
+		for m in Modules.all():
+			var g: GameModule = Modules.instantiate(m.id)
+			g.setup(GameContext.create(m.id, true, App.module_theme(m.id)))
+			add_child(g)
+			g.size = Vector2(664, 1100)
+			g.start()
+			var w := g.get_combined_minimum_size().x
+			for c in g.find_children("*", "Container", true, false):
+				if c is ScrollContainer:
+					continue
+				w = maxf(w, (c as Control).get_combined_minimum_size().x)
+			t.check(w <= 664.0, "%s [%s] at A++ needs %d px of 664" % [m.id, lang, int(w)])
+			g.queue_free()
+	Store.settings()["text_scale"] = was_scale
+	Bus.settings_changed.emit()
+	I18n.set_language(was_lang)
+
+
+
+## And in height, on a short 16:9 phone (the play area of 720 x 1280), at each
+## game's hardest level, once the first trial is on screen: at normal text size
+## every game fits without scrolling; at A++ the stage may scroll, so nothing is
+## ever out of reach, but nothing outside the stage may be taller than the phone.
+func test_no_game_is_taller_than_a_short_phone(t) -> void:
+	var was_lang := I18n.lang
+	var was_scale: float = Store.settings().get("text_scale", 1.0)
+	for scale in [1.0, 1.3]:
+		Store.settings()["text_scale"] = scale
+		Bus.settings_changed.emit()
+		for lang in ["en", "ta", "hi"]:
+			I18n.set_language(lang)
+			for m in Modules.all():
+				var top := Modules.levels(m.id).size()
+				var g: GameModule = Modules.instantiate(m.id)
+				g.setup(GameContext.create(m.id, false, App.module_theme(m.id), top))
+				add_child(g)
+				g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
+				g.start()
+				for i in 40:   # until the first trial is laid out (about 0.7 s)
+					await get_tree().process_frame
+				var frame := g.prompt.get_combined_minimum_size().y + g.feedback.get_combined_minimum_size().y + Ui.s(16) * 2
+				var need := frame + _tallest(g.stage)
+				if scale == 1.0:
+					t.check(need <= Ui.PLAY_H, "%s [%s] level %d needs %d px of %d: it must fit without scrolling" % [m.id, lang, top, int(need), Ui.PLAY_H])
+				else:
+					t.check(frame < Ui.PLAY_H * 0.4, "%s [%s] at A++: heading and feedback leave room to play" % [m.id, lang])
+				g.queue_free()
+	Store.settings()["text_scale"] = was_scale
+	Bus.settings_changed.emit()
+	I18n.set_language(was_lang)
+	done.emit()
+
+
+## The tallest thing in a game that does not scroll (a scroll area's content may be
+## taller than the screen: that is what scrolling is for).
+func _tallest(root: Control) -> float:
+	var h := root.get_combined_minimum_size().y
+	for c in root.find_children("*", "Control", true, false):
+		var inside_scroll := false
+		var n: Node = c
+		while n and n != root:
+			if n.get_parent() is ScrollContainer:
+				inside_scroll = true
+				break
+			n = n.get_parent()
+		if not inside_scroll:
+			h = maxf(h, (c as Control).get_combined_minimum_size().y)
+	return h

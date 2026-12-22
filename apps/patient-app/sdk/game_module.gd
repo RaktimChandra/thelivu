@@ -355,9 +355,19 @@ func _make_frame() -> void:
 	prompt = Ui.label("", Ui.SIZE_L, Ui.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	prompt.custom_minimum_size.y = Ui.s(56)
 	root.add_child(prompt)
+	# The stage scrolls only when it cannot fit (the largest text on a short phone),
+	# so nothing in a game is ever out of reach. At normal text size every game fits
+	# without scrolling (tests/test_consistency.gd). A dead zone keeps a tap a tap.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.scroll_deadzone = Ui.s(24)
+	root.add_child(scroll)
 	stage = Ui.vbox(18)
 	stage.size_flags_vertical = SIZE_EXPAND_FILL
-	root.add_child(stage)
+	stage.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(stage)
 	feedback = Ui.label("", Ui.SIZE_M, Ui.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
 	feedback.custom_minimum_size.y = Ui.s(52)
 	root.add_child(feedback)

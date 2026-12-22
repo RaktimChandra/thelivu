@@ -64,16 +64,19 @@ func _build() -> void:
 	stage.add_child(_area)
 	_plan = Plan.new()
 	_plan.n = N
-	_plan.custom_minimum_size = Vector2(Ui.s(620), Ui.s(620))
+	# The plan keeps its shape and stops at the phone's width; k scales its parts.
+	var side := Ui.fit(620)
+	var k := float(side) / 620.0
+	_plan.custom_minimum_size = Vector2(side, side)
 	var cc := CenterContainer.new()
 	cc.add_child(_plan)
 	_area.add_child(cc)
-	_plan.gap = Ui.s(170)
-	_plan.origin = Vector2(Ui.s(55), Ui.s(55))
+	_plan.gap = int(170 * k)
+	_plan.origin = Vector2(55, 55) * k
 	for y in N:
 		for x in N:
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(Ui.s(96), Ui.s(96))
+			b.custom_minimum_size = Vector2(96, 96) * k
 			b.size = b.custom_minimum_size
 			b.position = _plan.node_pos(Vector2i(x, y)) - b.size / 2.0
 			b.expand_icon = true

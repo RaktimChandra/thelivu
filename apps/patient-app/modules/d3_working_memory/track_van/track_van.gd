@@ -144,7 +144,7 @@ func _make_grid() -> void:
 		b.queue_free()
 	_cells.clear()
 	_grid.columns = _n
-	var size := Ui.s(clampi(560 / _n, 100, 170))
+	var size := Ui.fit(clampi(560 / _n, 100, 170), _n, 8)
 	for y in _n:
 		for x in _n:
 			var b := Button.new()

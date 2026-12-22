@@ -50,7 +50,9 @@ func build() -> void:
 	var wv := Ui.vbox(14)
 	wk.add_child(wv)
 	wv.add_child(Ui.label(I18n.t("home.this_week"), Ui.SIZE_S, Ui.MUTED, true))
-	var dots := Ui.hbox(10)
+	# Seven days share the card's width: at the largest text size a fixed width per
+	# day would be wider than a phone and push the whole screen sideways.
+	var dots := Ui.hbox(6)
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	wv.add_child(dots)
 	var days: Dictionary = Store.get_value("days", {})
@@ -62,23 +64,24 @@ func build() -> void:
 		dot.state = "complete" if info_d.get("complete", false) else ("signed_in" if info_d.get("signed_in", false) else "none")
 		dot.today = i == 0
 		dot.letter = str(weekdays[Store.local_weekday(i)]) if weekdays.size() == 7 else ""
-		dot.custom_minimum_size = Vector2(Ui.s(72), Ui.s(96))
+		dot.custom_minimum_size = Vector2(Ui.s(40), Ui.s(96))
+		dot.size_flags_horizontal = SIZE_EXPAND_FILL
 		dots.add_child(dot)
 	# What the two kinds of day mean, so a ring is not read as a missed day.
-	var key_row := Ui.hbox(10)
-	key_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var key_row := HFlowContainer.new()   # wraps onto two lines when the words are long
+	key_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	key_row.add_theme_constant_override("h_separation", Ui.s(18))
+	key_row.add_theme_constant_override("v_separation", Ui.s(6))
 	for k in [["complete", "home.legend_trained"], ["signed_in", "home.legend_opened"]]:
+		var item := Ui.hbox(8)
 		var kd := DayDot.new()
 		kd.state = k[0]
 		kd.custom_minimum_size = Vector2(Ui.s(30), Ui.s(26))
-		key_row.add_child(kd)
+		item.add_child(kd)
 		var kl := Ui.label(I18n.t(k[1]), Ui.SIZE_XS, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT, false)
 		kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		key_row.add_child(kl)
-		if k[0] == "complete":
-			var gap := Control.new()
-			gap.custom_minimum_size.x = Ui.s(18)
-			key_row.add_child(gap)
+		item.add_child(kl)
+		key_row.add_child(item)
 	wv.add_child(key_row)
 	b.add_child(wk)
 

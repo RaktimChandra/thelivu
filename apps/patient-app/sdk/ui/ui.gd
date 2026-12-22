@@ -214,6 +214,21 @@ static func sentence_start(t: String) -> String:
 	return t if t == "" else t.substr(0, 1).to_upper() + t.substr(1)
 
 
+## The play area of a 360 dp phone in design pixels (720 less the page margins).
+const PLAY_W := 664
+## The play area's height on a short 16:9 phone (720 x 1280 less the top bar and margins).
+const PLAY_H := 1100
+
+
+## A board or grid size that follows the text-size setting but never grows past
+## what fits: `n` items of `px` design pixels with `gap` between them, across
+## PLAY_W less `inset` (a frame's padding, a scroll bar). Fonts still grow; only the
+## board stops at the phone's width.
+static func fit(px: int, n := 1, gap := 0, inset := 0) -> int:
+	# 10 px are kept for the play area's scroll bar, which shows when it cannot fit.
+	return mini(s(px), int(floor(float(PLAY_W - 10 - s(inset) - s(gap) * (n - 1)) / float(n))))
+
+
 ## Columns for `n` items, at most `max_cols` a row, with rows as even as possible.
 static func balanced_columns(n: int, max_cols: int) -> int:
 	if n <= max_cols:
