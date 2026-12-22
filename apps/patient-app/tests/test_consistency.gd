@@ -149,10 +149,11 @@ func test_no_game_is_wider_than_the_phone(t) -> void:
 		I18n.set_language(lang)
 		Store.settings()["text_scale"] = 1.3
 		Bus.settings_changed.emit()
-		for m in Modules.all():
+		for mv in Modules.all().size() * 4:   # four puzzles each, the same on every run
+			var m = Modules.all()[mv / 4]
 			var g: GameModule = Modules.instantiate(m.id)
 			var cw := GameContext.create(m.id, true, App.module_theme(m.id))
-			cw.rng.seed = hash(m.id + lang)   # the same puzzle on every run, here and in CI
+			cw.rng.seed = hash(m.id + lang) + mv % 4
 			g.setup(cw)
 			add_child(g)
 			g.size = Vector2(664, 1100)
@@ -184,15 +185,16 @@ func test_no_game_is_taller_than_a_short_phone(t) -> void:
 			I18n.set_language(lang)
 			var games := []
 			for m in Modules.all():   # every game laid out at once; one wait serves them all
-				var top := Modules.levels(m.id).size()
-				var g: GameModule = Modules.instantiate(m.id)
-				var ch := GameContext.create(m.id, false, App.module_theme(m.id), top)
-				ch.rng.seed = hash(m.id + lang)   # the same puzzle on every run, here and in CI
-				g.setup(ch)
-				add_child(g)
-				g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
-				g.start()
-				games.append([m.id, top, g])
+				for v in 4:   # four puzzles each, the same on every run, here and in CI
+					var top := Modules.levels(m.id).size()
+					var g: GameModule = Modules.instantiate(m.id)
+					var ch := GameContext.create(m.id, false, App.module_theme(m.id), top)
+					ch.rng.seed = hash(m.id + lang) + v
+					g.setup(ch)
+					add_child(g)
+					g.size = Vector2(Ui.PLAY_W, Ui.PLAY_H)
+					g.start()
+					games.append(["%s#%d" % [m.id, v], top, g])
 			for i in 40:   # until the first trial is laid out (about 0.7 s)
 				await get_tree().process_frame
 			for e in games:
@@ -256,6 +258,21 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 	Bus.settings_changed.emit()
 	I18n.set_language(was_lang)
 	done.emit()
+
+
+## The bundled fonts load, with their Hindi and Tamil fallbacks: without them Godot
+## quietly uses whatever font the system has, every size test measures different
+## text, and patients see a different typeface from the one designed for.
+func test_bundled_fonts_load(t) -> void:
+	t.check(Ui.body_font != null and Ui.body_bold != null and Ui.display_font != null, "the three bundled fonts load")
+	if Ui.body_font == null:
+		return
+	var fb: Array = Ui.body_font.fallbacks
+	t.check(fb.size() == 2 and fb.all(func(f): return f != null), "body font has its Devanagari and Tamil fallbacks")
+	t.check(fb.size() == 2 and fb[1] != null and (fb[1] as Font).has_char(0x0BA4), "the Tamil fallback has Tamil letters")
+	t.check(fb.size() == 2 and fb[0] != null and (fb[0] as Font).has_char(0x0915), "the Devanagari fallback has Hindi letters")
+	var w := Ui.body_font.get_string_size("உங்கள் காலையைத் திட்டமிடுங்கள்", HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	print("  Tamil sample at 32 px: %d px wide" % int(w))
 
 
 ## The tallest thing in a game that does not scroll (a scroll area's content may be
