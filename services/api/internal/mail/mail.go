@@ -400,7 +400,7 @@ func RaiseMissedDays(ctx context.Context, pool interface {
 	for _, h := range hits {
 		subject, body := MissedDaysEmail(h.tid, h.last, h.days, portal)
 		// Routine: not to those who chose the morning digest (migration 0028).
-		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3)`, h.clinic, subject, body); err != nil {
+		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3, $4)`, h.clinic, h.tid, subject, body); err != nil {
 			return 0, err
 		}
 	}
@@ -483,7 +483,7 @@ func RaisePerformanceDrops(ctx context.Context, pool interface {
 	}
 	for _, h := range hits {
 		subject, body := PerformanceDropEmail(h.tid, portal)
-		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3)`, h.clinic, subject, body); err != nil {
+		if _, err := tx.Exec(ctx, `select outbox_alert_routine($1, $2, $3, $4)`, h.clinic, h.tid, subject, body); err != nil {
 			return 0, err
 		}
 	}

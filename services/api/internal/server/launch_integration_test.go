@@ -62,10 +62,7 @@ func TestIntegrationLaunch(t *testing.T) {
 	owner, err := pgx.Connect(ctx, ownerURL)
 	must(t, err)
 	defer owner.Close(ctx)
-	for _, f := range []string{"0032_research_exports", "0031_monthly_report", "0030_data_quality", "0029_staff_self_service", "0028_alert_digest", "0027_security_events", "0026_clinic_2fa", "0025_patient_move_duplicates", "0024_need_to_know", "0023_shared_rate_limit", "0022_invoice_pdf_mail", "0021_audit_fields", "0020_performance_drop", "0019_client_errors", "0018_clinic_alerts_reminders", "0017_ops", "0016_billing_receipts", "0015_clock_app_version", "0014_invites_escalation_mail_health", "0013_invoice_periods", "0012_scale_indexes", "0011_blinding_pseudonyms_minors", "0010_billing", "0009_mail", "0008_patient_days", "0007_erasure", "0006_legal", "0005_two_factor", "0004_alert_ack", "0003_accounts", "0002_v2_events", "0001_init"} {
-		down, _ := os.ReadFile("../../migrations/" + f + ".down.sql")
-		_, _ = owner.Exec(ctx, string(down))
-	}
+	downAll(ctx, owner)
 	_, _ = owner.Exec(ctx, `drop table if exists schema_migrations`)
 	if _, err := migrate.Up(ctx, owner, migrations.FS); err != nil {
 		t.Fatal(err)
@@ -271,7 +268,7 @@ func TestIntegrationLaunch(t *testing.T) {
 		var pid string
 		must(t, owner.QueryRow(ctx, `select id from patients where thelivu_id = $1`, tid).Scan(&pid))
 		must(t, noErr(tx.Exec(ctx, `select set_config('app.role', 'patient', true), set_config('app.clinic_id', $1, true), set_config('app.patient_id', $2, true)`, clinicA, pid)))
-		if _, err := tx.Exec(ctx, `select outbox_alert($1, 'x', 'y')`, clinicB); err == nil {
+		if _, err := tx.Exec(ctx, `select outbox_alert($1, $2, 'x', 'y')`, clinicB, tid); err == nil {
 			t.Fatal("patient emailed another clinic")
 		}
 	})

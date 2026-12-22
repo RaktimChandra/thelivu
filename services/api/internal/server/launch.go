@@ -231,7 +231,7 @@ func queueAlertEmail(r *http.Request, tx pgx.Tx, p auth.Principal, context, port
 		c = c[:40]
 	}
 	subject, body := mail.AlertEmail(tid, c, portal)
-	_, err := tx.Exec(r.Context(), `select outbox_alert($1, $2, $3)`, p.ClinicID, subject, body)
+	_, err := tx.Exec(r.Context(), `select outbox_alert($1, $2, $3, $4)`, p.ClinicID, tid, subject, body)
 	return err
 }
 

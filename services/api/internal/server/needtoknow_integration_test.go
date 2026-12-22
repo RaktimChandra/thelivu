@@ -180,6 +180,38 @@ func TestIntegrationNeedToKnow(t *testing.T) {
 		_ = doc2ID
 	})
 
+	t.Run("alert emails go only to those who may see the patient (G-075)", func(t *testing.T) {
+		// Need-to-know is on: Arul (p1) is assigned to doc; Bhavani (p2) was enrolled by doc2.
+		must(t, noErr(owner.Exec(ctx, `delete from email_outbox`)))
+		to := func(addr string) (n int) {
+			must(t, owner.QueryRow(ctx, `select count(*) from email_outbox where to_addr = $1`, addr).Scan(&n))
+			return
+		}
+		ptok, _ := auth.Issue([]byte("integration-secret-integration-secret"), auth.Principal{Subject: p1, Role: auth.RolePatient, ClinicID: clinicA, PatientID: p1}, time.Hour, time.Now())
+		if code, _ := call("POST", "/v1/me/alerts", ptok, map[string]any{"kind": "not_well", "context": "home"}); code != 201 {
+			t.Fatal("alert", code)
+		}
+		if to("a@srm.test") != 1 || to("doc@srm.test") != 1 || to("doc2@srm.test") != 0 {
+			t.Fatal("urgent: the admin and the assigned clinician only", to("a@srm.test"), to("doc@srm.test"), to("doc2@srm.test"))
+		}
+		must(t, noErr(owner.Exec(ctx, `delete from email_outbox`)))
+		must(t, noErr(owner.Exec(ctx, `update patients set created_at = now() - interval '20 days' where id = $1`, p2)))
+		must(t, noErr(owner.Exec(ctx, `update clinics set missed_days = 3 where id = $1`, clinicA)))
+		if _, err := mail.RaiseMissedDays(ctx, pool, 0, "https://portal.thelivu.test"); err != nil {
+			t.Fatal(err)
+		}
+		if to("doc2@srm.test") != 1 || to("doc@srm.test") != 0 || to("a@srm.test") == 0 {
+			t.Fatal("routine: the enrolling clinician and the admin, not the other clinician", to("doc2@srm.test"), to("doc@srm.test"), to("a@srm.test"))
+		}
+		if to("b@other.test") != 0 || to("docb@other.test") != 0 {
+			t.Fatal("never another clinic")
+		}
+		// Leave no open alerts or settings behind for the next steps.
+		must(t, noErr(owner.Exec(ctx, `delete from alerts where kind = 'missed_days'`)))
+		must(t, noErr(owner.Exec(ctx, `update clinics set missed_days = null where id = $1`, clinicA)))
+		must(t, noErr(owner.Exec(ctx, `delete from email_outbox`)))
+	})
+
 	t.Run("off again: everyone sees everyone", func(t *testing.T) {
 		if code, _ := call("PUT", "/v1/clinic/access", admA, map[string]any{"assigned_only": false}); code != 204 {
 			t.Fatal(code)

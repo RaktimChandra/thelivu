@@ -10,7 +10,7 @@ the function checks who is calling, or has a recorded reason why it need not.
 **Still needed:** a second person reads each function against its row, ticks the last
 column and signs below. The automated check finds missing guards, not wrong ones.
 
-64 functions.
+65 functions.
 
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
@@ -48,8 +48,8 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `mail_suppression_list` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `mail_unsuppress` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `ops_status` | 0017_ops.up.sql | yes | yes | open: counts for monitoring; no personal data | ok | |
-| `outbox_alert` | 0009_mail.up.sql | yes | yes | `app_role()` | ok | |
-| `outbox_alert_routine` | 0028_alert_digest.up.sql | yes | yes | `app_role()` | ok | |
+| `outbox_alert` | 0033_alert_email_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
+| `outbox_alert_routine` | 0033_alert_email_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `outbox_claim` | 0022_invoice_pdf_mail.up.sql | yes | yes | open: mail worker: claims queued emails; the app role is the only caller (EXECUTE revoked from public) | ok | |
 | `outbox_escalation` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
 | `outbox_prune` | 0009_mail.up.sql | yes | yes | open: mail worker: deletes sent emails older than 30 days | ok | |
@@ -67,6 +67,7 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `security_events_list` | 0027_security_events.up.sql | yes | yes | `app_role()` | ok | |
 | `security_failure` | 0027_security_events.up.sql | yes | yes | open: sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in | ok | |
 | `staff_issue_reset` | 0014_invites_escalation_mail_health.up.sql | yes | yes | `app_role()` | ok | |
+| `staff_may_see_patient` | 0033_alert_email_need_to_know.up.sql | yes | yes | open: returns one boolean; not granted to the app role, so only the alert-email functions (0033) can call it | ok | |
 | `staff_own_password_hash` | 0003_accounts.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_own_signins` | 0029_staff_self_service.up.sql | yes | yes | `app.user_id` | ok | |
 | `staff_set_own_digest` | 0028_alert_digest.up.sql | yes | yes | `app.user_id` | ok | |

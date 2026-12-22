@@ -48,7 +48,6 @@ These are honest defects or shortcuts, not missing features:
 - **Daily reminders work only in the Gradle builds** (the Play bundle and the CI demo APK). The plain APK built without the Android SDK has no reminder plug-in, so its Settings say reminders are unavailable.
 - **Phone makers' battery savers** (Xiaomi, Vivo, Oppo) may still block the reminder; the app explains how to allow it (G-008). Uploads happen only while the app is open, so data is late, not lost.
 - **The performance-drop alert is built but switched off** until the clinical team defines a drop (G-062).
-- **Alert emails do not yet respect need-to-know access** (G-075): a clinician can be emailed about a patient not assigned to them.
 - **Invoice PDFs print non-Latin text as "?"** (the built-in PDF font is Latin only) and show prices as "Rs.".
 - **TalkBack cannot read the games**: Godot 4.5 has no Android screen-reader support. The app labels every button and can read buttons aloud itself, and colour-blind safety is checked automatically (G-016, G-017), but no person with low vision has tried it.
 - **Tamil and Hindi lines added in 0.3.5** (section titles, the day key, reworded strategy questions, the reminder texts) were written by us and need the same native review as the rest (G-014).
@@ -58,7 +57,7 @@ These are honest defects or shortcuts, not missing features:
 - **The clock correction trusts the phone's own clock header.** A tampered app could shift its own patient's times. It cannot touch anyone else's data.
 - **The design audit of 0.3.5 used the web build** at phone sizes. Android draws text with its own engine; the phone test plan (G-001) is still the real check.
 
-Fixed since this page was first written: crash and error reports (G-006, G-083), audit noise from repeated views (G-066), secrets in files and key rotation without signing everyone out (G-042–G-044), a sign-in limit shared by all servers (G-045), a re-identification check on research exports (G-116).
+Fixed since this page was first written: crash and error reports (G-006, G-083), audit noise from repeated views (G-066), secrets in files and key rotation without signing everyone out (G-042–G-044), a sign-in limit shared by all servers (G-045), a re-identification check on research exports (G-116), alert emails that follow need-to-know access (G-075, migration 0033).
 
 ## What will cost money
 
