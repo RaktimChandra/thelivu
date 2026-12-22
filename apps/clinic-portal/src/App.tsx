@@ -49,6 +49,10 @@ export default function App() {
     window.addEventListener(TWO_FACTOR_EVENT, on2fa);
     return () => window.removeEventListener(TWO_FACTOR_EVENT, on2fa);
   }, [nav]);
+  // On a phone the links scroll sideways: keep the current page's link in view.
+  useEffect(() => {
+    document.querySelector(".nav a.active")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+  }, [loc.pathname]);
   // Clinic staff must accept the owner's current agreements before working.
   const [gate, setGate] = useState(false);
   const staffRole = !!session && can(session.role).clinicStaff;

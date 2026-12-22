@@ -94,7 +94,7 @@ export default function ProgressReport({ session }: { session: Session }) {
           <tr><td>Open safety alerts</td><td>{who?.open_alerts ?? 0}</td></tr>
         </tbody></table>
         <h2>Clinician's notes</h2>
-        <div className="write-here" aria-label="Space for the clinician's notes" />
+        <div className="write-here" role="img" aria-label="Space for the clinician's notes" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginTop: 24 }}>
           <div className="sign-line">Clinician's name and signature</div><div className="sign-line">Date</div>
         </div>

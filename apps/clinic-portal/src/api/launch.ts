@@ -144,7 +144,7 @@ function demoMonthly(s: Session, from: string, to: string): MonthRow[] {
       credited_paise: 0, received_paise: 0, tds_paise: 0 });
     return out.get(k)!;
   };
-  for (const i of demoInvoices.filter((x) => s.role === "platform_admin" || x.clinic_id === "demo")) {
+  for (const i of demoInvoices.filter((x) => (s.role === "platform_admin" || s.role === "platform_billing") || x.clinic_id === "demo")) {
     if (i.status !== "void" && i.issued_on >= from && i.issued_on <= to) {
       const r = row(i.issued_on, i.clinic_id, i.clinic_name);
       r.invoiced_paise += i.total_paise; r.taxable_paise += i.subtotal_paise; r.gst_paise += i.total_paise - i.subtotal_paise;
@@ -169,7 +169,7 @@ function demoCsv(s: Session, kind: "monthly" | "register", from: string, to: str
   }
   const lines = [csvLine(["Document", "Number", "Date", "Against invoice", "Status", "Clinic", "Buyer", "Buyer GSTIN", "Place of supply (state code)", "PO number",
     "Taxable value", "CGST", "SGST", "IGST", "Total", "Balance due"])];
-  for (const i of [...demoInvoices].reverse().filter((x) => s.role === "platform_admin" || x.clinic_id === "demo")) {
+  for (const i of [...demoInvoices].reverse().filter((x) => (s.role === "platform_admin" || s.role === "platform_billing") || x.clinic_id === "demo")) {
     if (i.issued_on >= from && i.issued_on <= to) lines.push(csvLine(["Invoice", i.number, i.issued_on, "", i.status, csvCell(i.clinic_name), csvCell(i.buyer.name),
       i.buyer.gstin, i.buyer.state_code, csvCell(i.po_number), plain(i.subtotal_paise), plain(i.cgst_paise), plain(i.sgst_paise), plain(i.igst_paise), plain(i.total_paise), plain(i.balance_paise)]));
     for (const c of i.credit_notes ?? []) if (c.issued_on >= from && c.issued_on <= to) lines.push(csvLine(["Credit note", c.number, c.issued_on, i.number, "issued",
@@ -182,7 +182,7 @@ function demoCsv(s: Session, kind: "monthly" | "register", from: string, to: str
 function demoOverview(s: Session): Overview {
   const today = new Date();
   const rows = demoRows();
-  const clinics = DEMO_CLINICS.filter((c) => s.role === "platform_admin" || c.id === "demo").map((c) => {
+  const clinics = DEMO_CLINICS.filter((c) => (s.role === "platform_admin" || s.role === "platform_support") || c.id === "demo").map((c) => {
     const mine = rows.filter((r) => r.clinic_id === c.id);
     const a = refresh(accounts().find((x) => x.clinic_id === c.id)!);
     const last = mine.map((r) => r.last_active).filter(Boolean).sort().pop() ?? null;
@@ -209,6 +209,7 @@ export const launchApi = {
   access: async (s: Session): Promise<Access> => {
     if (!s.demo) return call<Access>(s, "GET", "/v1/me/access");
     if (s.role === "platform_admin") return { study_arm: true, patient_names: demoOwnerNames };
+    if (s.role === "platform_support") return { study_arm: false, patient_names: demoOwnerNames };
     return { study_arm: demoUnblinded.has(s.userId ?? ""), patient_names: true };
   },
   setOwnerNames: async (s: Session, on: boolean): Promise<void> => {
@@ -252,7 +253,7 @@ export const launchApi = {
     if (!s.demo) return (await call<{ access: OwnerAccess[] }>(s, "GET", "/v1/audit/owner-access?days=30")).access;
     const at = new Date(Date.now() - 3 * 864e5).toISOString();
     return [{ at, owner: "Thelivu support (demo)", action: "read", what: "patient_progress",
-      patient: s.role === "platform_admin" ? `Patient ${demoPseudonym("00000000-0000-4000-8000-000000000002")}` : "Karthik", clinic: "SRM MCH&RC Psychiatry (demo)" }];
+      patient: (s.role === "platform_admin" || s.role === "platform_support") ? `Patient ${demoPseudonym("00000000-0000-4000-8000-000000000002")}` : "Karthik", clinic: "SRM MCH&RC Psychiatry (demo)" }];
   },
   /** Bursts of failed sign-ins from one address (owner only; GAP G-108). */
   securityEvents: async (s: Session, days: number): Promise<SecurityEvent[]> =>
@@ -274,7 +275,8 @@ export const launchApi = {
         retained: Math.max(0, Math.round(last * 0.84)), last_month_active: Math.max(0, last), withdrawn: k % 3 === 0 ? 2 : 1,
         invoiced_paise: (k < 4 ? 1 : 2) * 2500000 * 1.18, collected_paise: (k < 5 ? 1 : 2) * 2500000 * 1.18, collected_clinics: k < 5 ? 1 : 2,
       };
-    });
+    }).map((t) => s.role === "platform_support" ? { ...t, invoiced_paise: 0, collected_paise: 0, collected_clinics: 0 }   // as the server's row rules
+      : s.role === "platform_billing" ? { ...t, enrolled: 0, patients: 0, active: 0, retained: 0, last_month_active: 0, withdrawn: 0 } : t);
   },
   clientErrors: async (s: Session, days: number): Promise<ClientError[]> => {
     if (!s.demo) return (await call<{ errors: ClientError[] }>(s, "GET", `/v1/platform/client-errors?days=${days}`)).errors;
@@ -318,7 +320,7 @@ export const launchApi = {
     return call<void>(s, "PUT", "/v1/billing/settings", b);
   },
   billingAccounts: async (s: Session): Promise<BillingAccount[]> =>
-    s.demo ? accounts().filter((a) => s.role === "platform_admin" || a.clinic_id === "demo").map(refresh)
+    s.demo ? accounts().filter((a) => (s.role === "platform_admin" || s.role === "platform_billing") || a.clinic_id === "demo").map(refresh)
       : (await call<{ accounts: BillingAccount[] }>(s, "GET", "/v1/billing/accounts")).accounts,
   putBillingAccount: async (s: Session, clinic: string, a: BillingAccountIn): Promise<void> => {
     if (s.demo) {
@@ -334,7 +336,7 @@ export const launchApi = {
   /** Invoices newest first, 200 a page (GAP G-078); offset = how many are already shown. */
   invoicePage: async (s: Session, offset = 0): Promise<{ invoices: Invoice[]; total: number }> => {
     if (s.demo) {
-      const all = demoInvoices.filter((i) => s.role === "platform_admin" || i.clinic_id === "demo");
+      const all = demoInvoices.filter((i) => (s.role === "platform_admin" || s.role === "platform_billing") || i.clinic_id === "demo");
       return { invoices: all.slice(offset, offset + 200).map((i) => ({ ...i })), total: all.length };
     }
     const r = await call<{ invoices: Invoice[]; total?: number }>(s, "GET", `/v1/billing/invoices${offset ? `?offset=${offset}` : ""}`);
@@ -348,7 +350,7 @@ export const launchApi = {
   },
   invoice: async (s: Session, id: string): Promise<Invoice> => {
     if (!s.demo) return call<Invoice>(s, "GET", `/v1/billing/invoices/${id}`);
-    const i = demoInvoices.find((x) => x.id === id && (s.role === "platform_admin" || x.clinic_id === "demo"));
+    const i = demoInvoices.find((x) => x.id === id && ((s.role === "platform_admin" || s.role === "platform_billing") || x.clinic_id === "demo"));
     if (!i) throw new ApiError(404, "Not found");
     return structuredClone(i);
   },

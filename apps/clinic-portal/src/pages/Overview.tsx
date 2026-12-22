@@ -60,6 +60,8 @@ export default function Overview({ session }: { session: Session }) {
   if (err) return <div className="card msg err" role="alert">{err}</div>;
   if (!data) return <div className="empty">Loading…</div>;
   const owner = can(session.role).ownerSide;
+  // Support staff and viewers never see billing figures (the server blanks them too).
+  const money = can(session.role).billing;
   const sum = (f: (c: ClinicTotals) => number) => data.clinics.reduce((n, c) => n + f(c), 0);
   const active = sum((c) => c.active), played = sum((c) => c.played_7d);
   const monthly = sum((c) => (c.status === "active" ? c.monthly_fee_paise : 0));
@@ -76,13 +78,13 @@ export default function Overview({ session }: { session: Session }) {
       {owner && errNote && <div className="card" role="status" style={{ marginBottom: 16 }}>
         <b>App errors:</b> {errNote}. <Link to="/errors">Open App errors</Link>
       </div>}
-      <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+      <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
         {owner && <Stat k="Clinics" v={data.clinics.filter((c) => c.status === "active").length} n={`${data.clinics.length} in total`} />}
         <Stat k="Patients enrolled" v={sum((c) => c.enrolled)} n={`${active} active`} />
         <Stat k="Played this week" v={active ? `${Math.round((100 * played) / active)}%` : "–"} n={`${played} of ${active} active patients`} warn={active >= 3 && played / active < 0.5} />
         <Stat k="Alerts waiting" v={alerts} n="not yet followed up" warn={alerts > 0} />
-        {owner && <Stat k="Monthly contract value" v={rupees(monthly)} n="before GST, active clinics" />}
-        <Stat k="Unpaid invoices" v={rupees(outstanding)} n={overdue ? `${overdue} overdue` : "none overdue"} warn={overdue > 0} />
+        {owner && money && <Stat k="Monthly contract value" v={rupees(monthly)} n="before GST, active clinics" />}
+        {money && <Stat k="Unpaid invoices" v={rupees(outstanding)} n={overdue ? `${overdue} overdue` : "none overdue"} warn={overdue > 0} />}
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
@@ -103,7 +105,7 @@ export default function Overview({ session }: { session: Session }) {
       <div className="card" style={{ padding: 0 }} role="region" aria-label="Clinics" tabIndex={0}>
         <table>
           <thead><tr><th>Clinic</th><th>Enrolled</th><th>Played this week</th><th>Trials (30 days)</th><th>Alerts</th><th>Staff</th>
-            <th>Last activity</th>{owner && <th>Fee / month</th>}<th>Unpaid</th></tr></thead>
+            <th>Last activity</th>{owner && money && <th>Fee / month</th>}{money && <th>Unpaid</th>}</tr></thead>
           <tbody>{data.clinics.map((c) => (
             <tr key={c.clinic_id}>
               <td><b>{c.name}</b><div className="inline">{c.city} · {c.plan}{c.status !== "active" && <> · <span className="pill no">{c.status}</span></>}</div></td>
@@ -113,8 +115,8 @@ export default function Overview({ session }: { session: Session }) {
               <td>{c.open_alerts > 0 ? <Link to="/alerts" className="pill warn">{c.open_alerts}</Link> : 0}</td>
               <td>{c.staff}</td>
               <td>{c.last_activity ? new Date(c.last_activity).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "never"}</td>
-              {owner && <td>{c.monthly_fee_paise ? rupees(c.monthly_fee_paise) : <span className="inline">not set</span>}</td>}
-              <td>{c.outstanding_paise ? <>{rupees(c.outstanding_paise)}{c.overdue_invoices > 0 && <span className="pill warn" style={{ marginLeft: 6 }}>overdue</span>}</> : "–"}</td>
+              {owner && money && <td>{c.monthly_fee_paise ? rupees(c.monthly_fee_paise) : <span className="inline">not set</span>}</td>}
+              {money && <td>{c.outstanding_paise ? <>{rupees(c.outstanding_paise)}{c.overdue_invoices > 0 && <span className="pill warn" style={{ marginLeft: 6 }}>overdue</span>}</> : "–"}</td>}
             </tr>
           ))}</tbody>
         </table>

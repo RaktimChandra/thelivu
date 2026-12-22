@@ -112,10 +112,10 @@ Items marked ✅ were fixed after this review was written (0.4.0 to 0.4.4); the 
 | ✅ G-078 | Paging on the alerts, audit and invoice pages — ✅ 0.4.4: alerts paged, open total shown | Thousands of rows load at once | — | Dev |
 | ✅ G-079 | Roster figures past the first 2,000 patients count only loaded rows — ✅ 0.4.4: roster counts per status | The owner's totals on the Patients page are partial past 2,000 (the Overview is complete) | — | Dev |
 | G-080 | Portal in Tamil and Hindi | Some staff (nurses, community workers) prefer it | P3 | Dev, Clinical |
-| G-081 | Tablet and phone layout tested | Clinicians check alerts on their phones | P2 | Dev |
+| ✅ G-081 | Tablet and phone layout tested — ✅ 0.4.5: the portal works on tablets and phones (compact top bar, nothing wider than the screen); tools/portal/audit.sh checks every page for every role at 1280 and 390 px in CI | Clinicians check alerts on their phones | — | Dev |
 | ✅ G-082 | Old browsers on hospital PCs tested (and a clear "unsupported browser" message) — ✅ 0.4.3: browsers older than Chrome/Edge 92, Firefox 90, Safari 15.4 see a plain "please use a newer browser" page | Blank pages on outdated computers | — | Dev |
 | ✅ G-083 | Error reporting from the browser — ✅ 0.4.4: portal errors reported the same way, with an error boundary | Portal bugs are only known when reported | — | Dev |
-| G-084 | A full WCAG 2.1 AA audit by a person (automated checks pass) | Staff with disabilities; some hospital tenders ask for it | P2 | Dev |
+| G-084 | A full WCAG 2.1 AA audit by a person (automated checks pass) — ✅ 0.4.5 (automated part): axe WCAG 2.1 A/AA on every portal page for every role, 0 violations, in CI; a person's audit is still recommended | Staff with disabilities; some hospital tenders ask for it | P2 | Dev |
 | ✅ G-085 | Bulk enrolment from a spreadsheet — ✅ 0.4.4: bulk enrolment from CSV | A hospital joining with 200 patients enrols them one by one | — | Dev |
 | ✅ G-086 | Moving a patient to another clinic — ✅ 0.4.4: possible-duplicate warning on enrolment | Patients move cities; today they are re-enrolled and their history splits | — | Dev |
 | ✅ G-087 | Finding duplicate enrolments of the same person — ✅ 0.4.4: move a patient to another clinic (owner) | The same patient enrolled twice; numbers double | — | Dev |

@@ -194,9 +194,14 @@ jobs:
           (cd apps/clinic-portal && npm ci)
           pip install --quiet playwright==1.63.0
           tools/uat/run.sh
+      - name: Portal audit (7 roles x every page x desktop and phone; console errors, overflow, WCAG 2.1 AA)
+        run: tools/portal/audit.sh /tmp/thelivu-portal-audit
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: uat-screenshots, path: /tmp/thelivu-uat, retention-days: 14}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: portal-audit, path: /tmp/thelivu-portal-audit, retention-days: 14}
 
   production-stack:
     name: Production stack (Docker images, Caddy HTTPS, migrations, backup)
