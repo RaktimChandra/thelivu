@@ -253,7 +253,12 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 					var lb := l as Label
 					var words := lb.text.split(" ", false).size()
 					if lb.get_line_count() > words:
-						t.check(false, "plan errands [%s] x%.1f: '%s' splits a word (%d lines for %d words, %d px)" % [lang, scale, lb.text, lb.get_line_count(), words, int(lb.size.x)])
+						var f: Font = lb.get_theme_font("font")
+						var fs: int = lb.get_theme_font_size("font_size")
+						var ws := []
+						for wd in lb.text.split(" ", false):
+							ws.append("%d" % int(f.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+						t.check(false, "plan errands [%s] x%.1f: '%s' splits a word (%d lines for %d words, %d px; words %s px at %d; font %s; %s; %s; oversampling %s)" % [lang, scale, lb.text, lb.get_line_count(), words, int(lb.size.x), ",".join(ws), fs, f.get_font_name(), TextServerManager.get_primary_interface().get_name(), DisplayServer.get_name(), str(get_viewport().get_oversampling()) if get_viewport().has_method("get_oversampling") else "-"])
 				if h > worst.get(key, Vector2.ZERO).y:
 					# what the tallest puzzle is made of, so a failure here or in CI says where
 					var parts := ["frame=%d" % int(frame)]
