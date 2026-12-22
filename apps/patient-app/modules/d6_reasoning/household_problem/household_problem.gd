@@ -81,6 +81,7 @@ func _show_problem() -> void:
 			target = oc.get_meta("button")
 	var own := Ui.button(ctx.t("own_idea"), "ghost", Ui.SIZE_S, 84, "bulb")
 	own.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
+	own.alignment = HORIZONTAL_ALIGNMENT_LEFT   # lines up with the option cards above it
 	own.pressed.connect(_own_idea)
 	_area.add_child(own)
 	mark_onset()

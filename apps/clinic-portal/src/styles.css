@@ -13,6 +13,12 @@ h1 { font-size: 26px; } h2 { font-size: 19px; } h3 { font-size: 16px; }
 a { color: var(--teal-dark); }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+/* Fields show where you are typing however they were reached (click or Tab); a date
+   field's focus sits in its day/month/year parts, which :focus-visible misses. */
+input:focus, select:focus, textarea:focus { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+/* Chrome turns a date field's outline off while one of its parts has focus and
+   highlights only that part: keep the same ring as every other field. */
+input[type="date"]:focus, input[type="date"]:focus-within { outline-style: solid !important; outline-color: var(--turmeric) !important; outline-width: 3px !important; }
 
 .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
 .side { background: var(--night); color: #dbe6ef; padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; }
@@ -81,7 +87,12 @@ input, select, textarea { font: inherit; border: 1px solid var(--line); border-r
   .shell { grid-template-columns: minmax(0, 1fr); }
   .side { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; position: sticky; top: 0; z-index: 5; }
   .side .brand { padding: 0; flex: none; } .brand small, .brand b { display: none; }
-  .nav { display: flex; flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; gap: 2px; scrollbar-width: none; }
+  .nav { display: flex; flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; gap: 2px; scrollbar-width: none;
+    /* the last item fades out: the menu scrolls sideways, and a word cut sharply
+       in half looks broken while a fade says "more this way" */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    padding-right: 24px; }
   .nav::-webkit-scrollbar { display: none; }
   .nav a { white-space: nowrap; padding: 8px 10px; flex: none; }
   .nav a.active { box-shadow: inset 0 -3px 0 var(--turmeric); }
