@@ -76,3 +76,17 @@ func test_speed_is_second_criterion(t) -> void:
 	t.eq(BlockAdapter.decide(quick, 3, 8).decision, "up")
 	var slow_and_wrong := [{"level": 3, "accuracy": 0.5, "speed": 0.9, "scored": 20}]
 	t.eq(BlockAdapter.decide(slow_and_wrong, 3, 8).decision, "down", "speed never rescues low accuracy")
+
+
+## After one strong round the level holds (two are needed); the patient is told one
+## more like it opens the next level, and only when that is true.
+func test_one_more_round_is_said_only_when_true(t) -> void:
+	t.check(BlockAdapter.decide([_b(3, 0.9)], 3, 10).get("one_more", false), "one strong round: one more opens the next level")
+	t.check(not BlockAdapter.decide([_b(3, 0.75)], 3, 10).get("one_more", false), "a middling round: not promised")
+	var slow := _b(3, 0.95)
+	slow["speed"] = 0.4
+	t.check(not BlockAdapter.decide([slow], 3, 10).get("one_more", false), "accurate but slow: not promised (speed is needed too)")
+	t.check(not BlockAdapter.decide([_b(3, 0.9, true)], 3, 10).get("one_more", false), "tired: not promised")
+	t.check(not BlockAdapter.decide([_b(10, 0.9)], 10, 10).get("one_more", false), "at the top level: nothing to open")
+	t.check(not BlockAdapter.decide([_b(3, 0.9)], 3, 10, {}, {"stable_blocks": 3}).get("one_more", false), "three needed, one done: not yet one more")
+	t.check(BlockAdapter.decide([_b(3, 0.9), _b(3, 0.85)], 3, 10, {}, {"stable_blocks": 3}).get("one_more", false), "three needed, two done: one more")

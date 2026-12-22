@@ -51,6 +51,29 @@ func test_budget_and_completion(t) -> void:
 	t.check(e.is_complete(), "3 games completes the session")
 
 
+## The app may be closed between games; "Continue" then plans afresh. Games already
+## played today count toward the budget, completion and the "game N of today" step.
+func test_earlier_games_today_count(t) -> void:
+	var e := _engine()
+	e.budget_min = 12.0
+	e.earlier_games = 2
+	e.earlier_minutes = 8.0
+	e.plan()
+	t.eq(e.games_played(), 2, "plan keeps today's earlier games")
+	t.check(is_equal_approx(e.budget_left(), 4.0), "today's earlier minutes use up the budget (left %s)" % e.budget_left())
+	var nxt := e.after_game("a1", 3.0, 0.78, false)
+	t.eq(nxt, "", "stops: the next game does not fit what is left of today's budget")
+	t.check(e.is_complete(), "2 earlier + 1 now = 3 games completes today")
+	t.eq(e.games_played(), 3, "three games today")
+	Store.reset()
+	Store.day()["games"] = 1
+	Store.day()["minutes"] = 2.5
+	var a := App.build_engine()
+	t.eq(a.games_played(), 1, "the app seeds a new plan with today's games")
+	t.check(is_equal_approx(a.minutes_played(), 2.5), "and today's minutes")
+	Store.reset()
+
+
 func test_classify(t) -> void:
 	var e := _engine()
 	e.stats = {"x": {"success": 0.5}, "y": {"success": 0.78}, "z": {"success": 0.9}, "w": {"success": 0.76, "at_ceiling": true}}
@@ -59,3 +82,13 @@ func test_classify(t) -> void:
 	t.eq(e.classify("z"), "mastered")
 	t.eq(e.classify("w"), "mastered")
 	t.eq(e.classify("none"), "unknown")
+
+
+## Home's ring is full whenever Home says today is done (3 games or 45 minutes).
+func test_home_ring_matches_done(t) -> void:
+	var s := {"complete_min_minutes": 45, "complete_min_games": 3}
+	var home := load("res://shell/screens/home_screen.gd")
+	t.check(is_equal_approx(home.today_progress({"minutes": 4.0, "games": 3, "complete": true}, s), 1.0), "3 short games: done, ring full")
+	t.check(is_equal_approx(home.today_progress({"minutes": 4.0, "games": 1, "complete": false}, s), 1.0 / 3.0), "1 of 3 games: a third")
+	t.check(is_equal_approx(home.today_progress({"minutes": 30.0, "games": 1, "complete": false}, s), 30.0 / 45.0), "30 of 45 min: two thirds")
+	t.check(is_equal_approx(home.today_progress({}, s), 0.0), "nothing yet: empty")

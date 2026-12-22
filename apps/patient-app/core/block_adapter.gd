@@ -14,7 +14,9 @@ extends RefCounted
 
 ## history: blocks at any level, oldest first: [{level, accuracy, speed?, scored, fatigue}]
 ## accuracy = correct share of scored trials; speed = share that were correct within the soft goal.
-## Returns {level, decision: "up"|"down"|"stay"|"locked", reason, fatigue}.
+## Returns {level, decision: "up"|"down"|"stay"|"locked", reason, fatigue}; a
+## "consolidating" stay also says one_more: true when one more round like the last
+## would move the level up.
 static func decide(history: Array, level: int, n_levels: int, override: Dictionary = {}, cfg: Dictionary = {}) -> Dictionary:
 	var c := AppConfig.ADAPT.duplicate()
 	c.merge(cfg, true)
@@ -45,7 +47,14 @@ static func decide(history: Array, level: int, n_levels: int, override: Dictiona
 			if level < hi:
 				return {"level": level + 1, "decision": "up", "reason": "stable_high_accuracy", "fatigue": false}
 			return {"level": level, "decision": "stay", "reason": "at_ceiling", "fatigue": false}
-	return {"level": level, "decision": "stay", "reason": "consolidating", "fatigue": false}
+	# One more round like this one and the level goes up: say so (the review screen).
+	var ok := func(b): return float(b.accuracy) >= float(c.up_accuracy) and float(b.get("speed", 1.0)) >= float(c.up_speed) and not bool(b.get("fatigue", false))
+	var streak := 0
+	for i in range(here.size() - 1, -1, -1):
+		if not ok.call(here[i]):
+			break
+		streak += 1
+	return {"level": level, "decision": "stay", "reason": "consolidating", "fatigue": false, "one_more": level < hi and streak == need - 1}
 
 
 ## Fatigue signal from the per-trial success sequence of one block (1 = success).

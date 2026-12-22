@@ -22,10 +22,18 @@ func build() -> void:
 	_show_step()
 
 
+## Opened again from Settings it can be left at any step (Back on the first step
+## returns to Settings); the first-time check cannot be skipped.
 func on_back() -> void:
 	if _step > 0:
 		_step -= 1
 		_show_step()
+	elif _optional():
+		App.go("settings")
+
+
+func _optional() -> bool:
+	return str(params.get("from", "")) == "settings"
 
 
 func _clear() -> void:
@@ -35,7 +43,7 @@ func _clear() -> void:
 
 func _frame(title_key: String) -> VBoxContainer:
 	_clear()
-	var b := page(I18n.t("readiness.title"), _step > 0 and _step <= 5)   # back goes one step back
+	var b := page(I18n.t("readiness.title"), (_step > 0 or _optional()) and _step <= 5)   # back goes one step back
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.max_value = 6

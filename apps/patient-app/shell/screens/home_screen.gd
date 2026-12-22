@@ -24,7 +24,7 @@ func build() -> void:
 	var row := Ui.hbox(24)
 	v.add_child(row)
 	var ring := RingProgress.new()
-	ring.value = clampf(float(d.minutes) / float(s.complete_min_minutes), 0.0, 1.0)
+	ring.value = today_progress(d, s)
 	ring.caption = "%d" % roundi(float(d.minutes))
 	ring.sub = I18n.t("common.min")
 	ring.custom_minimum_size = Vector2(Ui.s(190), Ui.s(190))
@@ -126,3 +126,11 @@ func on_back() -> void:
 	add_child(hint)
 	# Connected to the label itself: if the screen goes first, the connection goes with it.
 	get_tree().create_timer(2.0).timeout.connect(hint.queue_free)
+
+
+## How far today's practice is toward "done", which is either enough minutes or
+## enough games, whichever comes first; so the ring is full whenever Home says done.
+static func today_progress(d: Dictionary, s: Dictionary) -> float:
+	var by_minutes := float(d.get("minutes", 0.0)) / maxf(1.0, float(s.get("complete_min_minutes", 45)))
+	var by_games := float(d.get("games", 0)) / maxf(1.0, float(s.get("complete_min_games", 3)))
+	return 1.0 if bool(d.get("complete", false)) else clampf(maxf(by_minutes, by_games), 0.0, 1.0)

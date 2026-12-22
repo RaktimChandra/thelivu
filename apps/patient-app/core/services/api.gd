@@ -1,7 +1,8 @@
 ## Thelivu API client (contracts/openapi.yaml, v2).
 ##
 ## Base URL: the project setting "thelivu/api_base" (set per build; empty = offline
-## demo build), overridable by the clinic in Settings (store key settings.api_base).
+## demo build). Only a build without one takes an address typed by clinic staff in
+## Settings (store key settings.api_base).
 ## Everything the patient does works offline first; this client only signs in and
 ## then, whenever there is a network, uploads queued trials and events, pending
 ## "not feeling well" alerts and the app's own error reports (scrubbed, no
@@ -31,10 +32,32 @@ func _ready() -> void:
 
 
 func base_url() -> String:
-	var b := str(Store.get_value("settings.api_base", ""))
+	var b := built_in_base()
 	if b == "":
-		b = str(ProjectSettings.get_setting("thelivu/api_base", ""))
+		b = str(Store.get_value("settings.api_base", ""))
 	return b.strip_edges().trim_suffix("/")
+
+
+## The server address built into this build ("" in the offline demo build). When a
+## build has one it always wins: an address typed on the phone is used only by a
+## build without one, so nobody holding a patient's phone can point it, and its
+## sign-in token, at another server.
+func built_in_base() -> String:
+	return str(ProjectSettings.get_setting("thelivu/api_base", "")).strip_edges()
+
+
+## Clinic staff may type the server address only in a build without one, and only
+## while no one is signed in to a server (to change server, sign out first).
+func address_editable() -> bool:
+	return built_in_base() == "" and token() == ""
+
+
+## Save a typed server address. Any sign-in token is dropped with it: a token is
+## only ever sent to the server that issued it.
+func set_typed_base(address: String) -> void:
+	Store.set_value("settings.api_base", address.strip_edges(), false)
+	Store.set_value("auth.token", "", false)
+	Store.set_value("auth.expires_at", 0)
 
 
 ## Headers every request carries: the app version, so the server can ask an old app
@@ -102,14 +125,17 @@ func login(thelivu_id: String, pin: String) -> void:
 				login_finished.emit(false, "server")
 				return
 			var new_id := str(j.get("patient_id", ""))
-			if str(Store.get_value("profile.server_patient_id", "")) != new_id:
+			var prev_id := str(Store.get_value("profile.server_patient_id", ""))
+			var local_lang := str(Store.get_value("profile.language", ""))
+			if prev_id != new_id:
 				_start_fresh_for(new_id)
 			Store.set_value("auth.token", str(j.access_token), false)
 			Store.set_value("auth.expires_at", int(Time.get_unix_time_from_system()) + 29 * 86400, false)
 			if str(j.get("display_name", "")) != "":
 				Store.set_value("profile.display_name", str(j.display_name), false)
-			if str(j.get("language", "")) in ["en", "ta", "hi"]:
-				I18n.set_language(str(j.language))
+			var lang := language_after_sign_in(prev_id, new_id, local_lang, str(j.get("language", "")))
+			if lang != "":
+				I18n.set_language(lang)
 			Store.save()
 			login_finished.emit(true, "")
 			sync_now()
@@ -130,6 +156,18 @@ func login(thelivu_id: String, pin: String) -> void:
 ## phone was used in demo mode before. Their unsent rows must never be uploaded under
 ## the new account, so they are set aside on the phone (not sent, not deleted) and the
 ## local profile starts fresh. The clinic address and device id are kept.
+## Which language to show after signing in. The patient's own choice on this phone
+## wins (the sign-in screen and Settings let them change it); the language recorded
+## at enrolment is used only when the phone now belongs to a different patient, or
+## when nothing was chosen on the phone yet.
+static func language_after_sign_in(prev_id: String, new_id: String, local_lang: String, server_lang: String) -> String:
+	var ok := ["en", "ta", "hi"]
+	var other_patient := prev_id != "" and prev_id != new_id
+	if not other_patient and local_lang in ok:
+		return local_lang
+	return server_lang if server_lang in ok else (local_lang if local_lang in ok else "")
+
+
 func _start_fresh_for(new_id: String) -> void:
 	var stamp := str(int(Time.get_unix_time_from_system()))
 	for path in [Telemetry.QUEUE_PATH, Telemetry.EVENTS_PATH]:

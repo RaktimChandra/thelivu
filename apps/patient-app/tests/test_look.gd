@@ -355,6 +355,32 @@ func test_drags_scroll_and_wobbly_taps_tap(t) -> void:
 	await get_tree().process_frame
 
 
+## The comfort check opened again from Settings can be left from its first step,
+## by the Back button or Android Back; the first-time check cannot be skipped.
+func test_recheck_from_settings_can_be_left(t) -> void:
+	Store.reset()
+	App.prepare_demo_profile("en")
+	var main: Control = load("res://shell/boot.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _settle(0.1)
+	App.go("readiness", {"from": "settings"})
+	await _settle(0.1)
+	var r: Node = main._current
+	t.check(r.title_label != null and r.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.tooltip_text == I18n.t("common.back")), "re-check from Settings: first step has a Back button")
+	main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(0.1)
+	t.eq(str(main._current.screen_name), "settings", "Android Back on the first step returns to Settings")
+	App.go("readiness")
+	await _settle(0.1)
+	t.check(not main._current.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.tooltip_text == I18n.t("common.back")), "first-time check: no Back on the first step")
+	main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(0.1)
+	t.eq(str(main._current.screen_name), "readiness", "first-time check: Back does not skip it")
+	main.queue_free()
+	Store.reset()
+	await get_tree().process_frame
+
+
 func test_android_back_everywhere(t) -> void:
 	var was_window := _phone()
 	Store.reset()

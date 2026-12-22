@@ -30,6 +30,11 @@ var week_minutes: Dictionary = {}
 
 var queue: Array[String] = []
 var played: Array = []   # [{module_id, minutes, success}]
+## Games and minutes already played today before this plan was made: the phone may
+## close the app between games (low-end phones often do), and "Continue today's
+## practice" then plans afresh. They count toward today's budget and completion.
+var earlier_games := 0
+var earlier_minutes := 0.0
 var focus_domain := ""
 
 
@@ -105,14 +110,19 @@ func plan() -> Array[String]:
 
 
 func minutes_played() -> float:
-	var total := 0.0
+	var total := earlier_minutes
 	for p in played:
 		total += float(p.minutes)
 	return total
 
 
 func is_complete() -> bool:
-	return minutes_played() >= complete_min_minutes or played.size() >= complete_min_games
+	return minutes_played() >= complete_min_minutes or games_played() >= complete_min_games
+
+
+## Games played today, those before this plan included.
+func games_played() -> int:
+	return earlier_games + played.size()
 
 
 func budget_left() -> float:

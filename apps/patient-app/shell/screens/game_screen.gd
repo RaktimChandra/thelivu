@@ -54,7 +54,7 @@ func _show_intro() -> void:
 	var m := Modules.get_manifest(module_id)
 	var b := page(I18n.t("%s.name" % module_id), true)
 	if in_session and App.engine:
-		b.add_child(Ui.label(I18n.t("game.session_step", {"n": App.engine.played.size() + 1}), Ui.SIZE_S, Ui.MUTED, true))
+		b.add_child(Ui.label(I18n.t("game.session_step", {"n": App.engine.games_played() + 1}), Ui.SIZE_S, Ui.MUTED, true))
 	var chip := Ui.label(I18n.t("domain.%s.name" % m.domain), Ui.SIZE_XS, Ui.TEAL_DARK, true, HORIZONTAL_ALIGNMENT_LEFT, false)
 	chip.add_theme_stylebox_override("normal", Ui.box(Ui.TEAL_SOFT, 99, Color.TRANSPARENT, 0, 10))
 	chip.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -328,6 +328,8 @@ func _decision_text(dec: Dictionary, fatigue: bool) -> String:
 			return I18n.t("review.clinic_level")
 	if str(dec.get("reason", "")) == "accurate_not_yet_quick":
 		return I18n.t("review.quicker")
+	if bool(dec.get("one_more", false)):
+		return I18n.t("review.one_more")
 	return I18n.t("review.steady")
 
 

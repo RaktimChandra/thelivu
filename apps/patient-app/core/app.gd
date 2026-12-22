@@ -258,6 +258,9 @@ func build_engine() -> SessionEngine:
 	for m in e.catalog:
 		e.stats[m.id] = {"success": module_success(m.id), "at_ceiling": module_level(m.id) >= Modules.levels(m.id).size()}
 	e.week_minutes = Store.week_domain_minutes().duplicate()
+	var d := Store.day()
+	e.earlier_games = int(d.games)
+	e.earlier_minutes = float(d.minutes)
 	return e
 
 
@@ -292,8 +295,8 @@ func finish_session() -> void:
 	Api.sync_now()
 	in_session = false
 	Sfx.done()
-	Bus.session_completed.emit({"games": engine.played.size(), "minutes": engine.minutes_played()})
-	go("session_done", {"games": engine.played.size(), "minutes": engine.minutes_played()})
+	Bus.session_completed.emit({"games": engine.games_played(), "minutes": engine.minutes_played()})
+	go("session_done", {"games": engine.games_played(), "minutes": engine.minutes_played()})
 
 
 ## Points reward taking part, never penalise errors (client C6): 10 per block, +5 for a level-up.

@@ -46,7 +46,7 @@ func build() -> void:
 	data.pressed.connect(func(): App.go("privacy", {"review": true}))
 	more.add_child(data)
 	var ready := Ui.button(I18n.t("settings.readiness"), "ghost", Ui.SIZE_M)
-	ready.pressed.connect(func(): App.go("readiness"))
+	ready.pressed.connect(func(): App.go("readiness", {"from": "settings"}))
 	more.add_child(ready)
 	var credits := Ui.button(I18n.t("settings.credits"), "ghost", Ui.SIZE_M)
 	credits.pressed.connect(func(): App.go("credits"))
@@ -57,10 +57,32 @@ func build() -> void:
 	out.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, Ui.RADIUS, Color("e0b8ae"), 3, 18))
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		out.add_theme_color_override(st, Color("8a3b2b"))
-	out.pressed.connect(func():
+	# Asked first: signing back in needs the ID and PIN card, which may be at home.
+	var confirm := Ui.card(Color("fbf1ee"), 22, 18, Color("e0b8ae"))
+	var cv := Ui.vbox(14)
+	confirm.add_child(cv)
+	cv.add_child(Ui.label(I18n.t("settings.sign_out_confirm"), Ui.SIZE_M, Ui.INK))
+	var yes := Ui.button(I18n.t("settings.sign_out_yes"), "ghost", Ui.SIZE_M, 96)
+	yes.add_theme_stylebox_override("normal", Ui.box(Ui.PAPER, Ui.RADIUS, Color("e0b8ae"), 3, 18))
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		yes.add_theme_color_override(st, Color("8a3b2b"))
+	yes.pressed.connect(func():
 		App.sign_out()
 		App.go("signin"))
+	var stay := Ui.button(I18n.t("settings.stay_signed_in"), "primary", Ui.SIZE_M, 96)
+	cv.add_child(stay)
+	cv.add_child(yes)
+	confirm.visible = false
+	out.pressed.connect(func():
+		out.visible = false
+		confirm.visible = true
+		Ui.focus(stay))
+	stay.pressed.connect(func():
+		confirm.visible = false
+		out.visible = true
+		Ui.focus(out))
 	b.add_child(out)
+	b.add_child(confirm)
 
 	b.add_child(_clinic_connection())
 	var about := Ui.label(I18n.t("settings.about", {"v": AppConfig.APP_VERSION, "sdk": AppConfig.SDK_VERSION}), Ui.SIZE_XS, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -180,8 +202,10 @@ func _clinic_connection() -> Control:
 		if t != "" and not t.begins_with("https://") and not OS.is_debug_build():
 			status.text = I18n.t("settings.clinic_https")
 			return
-		Store.set_value("settings.api_base", t)
+		Api.set_typed_base(t)
 		refresh.call())
+	# Only a build without a built-in server, and only before anyone signs in to one.
+	field.visible = Api.address_editable()
 	v.add_child(field)
 	var sync := Ui.button(I18n.t("settings.sync_now"), "ghost", Ui.SIZE_S, 72)
 	sync.pressed.connect(func():
