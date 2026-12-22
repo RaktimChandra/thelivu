@@ -222,6 +222,7 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 	var id := "d6_plan_errands"
 	var top := Modules.levels(id).size()
 	var worst := {}
+	var why := {}
 	for scale in [1.0, 1.3]:
 		Store.settings()["text_scale"] = scale
 		Bus.settings_changed.emit()
@@ -247,13 +248,20 @@ func test_plan_errands_fits_every_puzzle(t) -> void:
 						w = maxf(w, (k as Control).get_combined_minimum_size().x)
 				var frame: float = g.prompt.get_combined_minimum_size().y + g.feedback.get_combined_minimum_size().y + Ui.s(16) * 2
 				var h: float = frame + _tallest(g.stage)
+				if h > worst.get(key, Vector2.ZERO).y:
+					# what the tallest puzzle is made of, so a failure here or in CI says where
+					var parts := ["frame=%d" % int(frame)]
+					for ch in (g.stage.find_children("*", "VBoxContainer", true, false)[0] as Control).get_children():
+						parts.append("%s=%d" % [ch.get_class(), int((ch as Control).get_combined_minimum_size().y)])
+					why[key] = "seed %d: %s" % [games.find(g), ", ".join(parts)]
 				worst[key] = Vector2(maxf(worst.get(key, Vector2.ZERO).x, w), maxf(worst.get(key, Vector2.ZERO).y, h))
 				g.queue_free()
 			var v: Vector2 = worst["%s@%.1f" % [lang, scale]]
 			t.check(v.x <= Ui.PLAY_W, "plan errands [%s] x%.1f: widest puzzle needs %d px of %d" % [lang, scale, int(v.x), Ui.PLAY_W])
 			if scale == 1.0:
-				t.check(v.y <= Ui.PLAY_H, "plan errands [%s]: tallest puzzle needs %d px of %d" % [lang, int(v.y), Ui.PLAY_H])
+				t.check(v.y <= Ui.PLAY_H, "plan errands [%s]: tallest puzzle needs %d px of %d (%s)" % [lang, int(v.y), Ui.PLAY_H, why.get("%s@1.0" % lang, "")])
 	print("  plan errands, worst of 24 puzzles: ", worst)
+	print("  plan errands, tallest: ", why)
 	Store.settings()["text_scale"] = was_scale
 	Bus.settings_changed.emit()
 	I18n.set_language(was_lang)

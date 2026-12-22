@@ -191,7 +191,7 @@
   "settings.clinic_https": "The address must start with https://",
   "settings.sync_now": "Send progress now",
   "home.back_again": "Press Back again to close Thelivu",
-  "readiness.no_voice": "This phone has no {lang} voice yet, so spoken words will be shown on screen. To hear them, ask your clinic to add a {lang} voice in Android Settings → Accessibility → Text-to-speech (Speech Services by Google).",
+  "readiness.no_voice": "This phone has no {lang} voice yet, so spoken words will be shown on screen. To hear them, ask your clinic to add a {lang} voice in Android Settings › Accessibility › Text-to-speech (Speech Services by Google).",
   "privacy.title": "Your information",
   "privacy.intro": "Please read how Thelivu uses your information. You can ask someone at your clinic to read it with you.",
   "privacy.demo": "Demo version: your clinic will show you its own notice.",
