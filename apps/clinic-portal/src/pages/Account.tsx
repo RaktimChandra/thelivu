@@ -6,6 +6,7 @@ import { deviceOf } from "./Audit";
 import { launchApi } from "../api/launch";
 import { confirmAction } from "../lib/confirm";
 import type { Session } from "../api/types";
+import { ROLE_LABEL } from "../lib/roles";
 
 export default function Account({ session, onToken }: { session: Session; onToken: (t: string) => void }) {
   const [cur, setCur] = useState("");
@@ -27,8 +28,8 @@ export default function Account({ session, onToken }: { session: Session; onToke
   return (
     <>
       {session.needsTwoFactor && <div className="card msg err" role="status" style={{ marginBottom: 16 }}>
-        Your clinic requires two-factor sign-in for admins. Set it up below; other pages open after that.</div>}
-      <div className="head"><div><h1>My account</h1><div className="sub">{session.name} · <span style={{ textTransform: "capitalize" }}>{session.role.replace("_", " ")}</span></div></div></div>
+        Two-factor sign-in is required for your account. Set it up below; the other pages open after that.</div>}
+      <div className="head"><div><h1>My account</h1><div className="sub">{session.name} · {ROLE_LABEL[session.role]}</div></div></div>
       <form className="card" onSubmit={submit} style={{ maxWidth: 520 }} aria-labelledby="pw-h">
         <h2 id="pw-h">Change password</h2>
         <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
@@ -40,10 +41,14 @@ export default function Account({ session, onToken }: { session: Session; onToke
         {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
       </form>
       <TwoFactor session={session} onToken={onToken} />
-      {(session.role === "clinic_admin" || session.role === "clinician") && <AlertEmails session={session} />}
-      {session.role === "platform_admin" && <OwnerNames session={session} />}
-      <Profile session={session} />
-      <SignIns session={session} />
+      {session.needsTwoFactor
+        ? <p className="sub" style={{ maxWidth: 520, marginTop: 16 }}>Alert emails, your name and email, and your recent sign-ins appear here once two-factor sign-in is set up.</p>
+        : <>
+          {(session.role === "clinic_admin" || session.role === "clinician") && <AlertEmails session={session} />}
+          {session.role === "platform_admin" && <OwnerNames session={session} />}
+          <Profile session={session} />
+          <SignIns session={session} />
+        </>}
     </>
   );
 }
@@ -52,7 +57,7 @@ export default function Account({ session, onToken }: { session: Session; onToke
 // email from then on; the current password confirms the change.
 function Profile({ session }: { session: Session }) {
   const [name, setName] = useState(session.name);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(session.email ?? "");
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (session.demo) return null;
@@ -60,7 +65,7 @@ function Profile({ session }: { session: Session }) {
     e.preventDefault();
     try {
       await launchApi.setOwnProfile(session, name.trim(), email.trim(), pw);
-      saveSession({ ...session, name: name.trim() });
+      saveSession({ ...session, name: name.trim(), email: email.trim().toLowerCase() });
       setPw("");
       setMsg({ ok: true, text: `Saved. Sign in with ${email.trim().toLowerCase()} from now on.` });
     } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) }); }
@@ -138,8 +143,8 @@ function TwoFactor({ session, onToken }: { session: Session; onToken: (t: string
     <section className="card" style={{ maxWidth: 520, marginTop: 16 }} aria-labelledby="tf-h">
       <h2 id="tf-h">Two-factor sign-in</h2>
       {state?.enabled
-        ? <p className="sub"><span className="pill ok">on</span> You sign in with your password and a 6-digit code from your authenticator app. If you lose the phone, ask an admin to reset it.</p>
-        : <p className="sub">Adds a 6-digit code from an app on your phone to your password, so a stolen password is not enough. {state?.required ? "Required for admins in your clinic." : "Recommended for everyone, required for admins in production."}</p>}
+        ? <p className="sub"><span className="pill ok">on</span> You sign in with your password and a 6-digit code from your authenticator app. {lostPhone(session.role)}</p>
+        : <p className="sub">Adds a 6-digit code from an app on your phone to your password, so a stolen password is not enough. {state?.required ? "Required for your account." : "Recommended for everyone; required for admins."}</p>}
       {!state?.enabled && !setup && <button className="btn" onClick={start}>Set up two-factor sign-in</button>}
       {setup && (
         <form onSubmit={confirm} style={{ display: "grid", gap: 12, marginTop: 8 }}>
@@ -224,4 +229,16 @@ function OwnerNames({ session }: { session: Session }) {
       {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
     </div>
   );
+}
+
+/** Who can turn two-factor off when the phone is lost: for clinic staff their clinic
+ *  admin (or the owner); for the owner's team another owner account, or, when there is
+ *  none, whoever runs the server (the reset-2fa command, docs/operations/SUPPORT.md). */
+export function lostPhone(role: Session["role"]): string {
+  if (role.startsWith("platform_")) {
+    return "If you lose the phone, another owner account can reset it from Staff; if there is none, the person who runs the server can (the reset-2fa command). Keeping a second owner account avoids that.";
+  }
+  return role === "clinic_admin"
+    ? "If you lose the phone, another clinic admin or the Thelivu owner can reset it from Staff."
+    : "If you lose the phone, ask your clinic admin to reset it.";
 }

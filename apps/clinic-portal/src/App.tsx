@@ -105,7 +105,11 @@ export default function App() {
         {c.readOnly && <div className="demo-banner view-only" role="status">View only · you can look at everything here but not change it.</div>}
         {session.demo && <div className="demo-banner">Demo mode · all names and numbers are synthetic. No real participant data.</div>}
         <Suspense fallback={<div className="empty">Loading…</div>}>
-        <Routes>
+        {/* Two-factor still to set up: only My account works, so every address shows it
+            (no page asks the server for what it would refuse). */}
+        {session.needsTwoFactor
+          ? <Account session={session} onToken={(t) => signIn({ ...session, token: t, needsTwoFactor: false })} />
+          : <Routes>
           {c.patients && <Route path="/patients" element={<Patients session={session} />} />}
           {c.patients && <Route path="/patients/:id" element={<PatientDetail session={session} />} />}
           {c.patients && <Route path="/patients/:id/report" element={<ProgressReport session={session} />} />}
@@ -123,7 +127,7 @@ export default function App() {
           <Route path="/legal" element={<Legal session={session} />} />
           <Route path="/help" element={<Help session={session} />} />
           <Route path="*" element={<Navigate to={home(session.role)} replace />} />
-        </Routes>
+        </Routes>}
         </Suspense>
       </main>
     </div>

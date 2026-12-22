@@ -94,7 +94,7 @@ export async function login(email: string, password: string, otp = ""): Promise<
   }
   const j = await res.json();
   return { token: j.access_token, userId: tokenSubject(j.access_token), role: j.role, name: j.name, clinicId: j.clinic_id, demo: false,
-    needsTwoFactor: !!j.two_factor_required };
+    needsTwoFactor: !!j.two_factor_required, email: email.trim().toLowerCase() };
 }
 
 /** The signed-in user's id, read from the token body (the server verifies it; this is display only). */

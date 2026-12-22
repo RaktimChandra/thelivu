@@ -27,6 +27,7 @@
 |---|---|
 | Staff member forgot their password | Sign-in page → **Forgot your password?** The link arrives within a minute and works for 30 minutes. If it does not arrive: check the spam folder, then the engineer checks the outbox (§4). There is no way yet for an admin to set someone else's password; that is a known gap (GAP-REGISTER G-019). |
 | Staff member lost their authenticator phone | Clinic admin (or owner): **Staff → Reset two-factor** for that person; they set it up again at next sign-in. |
+| The owner lost their authenticator phone | Another owner account: **Staff → Reset two-factor**. If there is no other owner account, the engineer on the server runs `docker compose run --rm -T migrate reset-2fa --email owner@example.in --why "phone lost"` (recorded in the audit trail as the server operator, with the reason; the owner's sessions end and they set two-factor up again at next sign-in). Keep a second owner account so this is never needed. |
 | Patient forgot the PIN | Clinic: patient page → **Account**, type a new PIN, **Reset PIN**. The new PIN also unlocks a locked account. |
 | Patient's phone lost or shared | Clinic: patient page → **Sign out all devices**, then a new PIN. Unsent answers on the lost phone are lost; everything already uploaded is safe. |
 | Patient says the app does not save | The app saves on the phone and uploads when online. Ask them to open the app once on Wi-Fi or mobile data. Check the patient's **Activity** timeline for today's sessions. |

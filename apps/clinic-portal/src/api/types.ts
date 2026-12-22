@@ -11,6 +11,8 @@ export interface Session {
   demo: boolean;
   /** Admin signed in without two-factor where the server requires it. */
   needsTwoFactor?: boolean;
+  /** The address this person signed in with (shown on My account). */
+  email?: string;
 }
 
 export interface PatientSummary {

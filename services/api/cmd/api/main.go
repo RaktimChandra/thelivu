@@ -60,6 +60,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "create-owner" {
 		os.Exit(runCreateOwner(log, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "reset-2fa" {
+		os.Exit(runReset2FA(log, os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "jobs" {
 		os.Exit(runJobs(log))
 	}
