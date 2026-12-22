@@ -323,7 +323,7 @@ func _apply_change() -> void:
 	_fails = 0
 	_fill_info()
 	var msg := ctx.t("change_news", {"place": _name(int(ch.place)), "when": _hours_text(int(ch.place))})
-	say(msg, Ui.TURMERIC)
+	say(msg, Ui.TURMERIC_DARK)
 	_title.text = msg
 	_refresh()
 	for s in _slots:

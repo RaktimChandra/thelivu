@@ -106,6 +106,7 @@ func _note(head: String, text: String, bg: Color) -> Control:
 func _option_button(o: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER, 18, Ui.LINE, 2, 16))
+	card.custom_minimum_size.y = Ui.s(Ui.MIN_TAP)
 	var v := Ui.vbox(4)
 	v.mouse_filter = MOUSE_FILTER_IGNORE
 	card.add_child(v)
@@ -124,9 +125,14 @@ func _option_button(o: Dictionary) -> Control:
 	b.add_theme_stylebox_override("pressed", Ui.box(Color(Ui.TEAL, 0.12), 18, Ui.TEAL, 3))
 	b.add_theme_stylebox_override("focus", Ui.box(Color.TRANSPARENT, 18, Ui.TURMERIC, 4))
 	b.pressed.connect(_choose.bind(str(o.id)))
-	card.add_child(b)
-	card.set_meta("button", b)
-	return card
+	# the button lies over the whole card, padding included, so a tap anywhere on
+	# the card counts (inside the card it would cover only the text)
+	var stack := MarginContainer.new()
+	stack.add_child(card)
+	stack.add_child(b)
+	stack.set_meta("button", b)
+	stack.set_meta("card", card)
+	return stack
 
 
 func _option(id: String) -> Dictionary:
@@ -147,7 +153,7 @@ func _choose(id: String) -> void:
 		if id in _pr.news.rules_out:
 			_st.revise_needed += 1
 			_show_problem()
-			say(ctx.t("news_breaks"), Ui.TURMERIC)
+			say(ctx.t("news_breaks"), Ui.TURMERIC_DARK)
 		else:
 			_still_works(id)
 		return

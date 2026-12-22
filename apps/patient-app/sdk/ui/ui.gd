@@ -15,6 +15,7 @@ const TEAL_DARK := Color("165b51")
 const TEAL_SOFT := Color("d3eae4")
 const TURMERIC := Color("d49a33")
 const TURMERIC_SOFT := Color("f6e7c8")
+const TURMERIC_DARK := Color("7a4e0a")   # turmeric for text: 6.2:1 on MIST (TURMERIC itself is 2.1:1, fills only)
 const NIGHT := Color("152f45")
 const SLATE := Color("4f6585")
 const SLATE_SOFT := Color("e3e9f3")
@@ -27,6 +28,9 @@ const SIZE_M := 30
 const SIZE_L := 38
 const SIZE_XL := 52
 const SIZE_XXL := 72
+
+## Smallest touch target, in design px (48 dp on a 360 dp phone).
+const MIN_TAP := 96
 
 const RADIUS := 22
 const PAD := 28
@@ -92,7 +96,9 @@ static func button(text: String, kind := "primary", size := SIZE_M, min_h := 96,
 		b.icon = icon(icon_name)
 		b.add_theme_constant_override("icon_max_width", s(int(size * 1.15)))
 		b.add_theme_constant_override("h_separation", s(12))
-	b.custom_minimum_size = Vector2(0, s(min_h))
+	# never under 48 dp (96 px on the 720 canvas of a 360 dp phone): Android's minimum
+	# touch target, and patients may have a tremor from their medication
+	b.custom_minimum_size = Vector2(0, s(maxi(min_h, MIN_TAP)))
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", s(size))
 	if body_bold:
@@ -165,6 +171,16 @@ static func fit_button_text(b: Button) -> void:
 static func icon(name: String) -> Texture2D:
 	var p := "res://assets/icons/%s.svg" % name
 	return load(p) if ResourceLoader.exists(p) else null
+
+
+## The look of a box while a finger is on it: a little darker, with a teal edge.
+## On a phone there is no hover, so this is the only sign that a tap landed.
+static func pressed_box(base: StyleBoxFlat) -> StyleBoxFlat:
+	var p := base.duplicate() as StyleBoxFlat
+	p.bg_color = base.bg_color.darkened(0.08) if base.bg_color.a > 0.0 else Color(TEAL, 0.10)
+	p.border_color = TEAL
+	p.set_border_width_all(maxi(base.border_width_top, 3))
+	return p
 
 
 static func card(bg := PAPER, pad := PAD, radius := RADIUS, border := LINE) -> PanelContainer:

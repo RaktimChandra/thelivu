@@ -156,8 +156,10 @@ func _refresh() -> void:
 		var b: Button = _btns[k]
 		b.disabled = out
 		var edge := Ui.TEAL if on else Ui.LINE
-		for st in ["normal", "hover", "pressed", "disabled"]:
-			b.add_theme_stylebox_override(st, Ui.box(Color(Ui.TEAL, 0.14) if on else (Ui.MIST if out else Ui.PAPER), 16, edge, 5 if on else 2))
+		var look := Ui.box(Color(Ui.TEAL, 0.14) if on else (Ui.MIST if out else Ui.PAPER), 16, edge, 5 if on else 2)
+		for st in ["normal", "hover", "disabled"]:
+			b.add_theme_stylebox_override(st, look)
+		b.add_theme_stylebox_override("pressed", Ui.pressed_box(look))
 		b.add_theme_stylebox_override("focus", Ui.box(Color.TRANSPARENT, 16, Ui.TURMERIC, 4))
 		b.modulate.a = 0.45 if out else 1.0
 
@@ -209,7 +211,7 @@ func _apply_change() -> void:
 		_basket.erase(int(ch.product))
 		msg = ctx.t("change_out", {"x": "%s · %s" % [_cat_name(_pz.products[int(ch.product)].cat), _size_name(_pz.products[int(ch.product)].size)]})
 	_title.text = msg
-	say(msg, Ui.TURMERIC)
+	say(msg, Ui.TURMERIC_DARK)
 	_refresh()
 
 

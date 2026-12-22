@@ -65,8 +65,9 @@ func _build() -> void:
 		var b := Button.new()
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.focus_mode = FOCUS_NONE if demo else FOCUS_ALL
-		for st in ["normal", "hover", "pressed", "disabled"]:
+		for st in ["normal", "hover", "disabled"]:
 			b.add_theme_stylebox_override(st, Ui.box(Ui.PAPER, 22, Ui.LINE, 2))
+		b.add_theme_stylebox_override("pressed", Ui.pressed_box(Ui.box(Ui.PAPER, 22, Ui.LINE, 2)))
 		b.add_theme_stylebox_override("focus", Ui.box(Ui.PAPER, 22, Ui.TURMERIC, 4))
 		var v := Ui.vbox(6)
 		Ui.fill(v)

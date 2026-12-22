@@ -24,6 +24,7 @@ const SUITES := [
 	"res://tests/test_reminders.gd",
 	"res://tests/test_access.gd",
 	"res://tests/test_consistency.gd",
+	"res://tests/test_look.gd",
 	"res://tests/test_smoke.gd",
 ]
 
@@ -39,7 +40,12 @@ func _ready() -> void:
 		get_tree().quit(2))
 	Store.reset()
 	await get_tree().process_frame
+	# THELIVU_TESTS=look,consistency runs only suites whose file name contains one of
+	# the words (a quick loop while working); CI and tools/check.sh run them all.
+	var only := OS.get_environment("THELIVU_TESTS").split(",", false)
 	for path in SUITES:
+		if not only.is_empty() and not Array(only).any(func(w): return path.get_file().contains(w)):
+			continue
 		var script: Script = load(path)
 		if script == null or not script.can_instantiate():
 			_fail("cannot load suite %s" % path)

@@ -38,8 +38,8 @@ func page(title_text := "", back := false, tabs := false) -> VBoxContainer:
 		var h := Ui.hbox(12)
 		bar.add_child(h)
 		if back:
-			var b := Ui.button("", "ghost", Ui.SIZE_XL, 80, "back")
-			b.custom_minimum_size.x = Ui.s(80)
+			var b := Ui.button("", "ghost", Ui.SIZE_XL, Ui.MIN_TAP, "back")
+			b.custom_minimum_size.x = Ui.s(Ui.MIN_TAP)   # a square, 48 dp each way
 			b.tooltip_text = I18n.t("common.back")
 			b.pressed.connect(on_back)
 			h.add_child(b)
