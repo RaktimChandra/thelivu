@@ -3,6 +3,46 @@
 Newest first. Each entry: date (IST), what changed, evidence (tests, commits), what's next.
 This file exists so that anyone, including a new engineer, can see exactly where the project stands.
 
+## 2026-12-23 · P34 On real Android, and the portal for many clinics (on main, not yet released)
+
+**How it was tested.** The 0.3.8 APK was installed from Android Studio on the developer's PC and run on two Android 17 (API 37) emulators: a 1080 x 2400 phone and a low-end profile (720 x 1280, 320 dpi, 1 GB RAM). The portal was walked through as the owner, two clinic heads and each staff role, with two-factor sign-in, on the local server.
+
+Found on Android and fixed (app):
+- **Nothing reacted to Android's on-screen keyboard.** Godot 4.5 shrinks its window above the keyboard on many phones (`adjustResize`; changed in 4.6). With the 720 x 1280 "expand" canvas, a short, wide window was scaled by its height, so every screen drew about a third smaller while the patient typed. While a text field has focus and the keyboard is up, the design height now follows the window, so text keeps its size. Where the keyboard still overlaps the window, the page is padded by just the overlap, and the field typed in is scrolled into view (`shell/screen.gd`, `shell/main.gd`).
+- **Sign-in:** Enter in the Thelivu ID field moves to the PIN.
+- **Checked on Android:** install, start, the language screen in three scripts, and the sign-in screen at both sizes.
+- **Not yet checked on Android:** typing, because the emulator reports a hardware keyboard and Android then hides the on-screen keyboard for Godot apps (a known Godot limitation, not a phone problem); everything after sign-in.
+
+Found and fixed (portal and server):
+- **Staff passwords:** common and guessable ones are refused (dictionary words, keyboard runs, the person's own name or email). Server messages show as sentences.
+- **Many clinics:**
+  - the owner's Staff page filters by clinic;
+  - no built-in study is shown to new clinics;
+  - a duplicate email or name gives a clear message instead of a database error;
+  - staff always see which clinic they are signed in to (`clinic_display_name`, migration 0036).
+- **Two-factor:**
+  - the page says plainly when it is required;
+  - nothing else shows until it is set up;
+  - `api reset-2fa --email --why` gives an owner who lost the phone a way back, and is audited.
+- **Billing:**
+  - billing staff saw "Patients 0" because row-level security hides patients from them; `clinic_billable_patients()` (0037) returns the count only;
+  - a clinic's report is "Billing history", not "Revenue report".
+- **Smaller fixes:**
+  - the owner overview says "no patient has played yet" instead of an empty chart;
+  - the hand-over card adds "about 45 minutes a day" in the patient's language;
+  - consent no longer defaults a version.
+- **Tests and CI:**
+  - the billing-race test makes its own clinic, so it passes in any order;
+  - the definer review records why `clinic_display_name` needs no caller check.
+
+**Evidence:**
+- app 109/109;
+- portal 94/94, typecheck and build;
+- Go suite with integration, and the definer check (67 functions, 0 failing);
+- the new keyboard test fails when either part of the fix is removed.
+
+**Next:** finish the Android pass past sign-in once the emulator shows its on-screen keyboard (System > Keyboard > "Use on-screen keyboard"), then release as 0.4.9.
+
 ## 2026-12-23 · P33 Release 0.4.8 (app 0.3.8, API 2.21.1): a day played by hand, as a patient and a clinician
 
 **How it was tested.** An Android emulator cannot run here (no hardware virtualisation; system images are blocked), so the same app code was built for the web and played in a phone-sized Chrome window (412 x 915) with **finger (touch) events**, against a real local server and database, and checked in the real portal. The demo patient (Tamil) was enrolled in the portal, then: language, sign-in, the comfort check, Home, a 3-game session (bots read the screen and tapped as a careful patient would, with one deliberate mistake), "I'm not feeling well", a break, Settings (text size, Hindi, reminder), sign-out and sign-in; then the clinician's patient list, alert and patient page. Every issue found was fixed with a test that fails on the old code.
