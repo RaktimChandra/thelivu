@@ -41,7 +41,23 @@ Found and fixed (portal and server):
 - Go suite with integration, and the definer check (67 functions, 0 failing);
 - the new keyboard test fails when either part of the fix is removed.
 
-**Next:** finish the Android pass past sign-in once the emulator shows its on-screen keyboard (System > Keyboard > "Use on-screen keyboard"), then release as 0.4.9.
+**Second pass, same day: every role, probed at the API as well as on screen.**
+- **Cross-clinic isolation:** the Coimbatore head asked for a Madurai patient's progress, activity, export and consents, and tried to pause, sign out, erase, disable Madurai staff and send them links. Every request answered 404 and nothing changed.
+- **Within a clinic:** the viewer can read but every change answers 403; the billing person cannot see patients at all.
+- **Clinic switches:** "two-factor for all staff" holds the viewer and clinician on My account until they set it up (patient records answer 403 until then). Need-to-know shows a clinician only the patient assigned to them, and an unassigned one answers 404.
+- **Billing:** the owner issued Madurai's first invoice (₹12,000 a month → ₹14,160.00 with CGST + SGST); the clinic's billing person sees it with 2 patients counted.
+- **Fixed:**
+  - "Patient not found" page instead of a raw "Not found" error;
+  - failed security switches shown as errors;
+  - no "view only" banner on the two-factor setup page;
+  - the monthly fee accepts "12,000" and "1,20,000";
+  - the "not ready to invoice" message names the right section;
+  - "Billed every month" (was "1 mo");
+  - the audit trail names the owner's team instead of an ID and words invoices, payments and billing changes plainly.
+
+**Android, second try:** Android 17 has no "use on-screen keyboard" setting, so the emulator's keyboard was driven directly. Opened in its own window, the emulator froze when Thelivu was opened, and Android Studio could not stop it. That points to the emulator's graphics, not the app: Thelivu uses the GLES3 compatibility renderer, and it ran normally inside Android Studio.
+
+**Next:** with the hung emulator processes ended on the developer's PC, finish the Android pass (sign-in, a session, Back, pause, "I'm not feeling well", settings), then release as 0.4.9.
 
 ## 2026-12-23 · P33 Release 0.4.8 (app 0.3.8, API 2.21.1): a day played by hand, as a patient and a clinician
 
