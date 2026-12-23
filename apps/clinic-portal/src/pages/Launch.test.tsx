@@ -84,11 +84,26 @@ describe("Billing", () => {
     await waitFor(() => expect(report.textContent).toContain(rupees(5310000)));
     expect(report.textContent).toContain(rupees(450000)); // TDS
   });
+  it("takes a monthly fee typed with Indian commas, and refuses one that is not a number", async () => {
+    const s = demoSession("platform_admin");
+    const put = vi.spyOn(launchApi, "putBillingAccount");
+    render(<MemoryRouter><Billing session={s} /></MemoryRouter>);
+    fireEvent.click((await screen.findAllByText("Edit"))[0]);
+    type(/Fee per month/, "twelve thousand");
+    fireEvent.click(screen.getByText("Save"));
+    expect(await screen.findByText(/type an amount in rupees/)).toBeTruthy();
+    expect(put).not.toHaveBeenCalled();
+    type(/Fee per month/, "1,20,000");
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][2].monthly_fee_paise).toBe(12000000);
+  });
   it("calls the report billing history for a clinic, not revenue", async () => {
     render(<MemoryRouter><Billing session={demoSession("clinic_billing")} /></MemoryRouter>);
     expect(await screen.findByRole("region", { name: "Billing history" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Revenue report" })).toBeNull();
     expect(screen.getByText(/What Thelivu billed your clinic/)).toBeTruthy();
+    expect(screen.queryByText(/\d mo$/)).toBeNull();   // "Billed every" reads "month", not "1 mo"
   });
   it("prints the invoice from its stored copy", async () => {
     const s = demoSession("platform_admin");

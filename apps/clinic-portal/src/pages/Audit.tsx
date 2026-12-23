@@ -1,7 +1,7 @@
 // Audit trail: who read or changed what, newest first. Clinic admins see their
 // clinic; the platform admin sees all. Rows cannot be edited or deleted.
 import { useEffect, useState } from "react";
-import { can } from "../lib/roles";
+import { can, ROLE_LABEL } from "../lib/roles";
 import { api, type AuditFilter } from "../api/client";
 import { launchApi } from "../api/launch";
 import type { AuditEntry, OwnerAccess, Session } from "../api/types";
@@ -90,6 +90,10 @@ export function describe(e: AuditEntry): string {
     case "unsuppress email": return "allowed emails to a blocked address again";
     case "retry email": return "sent a failed email again";
     case "receipt invoice": return "recorded a payment";
+    case "issue invoice": return `issued invoice ${a}`;
+    case "payment invoice": return a === "void" ? "voided an invoice" : a === "issued" ? "marked an invoice unpaid again" : "marked an invoice paid";
+    case "update billing_account": return "changed the clinic's billing details (fee, plan or invoice address)";
+    case "update billing_settings": return "changed the business details printed on invoices";
     case "receipt_removed invoice": return `removed a payment (${a})`;
     case "credit_note invoice": return `issued credit note ${a}`;
     case "report clinic": return `opened the monthly report (${b || a})`;
@@ -148,8 +152,9 @@ export default function Audit({ session }: { session: Session }) {
           <tbody>{rows.map((e, i) => (
             <tr key={i}>
               <td style={{ whiteSpace: "nowrap" }}>{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
-              <td>{e.actor_name ?? <span className="mono">{e.actor_id.slice(0, 8)}</span>}</td>
-              <td style={{ textTransform: "capitalize" }}>{e.actor_role.replace("_", " ")}</td>
+              <td>{e.actor_name ?? (e.actor_role.startsWith("platform_") && !can(session.role).ownerSide
+                ? "Thelivu team" : <span className="mono">{e.actor_id.slice(0, 8)}</span>)}</td>
+              <td>{ROLE_LABEL[e.actor_role as keyof typeof ROLE_LABEL] ?? e.actor_role.replaceAll("_", " ")}</td>
               <td>{describe(e)}</td>
               <td className="mono">{e.entity_id === "*" ? "all" : e.entity_id.slice(0, 8)}</td>
               <td title={e.request_id ? `Request ${e.request_id}` : undefined}>{e.ip ? <><span className="mono">{e.ip}</span><div className="sub">{deviceOf(e.user_agent)}</div></> : "–"}</td>

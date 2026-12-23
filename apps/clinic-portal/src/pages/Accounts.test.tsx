@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { demoSession } from "../api/client";
+import { api, demoSession } from "../api/client";
 import { EnrolPatient } from "../components/EnrolPatient";
 import Staff from "./Staff";
 import Alerts from "./Alerts";
@@ -147,6 +147,19 @@ describe("Audit wording", () => {
     expect(e("erase:identifiers", "patient")).toBe("erased a patient's identifying details");
     expect(e("accept:data_processing_agreement:2026-12", "legal_document")).toBe("accepted the data processing agreement (version 2026-12)");
     expect(e("something_new", "thing")).toBe("something new thing");
+    expect(e("issue:TLV/2627/00001", "invoice")).toBe("issued invoice TLV/2627/00001");
+    expect(e("update", "billing_account")).toMatch(/^changed the clinic's billing details/);
+    expect(e("payment:void", "invoice")).toBe("voided an invoice");
+  });
+  it("names the service owner's team, not an ID, to a clinic", async () => {
+    const entry = { action: "issue:TLV/2627/00001", entity: "invoice", at: new Date().toISOString(), actor_id: "7e797e53-aaaa", actor_role: "platform_admin",
+      actor_name: null, entity_id: "y", ip: "", user_agent: "" };
+    const spy = vi.spyOn(api, "audit").mockResolvedValue([entry] as never);
+    render(<Audit session={demoSession("clinic_admin")} />);
+    expect(await screen.findByText("Thelivu team")).toBeTruthy();
+    expect(screen.getByText("Owner")).toBeTruthy();
+    expect(screen.queryByText("7e797e53")).toBeNull();
+    spy.mockRestore();
   });
 });
 

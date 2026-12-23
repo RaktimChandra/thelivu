@@ -331,7 +331,7 @@ func Issue(ctx context.Context, tx pgx.Tx, clinicID string, today time.Time) (In
 		return inv, err
 	}
 	if strings.TrimSpace(set.SellerName) == "" || strings.TrimSpace(set.SellerAddress) == "" || set.SellerStateCode == "" {
-		return inv, fmt.Errorf("%w: fill in your business name, address and state under Billing settings", ErrNotReady)
+		return inv, fmt.Errorf("%w: fill in your business name, address and state under Your business details on the Billing page", ErrNotReady)
 	}
 	var b struct {
 		name, legal, addr, state, gstin, status, po string

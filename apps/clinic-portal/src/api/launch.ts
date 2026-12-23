@@ -79,7 +79,7 @@ function addMonths(day: string, months: number): string {
 function demoIssue(clinic: string): Invoice {
   const set = demoSettings;
   if (!set.seller_name.trim() || !set.seller_address.trim() || !set.seller_state_code)
-    throw new ApiError(409, "fill in your business name, address and state under Billing settings");
+    throw new ApiError(409, "fill in your business name, address and state under Your business details on the Billing page");
   const a = accounts().find((x) => x.clinic_id === clinic);
   if (!a) throw new ApiError(404, "Not found");
   if (a.monthly_fee_paise === 0) throw new ApiError(409, "set this clinic's monthly fee first");

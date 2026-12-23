@@ -133,9 +133,13 @@ function AccountForm({ session, a, onDone }: { session: Session; a: BillingAccou
     billing_email: a.billing_email ?? "", monthly_fee_paise: a.monthly_fee_paise, cycle_months: a.cycle_months, gst_bp: a.gst_bp,
     patient_limit: a.patient_limit, next_period_start: a.next_period_start, po_number: a.po_number ?? "" });
   const [msg, setMsg] = useState("");
+  // Typed as people write rupees here ("12,000", "1,20,000"), not as a browser number field, which refuses commas.
+  const [fee, setFee] = useState(a.monthly_fee_paise ? String(a.monthly_fee_paise / 100) : "");
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    try { await launchApi.putBillingAccount(session, a.clinic_id, f); onDone(`${a.clinic_name}: billing saved.`); }
+    const paise = toPaise(fee);
+    if (Number.isNaN(paise) || paise < 0) { setMsg("Fee per month: type an amount in rupees, such as 12,000."); return; }
+    try { await launchApi.putBillingAccount(session, a.clinic_id, { ...f, monthly_fee_paise: paise }); onDone(`${a.clinic_name}: billing saved.`); }
     catch (e2) { setMsg(err(e2)); }
   };
   return (
@@ -147,8 +151,7 @@ function AccountForm({ session, a, onDone }: { session: Session; a: BillingAccou
           <option value="">Choose…</option>{STATES.map(([k, v]) => <option key={k} value={k}>{v} ({k})</option>)}</select></label>
         <label>Clinic GSTIN (if any)<input value={f.gstin} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase().trim() })} maxLength={15} /></label>
         <label>Invoices go to (email)<input type="email" value={f.billing_email} onChange={(e) => setF({ ...f, billing_email: e.target.value.trim() })} /></label>
-        <label>Fee per month (₹)<input type="number" min={0} step="0.01" value={f.monthly_fee_paise / 100}
-          onChange={(e) => setF({ ...f, monthly_fee_paise: Math.round(Number(e.target.value) * 100) })} /></label>
+        <label>Fee per month (₹)<input inputMode="decimal" value={fee} placeholder="e.g. 12,000" onChange={(e) => setFee(e.target.value)} /></label>
         <label>Billed every<select value={f.cycle_months} onChange={(e) => setF({ ...f, cycle_months: Number(e.target.value) as BillingAccountIn["cycle_months"] })}>
           <option value={1}>month</option><option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>year</option></select></label>
         <label>GST rate (%)<input type="number" min={0} max={28} step="0.01" value={f.gst_bp / 100} onChange={(e) => setF({ ...f, gst_bp: Math.round(Number(e.target.value) * 100) })} /></label>
@@ -249,7 +252,7 @@ export default function Billing({ session }: { session: Session }) {
       {owner && <SettingsForm session={session} onSaved={load} />}
       {!owner && mine && <div className="cards">
         <div className="card stat"><div className="k">Fee</div><div className="v">{mine.monthly_fee_paise ? rupees(mine.monthly_fee_paise) : "–"}</div><div className="n">per month, before GST</div></div>
-        <div className="card stat"><div className="k">Billed every</div><div className="v">{mine.cycle_months === 12 ? "year" : `${mine.cycle_months} mo`}</div><div className="n">next period from {mine.next_period_start ?? "first invoice"}</div></div>
+        <div className="card stat"><div className="k">Billed every</div><div className="v">{mine.cycle_months === 12 ? "year" : mine.cycle_months === 1 ? "month" : `${mine.cycle_months} months`}</div><div className="n">{mine.next_period_start ? `next period from ${mine.next_period_start}` : "from the first invoice"}</div></div>
         <div className="card stat"><div className="k">Patients</div><div className="v">{mine.enrolled}{mine.patient_limit ? ` / ${mine.patient_limit}` : ""}</div><div className="n">{mine.patient_limit ? "active and paused, against your plan's limit" : "no limit on your plan"}</div></div>
         <div className={"card stat" + (mine.overdue_invoices ? " warn" : "")}><div className="k">Unpaid</div><div className="v">{rupees(mine.outstanding_paise)}</div><div className="n">{mine.overdue_invoices ? `${mine.overdue_invoices} overdue` : "nothing overdue"}</div></div>
       </div>}
