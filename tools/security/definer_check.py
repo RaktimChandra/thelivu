@@ -47,6 +47,7 @@ OPEN = {
     "security_failure": "sign-in: counts one failed sign-in per address (account names only hashed); called by the API's sign-in code before anyone is signed in",
     "security_events_24h": "returns one number for monitoring",
     "clinic_requires_2fa": "sign-in: says whether a clinic requires two-factor; no personal data",
+    "clinic_display_name": "sign-in: returns only the name of the clinic of the account whose password was just checked, so the portal can show it; no personal data",
     "auth_patient_result": "sign-in: records one attempt's result for the patient just looked up (lock-out after 5 failures); called only by the API's sign-in code",
     "auth_staff_result": "sign-in: same for staff; also records the last sign-in time",
     "auth_staff_totp_used": "sign-in: remembers the last authenticator code used, so it cannot be replayed",

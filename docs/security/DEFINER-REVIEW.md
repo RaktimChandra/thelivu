@@ -10,7 +10,7 @@ the function checks who is calling, or has a recorded reason why it need not.
 **Still needed:** a second person reads each function against its row, ticks the last
 column and signs below. The automated check finds missing guards, not wrong ones.
 
-65 functions.
+67 functions.
 
 | Function | Last defined in | search_path | Revoked from public | Caller check | Automated result | Reviewed by |
 |---|---|---|---|---|---|---|
@@ -32,6 +32,8 @@ column and signs below. The automated check finds missing guards, not wrong ones
 | `client_errors_24h` | 0019_client_errors.up.sql | yes | yes | open: returns one number for monitoring | ok | |
 | `client_errors_list` | 0019_client_errors.up.sql | yes | yes | `app_role()` | ok | |
 | `client_errors_record` | 0019_client_errors.up.sql | yes | yes | open: error reports are anonymous by design (no sign-in); capped per day and per error | ok | |
+| `clinic_billable_patients` | 0037_billing_patient_count.up.sql | yes | yes | `app_role()` | ok | |
+| `clinic_display_name` | 0036_clinic_name_at_sign_in.up.sql | yes | yes | open: sign-in: returns only the name of the clinic of the account whose password was just checked, so the portal can show it; no personal data | ok | |
 | `clinic_requires_2fa` | 0026_clinic_2fa.up.sql | yes | yes | open: sign-in: says whether a clinic requires two-factor; no personal data | ok | |
 | `clinic_set_assigned_only` | 0024_need_to_know.up.sql | yes | yes | `app_role()` | ok | |
 | `clinic_set_missed_days` | 0018_clinic_alerts_reminders.up.sql | yes | yes | `app_role()` | ok | |
