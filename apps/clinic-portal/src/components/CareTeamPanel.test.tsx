@@ -39,4 +39,17 @@ describe("need-to-know access (G-075)", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/required of all staff|only their assigned/));
     vi.restoreAllMocks();
   });
+
+  it("shows a failed switch as an error, not as done", async () => {
+    const { vi } = await import("vitest");
+    const confirm = await import("../lib/confirm");
+    vi.spyOn(confirm, "confirmAction").mockResolvedValue(true);
+    vi.spyOn(api, "setClinicSecurity").mockRejectedValue(new Error("Only a clinic administrator can change this."));
+    render(<AccessSetting session={demoSession("clinic_admin")} />);
+    fireEvent.click((await screen.findAllByText("Switch on"))[0]);
+    const err = await screen.findByRole("alert");
+    expect(err.className).toContain("err");
+    expect(err.textContent).toContain("Only a clinic administrator");
+    vi.restoreAllMocks();
+  });
 });

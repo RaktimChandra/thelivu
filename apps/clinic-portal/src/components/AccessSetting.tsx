@@ -10,7 +10,7 @@ type Sec = { assigned_only: boolean; require_2fa: boolean; require_2fa_service_w
 
 export function AccessSetting({ session }: { session: Session }) {
   const [sec, setSec] = useState<Sec | null>(null);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     if (session.role === "clinic_admin") api.clinicSecurity(session).then(setSec).catch(() => setSec(null));
   }, [session]);
@@ -28,10 +28,10 @@ export function AccessSetting({ session }: { session: Session }) {
     try {
       await api.setClinicSecurity(session, { [k]: next });
       setSec({ ...sec, [k]: next });
-      setMsg(k === "assigned_only"
+      setMsg({ ok: true, text: k === "assigned_only"
         ? next ? "Clinicians now see only their assigned patients." : "Every clinician sees every patient again."
-        : next ? "Two-factor sign-in is now required of all staff, from their next sign-in." : "Two-factor is again required of administrators only.");
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+        : next ? "Two-factor sign-in is now required of all staff, from their next sign-in." : "Two-factor is again required of administrators only." });
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); }
   };
   const row = (k: "assigned_only" | "require_2fa", title: string, on: string, off: string, locked = false) => (
     <div className="row-btns" style={{ alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
@@ -45,7 +45,7 @@ export function AccessSetting({ session }: { session: Session }) {
         "Every clinician sees every patient of the clinic. Larger clinics usually switch this on.")}
       {row("require_2fa", "Two-factor for all staff", sec.require_2fa_service_wide ? "Required for everyone by the service." : "Every staff member signs in with a password and an authenticator code.",
         "Administrators must use an authenticator code; clinicians may. Switching it on protects patient records if a password leaks.", !!sec.require_2fa_service_wide)}
-      {msg && <div className="msg ok" role="status">{msg}</div>}
+      {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</div>}
     </div>
   );
 }

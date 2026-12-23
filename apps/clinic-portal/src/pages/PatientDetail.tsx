@@ -3,7 +3,7 @@ import { AXIS, C } from "../lib/chart";
 import { can } from "../lib/roles";
 import { Link, useParams } from "react-router";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import { MODULES, MODULE_IDS, type Override, type PatientSummary, type Progress, type Session } from "../api/types";
 import { Stat } from "../components/Stat";
 import { OutcomesPanel } from "../components/OutcomesPanel";
@@ -22,13 +22,19 @@ export default function PatientDetail({ session }: { session: Session }) {
   const [who, setWho] = useState<PatientSummary | null>(null);
   const [mod, setMod] = useState("");
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [rev, setRev] = useState(0);
   useEffect(() => {
     api.patients(session).then((ps) => setWho(ps.find((p) => p.id === id) ?? null)).catch(() => undefined);
   }, [session, id, rev]);
   useEffect(() => {
     setProg(null);
-    api.progress(session, id, days).then(setProg).catch((e) => setError(String(e.message ?? e)));
+    setMissing(false);
+    api.progress(session, id, days).then(setProg).catch((e) => {
+      // 404: not one of this person's patients (another clinic's, or erased). Said plainly, not as an error.
+      if (e instanceof ApiError && e.status === 404) setMissing(true);
+      else setError(String(e.message ?? e));
+    });
   }, [session, id, days]);
 
   const daily = useMemo(() => (prog?.days ?? []).map((d) => ({
@@ -40,7 +46,16 @@ export default function PatientDetail({ session }: { session: Session }) {
     rt: m.rt_median_ms == null ? null : +(m.rt_median_ms / 1000).toFixed(2),
   })), [prog, mod]);
 
-  if (error) return <div className="card msg err">Could not load progress: {error}</div>;
+  if (missing) return (
+    <div className="card" role="region" aria-labelledby="missing-h">
+      <h1 id="missing-h">Patient not found</h1>
+      <p className="sub">There is no patient with this link among the patients you can see. They may be at another clinic, or their record was erased.</p>
+      <Link className="btn" to="/patients">Back to patients</Link>
+    </div>
+  );
+  if (error) return (
+    <div className="card msg err" role="alert">Could not load this patient's progress: {error} <Link to="/patients">Back to patients</Link></div>
+  );
   if (!prog) return <div className="empty">Loading…</div>;
   const d = prog.days;
   const sum = (f: (x: typeof d[number]) => number) => d.reduce((a, x) => a + f(x), 0);

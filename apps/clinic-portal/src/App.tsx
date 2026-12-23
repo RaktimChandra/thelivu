@@ -102,7 +102,7 @@ export default function App() {
             <p id="idle-d">For patient privacy you will be signed out in {secondsLeft} seconds.</p>
             <div className="row-btns"><button className="btn" onClick={stillHere} autoFocus>Stay signed in</button>
               <button className="btn ghost" onClick={signOut}>Sign out now</button></div></div></div>}
-        {c.readOnly && <div className="demo-banner view-only" role="status">View only · you can look at everything here but not change it.</div>}
+        {c.readOnly && !session.needsTwoFactor && <div className="demo-banner view-only" role="status">View only · you can look at everything here but not change it.</div>}
         {session.demo && <div className="demo-banner">Demo mode · all names and numbers are synthetic. No real participant data.</div>}
         <Suspense fallback={<div className="empty">Loading…</div>}>
         {/* Two-factor still to set up: only My account works, so every address shows it

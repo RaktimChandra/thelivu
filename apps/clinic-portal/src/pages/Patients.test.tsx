@@ -61,3 +61,21 @@ describe("Very large roster", () => {
     spy.mockRestore();
   });
 });
+
+describe("Patient page for someone you cannot see", () => {
+  it("says the patient was not found, with a way back, instead of a raw error", async () => {
+    const { vi } = await import("vitest");
+    const { cleanup } = await import("@testing-library/react");
+    const { Route, Routes } = await import("react-router");
+    const { api, ApiError } = await import("../api/client");
+    const PatientDetail = (await import("./PatientDetail")).default;
+    cleanup();
+    const spy = vi.spyOn(api, "progress").mockRejectedValue(new ApiError(404, "not found"));
+    render(<MemoryRouter initialEntries={["/patients/other-clinic"]}><Routes>
+      <Route path="/patients/:id" element={<PatientDetail session={demoSession()} />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "Patient not found" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to patients" }).getAttribute("href")).toBe("/patients");
+    expect(screen.queryByText(/Could not load/)).toBeNull();
+    spy.mockRestore();
+  });
+});
